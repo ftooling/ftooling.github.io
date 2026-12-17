@@ -1,0 +1,16 @@
+{
+  "name": "ftooling-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Portal site for ftooling at https://ftooling.dev.",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "2.0.0-alpha.21"
+  }
+}

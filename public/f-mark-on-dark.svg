@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="f-mark-dark-badge-title">
+  <title id="f-mark-dark-badge-title">ftooling mark on dark</title>
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="#0B0E14"/>
+  <g id="f-mark-on-dark" shape-rendering="geometricPrecision">
+    <path d="M 252 84 L 386 84 L 359 148 L 268 148 C 257 148 250 155 250 166 L 250 220 L 342 220 L 319 282 L 250 282 L 250 428 L 176 428 L 176 282 L 126 282 L 126 220 L 176 220 L 176 158 C 176 115 208 84 252 84 Z" fill="#F4F5F7"/>
+  </g>
+</svg>

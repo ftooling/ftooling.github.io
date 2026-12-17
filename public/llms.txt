@@ -1,0 +1,15 @@
+# ftooling
+
+> Native developer tools built in Rust — fast, auditable, local-first.
+
+## Products
+
+- [fcode](https://ftooling.dev/fcode/): Native Rust coding-agent harness with a shared event-sourced daemon, Ratatui TUI, Tauri v2 Desktop app, 330+ provider catalog, MCP (`2026-07-28`), ACP v1/v2, and built-in `/swarm`.
+- [brand](https://github.com/ftooling/brand): Shared parent marks, transparent 32-bit RGBA icons, and Obsidian/Paper design tokens.
+
+## Organization & Security
+
+- Website: https://ftooling.dev/
+- GitHub: https://github.com/ftooling
+- Security: security@ftooling.dev
+- Contact: hello@ftooling.dev
