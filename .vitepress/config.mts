@@ -68,6 +68,12 @@ export default defineConfig({
       { text: 'Brand', link: 'https://github.com/ftooling/brand' },
       { text: 'Releases', link: 'https://github.com/ftooling/fcode/releases' },
     ],
+    search: {
+      provider: 'local',
+      options: {
+        detailedView: true,
+      },
+    },
     socialLinks: [{ icon: 'github', link: github }],
     darkModeSwitchLabel: 'Theme',
     lightModeSwitchTitle: 'Switch to light theme',
