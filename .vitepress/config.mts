@@ -4,7 +4,7 @@
 import { defineConfig } from 'vitepress'
 
 const description =
-  'Native developer tooling built in Rust — fast, auditable, local-first.'
+  'Native developer tooling built in Rust: fast, auditable, local-first.'
 const site = 'https://ftooling.dev'
 const github = 'https://github.com/ftooling'
 
@@ -61,13 +61,20 @@ export default defineConfig({
   ],
   themeConfig: {
     logo: '/f-mark.svg',
-    siteTitle: 'ftooling',
+    // The custom theme renders the stacked ftooling / f*cktooling wordmark in the top-left lockup.
+    siteTitle: false,
     nav: [
       { text: 'fcode', link: 'https://ftooling.dev/fcode/' },
       { text: 'Benchmarks', link: 'https://ftooling.dev/fcode/benchmarks' },
       { text: 'Brand', link: 'https://github.com/ftooling/brand' },
       { text: 'Releases', link: 'https://github.com/ftooling/fcode/releases' },
     ],
+    search: {
+      provider: 'local',
+      options: {
+        detailedView: true,
+      },
+    },
     socialLinks: [{ icon: 'github', link: github }],
     darkModeSwitchLabel: 'Theme',
     lightModeSwitchTitle: 'Switch to light theme',

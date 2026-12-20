@@ -1,6 +1,6 @@
 # ftooling
 
-> Native developer tools built in Rust — fast, auditable, local-first.
+> Native developer tools built in Rust: fast, auditable, local-first.
 
 ## Products
 
