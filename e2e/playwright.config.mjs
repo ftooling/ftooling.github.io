@@ -22,7 +22,7 @@ export default defineConfig({
     command: "pnpm exec vitepress preview --port 4175 --strictPort",
     cwd: siteRoot,
     url: "http://127.0.0.1:4175/",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 });

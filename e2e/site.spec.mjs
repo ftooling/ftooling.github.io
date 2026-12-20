@@ -57,6 +57,45 @@ test("search opens, returns index results, and closes after selection", async ({
   expect(tracker.badResponses, "HTTP failures").toEqual([]);
 });
 
+
+test("brand wordmark rests on ftooling, reveals f*cktooling with zero layout shift and no typo", async ({ page }) => {
+  const tracker = trackPage(page);
+  await page.goto(`${SITE_ORIGIN}/`, { waitUntil: "networkidle" });
+  const wordmark = page.locator(".brand-wordmark");
+  await expect(wordmark).toBeVisible();
+  await expect(wordmark).toHaveAttribute("aria-label", "ftooling");
+  await expect(wordmark.locator(".wordmark-formal")).toHaveText("ftooling");
+  await expect(wordmark.locator(".wordmark-playful")).toHaveText("f*cktooling");
+
+  const bodyText = await page.locator("body").innerText();
+  expect(bodyText).not.toContain("f*ccode");
+  expect(bodyText).not.toContain("f*ccotooling");
+  expect(await page.content()).not.toContain("f*ccotooling");
+
+  const beforeBox = await wordmark.boundingBox();
+  const beforeScroll = await page.evaluate(() => document.documentElement.scrollWidth);
+  await wordmark.hover();
+  await expect(wordmark.locator(".wordmark-playful")).toHaveCSS("opacity", "1");
+  const hoverBox = await wordmark.boundingBox();
+  expect(Math.abs((hoverBox?.width ?? 0) - (beforeBox?.width ?? 0))).toBeLessThanOrEqual(0.5);
+  expect(Math.abs((hoverBox?.height ?? 0) - (beforeBox?.height ?? 0))).toBeLessThanOrEqual(0.5);
+  await wordmark.click();
+  await expect(wordmark).toHaveClass(/is-revealed/);
+  await expect(wordmark.locator(".wordmark-playful")).toHaveCSS("opacity", "1");
+  const afterBox = await wordmark.boundingBox();
+  expect(Math.abs((afterBox?.width ?? 0) - (beforeBox?.width ?? 0))).toBeLessThanOrEqual(0.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(beforeScroll);
+
+  const reduced = await page.evaluate(() => {
+    const face = document.querySelector(".wordmark-face");
+    return face ? getComputedStyle(face).transitionDuration : "0s";
+  });
+  expect(reduced.length).toBeGreaterThan(0);
+  await expectNoOverflow(page, "wordmark reveal");
+  expect(tracker.errors, "console errors").toEqual([]);
+  expect(tracker.badResponses, "HTTP failures").toEqual([]);
+});
+
 test("theme toggle, code copy, navigation, images, and mobile drawer work", async ({ page }) => {
   const tracker = trackPage(page);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
