@@ -1,5 +1,7 @@
 node_modules/
 .vitepress/dist/
 .vitepress/cache/
+.vitepress/generated/
 test-results/
 playwright-report/
+screenshots/

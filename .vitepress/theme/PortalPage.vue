@@ -1,0 +1,694 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Furkan Köykıran -->
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BrandMark from './BrandMark.vue'
+import BrandWordmark from './BrandWordmark.vue'
+import Icon from './Icon.vue'
+import {
+  COPY,
+  FOOTER_LINKS,
+  INSTALL_COMMANDS,
+  WORDMARKS,
+  terminalScript,
+  type Locale,
+} from './copy'
+import {
+  formatReleaseDate,
+  initialRelease,
+  refreshReleaseIfFallback,
+  type ReleaseInfo,
+} from './release'
+
+const props = defineProps<{ locale: Locale }>()
+
+const copy = computed(() => COPY[props.locale])
+const release = ref<ReleaseInfo>(initialRelease)
+const releaseTag = computed(() => release.value.tag)
+const releaseDate = computed(() => formatReleaseDate(release.value.publishedAt, props.locale))
+
+const terminalLines = computed(() => terminalScript(props.locale))
+
+const evidenceStats = computed(() =>
+  copy.value.evidence.stats.map((stat) => {
+    if (stat.id !== 'release') return stat
+    return {
+      ...stat,
+      value: releaseTag.value,
+      note: releaseDate.value
+        ? `${copy.value.evidence.publishedPrefix} ${releaseDate.value}`
+        : stat.note,
+    }
+  }),
+)
+
+const familyTiles = computed(() => [
+  {
+    slug: 'ftooling' as const,
+    accentName: 'Signal Red',
+    accentHex: '#E5484D',
+    ...copy.value.brand.tiles.ftooling,
+  },
+  {
+    slug: 'fcode' as const,
+    accentName: 'Signal Red',
+    accentHex: '#E5484D',
+    ...copy.value.brand.tiles.fcode,
+  },
+  {
+    slug: 'fmath' as const,
+    accentName: 'Proof Cobalt',
+    accentHex: '#3B82F6',
+    ...copy.value.brand.tiles.fmath,
+  },
+  {
+    slug: 'fsecurity' as const,
+    accentName: 'Signal Amber',
+    accentHex: '#F59E0B',
+    ...copy.value.brand.tiles.fsecurity,
+  },
+])
+
+const theme = ref<'dark' | 'light'>('dark')
+const menuOpen = ref(false)
+const copiedId = ref('')
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+
+const themeActionLabel = computed(() =>
+  theme.value === 'dark' ? copy.value.ui.themeToLight : copy.value.ui.themeToDark,
+)
+const menuToggleLabel = computed(() =>
+  menuOpen.value ? copy.value.ui.menuClose : copy.value.ui.menuOpen,
+)
+
+function applyTheme(next: 'dark' | 'light', persist: boolean): void {
+  theme.value = next
+  const root = document.documentElement
+  root.setAttribute('data-theme', next)
+  root.classList.toggle('dark', next === 'dark')
+  root.style.colorScheme = next
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#090d12' : '#f4f5f7')
+  if (persist) {
+    try {
+      localStorage.setItem('ft-theme', next)
+    } catch {
+      // Storage can be unavailable in private modes; the toggle still works.
+    }
+  }
+}
+
+function toggleTheme(): void {
+  applyTheme(theme.value === 'dark' ? 'light' : 'dark', true)
+}
+
+function rememberLocale(next: Locale): void {
+  try {
+    localStorage.setItem('ft-locale', next)
+  } catch {
+    // URL remains the source of truth if storage is unavailable.
+  }
+}
+
+function onLocaleClick(event: MouseEvent, next: Locale): void {
+  rememberLocale(next)
+  event.preventDefault()
+  if (next === props.locale) return
+  const hash = typeof window !== 'undefined' ? window.location.hash : ''
+  window.location.assign(`${next === 'tr' ? '/tr/' : '/'}${hash}`)
+}
+
+function closeMenu(): void {
+  menuOpen.value = false
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && menuOpen.value) closeMenu()
+}
+
+async function copyCommand(id: string, command: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(command)
+    copiedId.value = id
+    if (copyTimer) clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copiedId.value = ''
+    }, 2000)
+  } catch {
+    copiedId.value = ''
+  }
+}
+
+watch(menuOpen, (open) => {
+  if (typeof document !== 'undefined') document.body.classList.toggle('menu-open', open)
+})
+
+onMounted(() => {
+  let stored: string | null = null
+  try {
+    stored = localStorage.getItem('ft-theme')
+  } catch {
+    stored = null
+  }
+  applyTheme(stored === 'light' ? 'light' : 'dark', false)
+  window.addEventListener('keydown', onKeydown)
+  void refreshReleaseIfFallback((live) => {
+    release.value = live
+  })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  if (copyTimer) clearTimeout(copyTimer)
+  if (typeof document !== 'undefined') document.body.classList.remove('menu-open')
+})
+</script>
+
+<template>
+  <div class="portal" :data-locale="locale">
+    <a class="skip-link" href="#main-content">{{ copy.ui.skip }}</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand-lockup">
+          <a class="brand-mark-link" :href="locale === 'tr' ? '/tr/' : '/'" :aria-label="copy.ui.homeLabel">
+            <BrandMark slug="ftooling" :size="30" />
+          </a>
+          <BrandWordmark
+            :formal="WORDMARKS.ftooling.formal"
+            :playful="WORDMARKS.ftooling.playful"
+            :hint="copy.ui.wordmarkHint"
+          />
+        </div>
+
+        <nav class="site-nav" :aria-label="copy.ui.primaryNavLabel">
+          <a href="#verticals">{{ copy.nav.verticals }}</a>
+          <a href="#substrate">{{ copy.nav.substrate }}</a>
+          <a href="#principles">{{ copy.nav.principles }}</a>
+          <a href="#brand">{{ copy.nav.brand }}</a>
+          <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer">
+            {{ copy.nav.docs }}
+            <Icon name="arrow-up-right" />
+            <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+          </a>
+        </nav>
+
+        <div class="header-controls">
+          <div class="lang-switch" role="group" :aria-label="copy.ui.languageLabel">
+            <a
+              href="/"
+              :class="{ 'is-active': locale === 'en' }"
+              :aria-current="locale === 'en' ? 'page' : undefined"
+              :aria-label="copy.ui.switchToEnglish"
+              @click="onLocaleClick($event, 'en')"
+            >
+              EN
+            </a>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <a
+              href="/tr/"
+              :class="{ 'is-active': locale === 'tr' }"
+              :aria-current="locale === 'tr' ? 'page' : undefined"
+              :aria-label="copy.ui.switchToTurkish"
+              @click="onLocaleClick($event, 'tr')"
+            >
+              TR
+            </a>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn theme-toggle"
+            :aria-label="themeActionLabel"
+            :title="themeActionLabel"
+            @click="toggleTheme"
+          >
+            <Icon :name="theme === 'dark' ? 'sun' : 'moon'" />
+          </button>
+
+          <a
+            class="icon-btn github-link"
+            :href="FOOTER_LINKS.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-label="`${copy.nav.github} (${copy.ui.externalLabel})`"
+            :title="copy.nav.github"
+          >
+            <Icon name="github" />
+          </a>
+
+          <button
+            type="button"
+            class="icon-btn menu-toggle"
+            :aria-label="menuToggleLabel"
+            :aria-expanded="menuOpen ? 'true' : 'false'"
+            aria-controls="mobile-menu"
+            @click="menuOpen = !menuOpen"
+          >
+            <Icon :name="menuOpen ? 'x' : 'menu'" />
+          </button>
+        </div>
+      </div>
+
+      <div v-show="menuOpen" id="mobile-menu" class="mobile-panel">
+        <nav class="container mobile-nav" :aria-label="copy.ui.menuLabel">
+          <a href="#verticals" @click="closeMenu">{{ copy.nav.verticals }}</a>
+          <a href="#substrate" @click="closeMenu">{{ copy.nav.substrate }}</a>
+          <a href="#principles" @click="closeMenu">{{ copy.nav.principles }}</a>
+          <a href="#brand" @click="closeMenu">{{ copy.nav.brand }}</a>
+          <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer" @click="closeMenu">
+            {{ copy.nav.docs }} <Icon name="arrow-up-right" />
+            <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+          </a>
+          <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer" @click="closeMenu">
+            <Icon name="github" /> {{ copy.nav.github }}
+            <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <!-- Hero -->
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="kicker">{{ copy.hero.kicker }}</p>
+            <h1 id="hero-title" class="hero-title">
+              {{ copy.hero.titleLead }}
+              <span class="hero-title-accent">{{ copy.hero.titleTail }}</span>
+            </h1>
+            <p class="hero-lead">{{ copy.hero.lead }}</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" :href="FOOTER_LINKS.docs">
+                {{ copy.hero.primary }}
+                <Icon name="arrow-right" />
+              </a>
+              <a class="btn btn-ghost" href="#substrate">
+                {{ copy.hero.secondary }}
+                <Icon name="arrow-down" />
+              </a>
+            </div>
+            <div class="hero-release-row">
+              <a
+                class="hero-release-meta"
+                :href="release.htmlUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="hero-release-label">{{ copy.hero.releaseLabel }}</span>
+                <span class="mono-tag release-tag">{{ release.tag }}</span>
+                <span v-if="releaseDate" class="hero-release-date">
+                  {{ copy.hero.publishedPrefix }} {{ releaseDate }}
+                </span>
+                <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+              </a>
+              <a
+                class="hero-release-link"
+                :href="release.htmlUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {{ copy.hero.releaseNotes }}
+                <Icon name="arrow-up-right" />
+                <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+              </a>
+            </div>
+          </div>
+
+          <figure class="terminal" :aria-label="copy.ui.terminalLabel">
+            <figcaption class="terminal-bar">
+              <span class="terminal-title">{{ copy.hero.terminalTitle }}</span>
+              <span class="terminal-meta">{{ copy.hero.terminalMeta }}</span>
+            </figcaption>
+            <pre class="terminal-body"><code><template v-for="(line, index) in terminalLines" :key="index"><span v-if="line.kind === 'cmd'" class="term-line"><span class="term-prompt" aria-hidden="true">$</span> <span class="term-cmd">{{ line.text }}</span></span><span v-else-if="line.kind === 'version'" class="term-line term-out release-tag">{{ release.tag }}</span><span v-else class="term-line term-comment">{{ line.text }}</span></template></code></pre>
+            <div class="terminal-foot">
+              <span class="terminal-foot-tag">{{ WORDMARKS.fcode.formal }} / {{ release.tag }}</span>
+              <span class="terminal-foot-meta">{{ releaseDate }}</span>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Substrate -->
+      <section id="substrate" class="section" aria-labelledby="substrate-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.substrate.kicker }}</p>
+            <h2 id="substrate-title" class="section-title">{{ copy.substrate.title }}</h2>
+            <p class="section-lead">{{ copy.substrate.lead }}</p>
+          </header>
+
+          <ol class="ledger">
+            <li v-for="item in copy.substrate.items" :key="item.num" class="ledger-row">
+              <span class="ledger-num mono-label">{{ item.num }}</span>
+              <h3 class="ledger-title">{{ item.title }}</h3>
+              <p class="ledger-body">{{ item.body }}</p>
+            </li>
+          </ol>
+
+          <p class="section-note">
+            {{ copy.substrate.footnote }}
+            <a class="text-link" :href="FOOTER_LINKS.standards" target="_blank" rel="noopener noreferrer">
+              {{ copy.substrate.standards }}
+              <Icon name="arrow-up-right" />
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+            <span class="note-sep" aria-hidden="true">/</span>
+            <a class="text-link" :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">
+              {{ copy.substrate.benchmarks }}
+              <Icon name="arrow-up-right" />
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+          </p>
+        </div>
+      </section>
+
+      <!-- Verticals -->
+      <section id="verticals" class="section" aria-labelledby="verticals-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.verticals.kicker }}</p>
+            <h2 id="verticals-title" class="section-title">{{ copy.verticals.title }}</h2>
+            <p class="section-lead">{{ copy.verticals.lead }}</p>
+          </header>
+
+          <article class="docket docket-featured" data-product="fcode">
+            <div class="docket-main">
+              <div class="docket-head">
+                <BrandMark slug="fcode" :size="72" />
+                <div class="docket-id">
+                  <BrandWordmark
+                    :formal="WORDMARKS.fcode.formal"
+                    :playful="WORDMARKS.fcode.playful"
+                    :hint="copy.ui.wordmarkHint"
+                  />
+                  <p class="docket-role">{{ copy.verticals.fcode.role }}</p>
+                </div>
+                <span class="status-stamp status-shipped">{{ copy.verticals.statusShipped }}</span>
+              </div>
+              <p class="docket-blurb">{{ copy.verticals.fcode.blurb }}</p>
+              <p class="docket-platforms mono-label">{{ copy.verticals.fcode.platforms }}</p>
+              <div class="docket-actions">
+                <a class="text-link text-link-strong" :href="FOOTER_LINKS.docs">
+                  {{ copy.verticals.fcode.docs }}
+                  <Icon name="arrow-right" />
+                </a>
+                <a class="text-link" :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">
+                  {{ copy.verticals.fcode.github }}
+                  <Icon name="arrow-up-right" />
+                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+                </a>
+                <a class="text-link" :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
+                  {{ copy.verticals.fcode.release }}
+                  <Icon name="arrow-up-right" />
+                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+                </a>
+              </div>
+            </div>
+            <aside class="docket-aside">
+              <div class="docket-release">
+                <span class="mono-label">{{ copy.hero.releaseLabel }}</span>
+                <a
+                  class="docket-release-tag release-tag"
+                  :href="release.htmlUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ release.tag }}
+                </a>
+                <span v-if="releaseDate" class="docket-release-date">
+                  {{ copy.hero.publishedPrefix }} {{ releaseDate }}
+                </span>
+              </div>
+              <dl class="docket-spec">
+                <div>
+                  <dt class="mono-label">{{ copy.verticals.accentLabel }}</dt>
+                  <dd>
+                    <span class="swatch" style="background: #e5484d" aria-hidden="true"></span>
+                    Signal Red <code>#E5484D</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt class="mono-label">{{ copy.verticals.licenseLabel }}</dt>
+                  <dd>AGPL-3.0-or-later</dd>
+                </div>
+              </dl>
+            </aside>
+          </article>
+
+          <div class="blueprint-grid">
+            <article class="docket docket-blueprint" data-product="fmath">
+              <div class="docket-head">
+                <BrandMark slug="fmath" :size="56" />
+                <div class="docket-id">
+                  <BrandWordmark
+                    :formal="WORDMARKS.fmath.formal"
+                    :playful="WORDMARKS.fmath.playful"
+                    :hint="copy.ui.wordmarkHint"
+                  />
+                  <p class="docket-role">{{ copy.verticals.fmath.role }}</p>
+                </div>
+                <span class="status-stamp status-blueprint">{{ copy.verticals.statusBlueprint }}</span>
+              </div>
+              <p class="docket-blurb">{{ copy.verticals.fmath.blurb }}</p>
+              <p class="blueprint-note">{{ copy.verticals.blueprintNote }}</p>
+              <div class="docket-foot mono-label">
+                <span class="swatch" style="background: #3b82f6" aria-hidden="true"></span>
+                Proof Cobalt <code>#3B82F6</code>
+              </div>
+            </article>
+
+            <article class="docket docket-blueprint" data-product="fsecurity">
+              <div class="docket-head">
+                <BrandMark slug="fsecurity" :size="56" />
+                <div class="docket-id">
+                  <BrandWordmark
+                    :formal="WORDMARKS.fsecurity.formal"
+                    :playful="WORDMARKS.fsecurity.playful"
+                    :hint="copy.ui.wordmarkHint"
+                  />
+                  <p class="docket-role">{{ copy.verticals.fsecurity.role }}</p>
+                </div>
+                <span class="status-stamp status-blueprint">{{ copy.verticals.statusBlueprint }}</span>
+              </div>
+              <p class="docket-blurb">{{ copy.verticals.fsecurity.blurb }}</p>
+              <p class="blueprint-note">{{ copy.verticals.blueprintNote }}</p>
+              <div class="docket-foot mono-label">
+                <span class="swatch" style="background: #f59e0b" aria-hidden="true"></span>
+                Signal Amber <code>#F59E0B</code>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Principles -->
+      <section id="principles" class="section" aria-labelledby="principles-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.principles.kicker }}</p>
+            <h2 id="principles-title" class="section-title">{{ copy.principles.title }}</h2>
+          </header>
+
+          <div class="principles-grid">
+            <div class="principles-main">
+              <p class="lead">{{ copy.principles.lead }}</p>
+              <ol class="rules">
+                <li v-for="item in copy.principles.items" :key="item.num" class="rule-row">
+                  <span class="rule-num mono-label">{{ item.num }}</span>
+                  <div class="rule-copy">
+                    <h3>{{ item.title }}</h3>
+                    <p>{{ item.body }}</p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+            <aside class="pull-quote">
+              <span class="mono-label">{{ copy.principles.quoteLabel }}</span>
+              <p class="pull-quote-text">{{ copy.principles.quote }}</p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Evidence and install -->
+      <section id="evidence" class="section" aria-labelledby="evidence-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.evidence.kicker }}</p>
+            <h2 id="evidence-title" class="section-title">{{ copy.evidence.title }}</h2>
+            <p class="section-lead">{{ copy.evidence.lead }}</p>
+          </header>
+
+          <div class="stats">
+            <div v-for="stat in evidenceStats" :key="stat.id" class="stat">
+              <span class="stat-value" :class="{ 'release-tag': stat.id === 'release' }">
+                {{ stat.value }}
+              </span>
+              <span class="stat-label">{{ stat.label }}</span>
+              <span class="stat-note mono-label">{{ stat.note }}</span>
+            </div>
+          </div>
+
+          <div class="evidence-links">
+            <a class="text-link" :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
+              {{ copy.evidence.releaseNotes }}
+              <Icon name="arrow-up-right" />
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+            <a class="text-link" :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">
+              {{ copy.evidence.benchmarks }}
+              <Icon name="arrow-up-right" />
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+            <a class="text-link" :href="FOOTER_LINKS.standards" target="_blank" rel="noopener noreferrer">
+              {{ copy.evidence.standards }}
+              <Icon name="arrow-up-right" />
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+            <a class="text-link" :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">
+              {{ copy.evidence.allReleases }}
+              <Icon name="arrow-up-right" />
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+          </div>
+
+          <div class="install">
+            <div class="install-head">
+              <h3>{{ copy.evidence.installTitle }}</h3>
+              <p>{{ copy.evidence.installLead }}</p>
+            </div>
+            <ul class="install-list">
+              <li v-for="item in INSTALL_COMMANDS" :key="item.id" class="install-row">
+                <span class="install-label mono-label">{{ item.label }}</span>
+                <code class="install-cmd">{{ item.command }}</code>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  :class="{ 'is-copied': copiedId === item.id }"
+                  :aria-label="`${copy.ui.copyAria}: ${item.label}`"
+                  @click="copyCommand(item.id, item.command)"
+                >
+                  <Icon :name="copiedId === item.id ? 'check' : 'copy'" />
+                  <span>{{ copiedId === item.id ? copy.ui.copied : copy.ui.copy }}</span>
+                </button>
+              </li>
+            </ul>
+            <span class="sr-only" role="status" aria-live="polite">
+              {{ copiedId ? copy.ui.copied : '' }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Brand family -->
+      <section id="brand" class="section" aria-labelledby="brand-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.brand.kicker }}</p>
+            <h2 id="brand-title" class="section-title">{{ copy.brand.title }}</h2>
+          </header>
+
+          <div class="brand-grid">
+            <div class="brand-prose">
+              <p>{{ copy.brand.p1 }}</p>
+              <p>{{ copy.brand.p2 }}</p>
+              <div class="brand-links">
+                <a class="text-link" :href="FOOTER_LINKS.brandRepo" target="_blank" rel="noopener noreferrer">
+                  <Icon name="github" />
+                  {{ copy.brand.repoLink }}
+                  <Icon name="arrow-up-right" />
+                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+                </a>
+                <a class="text-link" :href="FOOTER_LINKS.tokens" target="_blank" rel="noopener noreferrer">
+                  {{ copy.brand.tokensLink }}
+                  <Icon name="arrow-up-right" />
+                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+                </a>
+              </div>
+            </div>
+            <div class="brand-family">
+              <h3>{{ copy.brand.familyTitle }}</h3>
+              <p>{{ copy.brand.familyNote }}</p>
+            </div>
+          </div>
+
+          <div class="family-grid">
+            <article
+              v-for="tile in familyTiles"
+              :key="tile.slug"
+              class="family-tile"
+              :data-product="tile.slug"
+            >
+              <div class="family-tile-top">
+                <BrandMark :slug="tile.slug" :size="48" />
+                <span class="family-status mono-label">{{ tile.status }}</span>
+              </div>
+              <BrandWordmark
+                :formal="WORDMARKS[tile.slug].formal"
+                :playful="WORDMARKS[tile.slug].playful"
+                :hint="copy.ui.wordmarkHint"
+              />
+              <p class="family-role">{{ tile.role }}</p>
+              <div class="family-accent">
+                <span class="swatch" :style="{ background: tile.accentHex }" aria-hidden="true"></span>
+                <span class="mono-label">{{ tile.accentName }} {{ tile.accentHex }}</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <div class="footer-lockup">
+              <BrandMark slug="ftooling" :size="40" />
+              <BrandWordmark
+                :formal="WORDMARKS.ftooling.formal"
+                :playful="WORDMARKS.ftooling.playful"
+                :hint="copy.ui.wordmarkHint"
+              />
+            </div>
+            <p class="footer-tagline">{{ copy.footer.tagline }}</p>
+          </div>
+
+          <nav class="footer-cols" :aria-label="copy.ui.footerNavLabel">
+            <div class="footer-col">
+              <h2 class="mono-label">{{ copy.footer.productsTitle }}</h2>
+              <a :href="FOOTER_LINKS.docs">{{ copy.footer.docs }}</a>
+              <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">{{ copy.footer.github }}</a>
+              <a :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">{{ copy.footer.releases }}</a>
+              <a :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">{{ copy.footer.benchmarks }}</a>
+            </div>
+            <div class="footer-col">
+              <h2 class="mono-label">{{ copy.footer.orgTitle }}</h2>
+              <a :href="FOOTER_LINKS.brandRepo" target="_blank" rel="noopener noreferrer">{{ copy.footer.brandRepo }}</a>
+              <a :href="FOOTER_LINKS.org" target="_blank" rel="noopener noreferrer">{{ copy.footer.githubOrg }}</a>
+              <a :href="FOOTER_LINKS.security">{{ copy.footer.security }}</a>
+              <a :href="FOOTER_LINKS.contact">{{ copy.footer.contact }}</a>
+            </div>
+            <div class="footer-col">
+              <h2 class="mono-label">{{ copy.footer.statusTitle }}</h2>
+              <a :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
+                {{ copy.footer.fcodeLive }} <span class="release-tag">{{ release.tag }}</span>
+              </a>
+              <span class="footer-status">{{ copy.footer.fmathStatus }}</span>
+              <span class="footer-status">{{ copy.footer.fsecurityStatus }}</span>
+            </div>
+          </nav>
+        </div>
+
+        <div class="footer-bottom">
+          <span>{{ copy.footer.copyright }}</span>
+          <span>{{ copy.footer.license }}</span>
+          <span>{{ copy.footer.privacyNote }}</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+</template>
