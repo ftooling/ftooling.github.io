@@ -54,6 +54,9 @@ jobs:
         if: github.event_name != 'pull_request'
         with:
           path: .vitepress/dist
+          # Required so .well-known/security.txt is archived and served. The
+          # action excludes dotfiles (.git and .github stay excluded) by default.
+          include-hidden-files: true
 
   deploy:
     name: Deploy

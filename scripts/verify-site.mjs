@@ -527,6 +527,9 @@ function checkIndexNow() {
   if (!/indexnow:[\s\S]*?github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/.test(workflow)) {
     fail('INDEXNOW: job must run on main pushes only')
   }
+  if (!/upload-pages-artifact[\s\S]*?include-hidden-files: true/.test(workflow)) {
+    fail('WORKFLOW: upload-pages-artifact must set include-hidden-files: true for .well-known/security.txt')
+  }
 }
 
 function checkPublicFiles(release) {
