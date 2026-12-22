@@ -8,10 +8,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildLlmsFull } from './llms-full.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
 const GENERATED = path.join(ROOT, '.vitepress', 'generated', 'release.json')
+const PUBLIC = path.join(ROOT, 'public')
 
 function fail(message) {
   console.error(`[postbuild] ${message}`)
@@ -25,6 +27,12 @@ const release = JSON.parse(fs.readFileSync(GENERATED, 'utf8'))
 if (!/^v\d+\.\d+\.\d+/.test(release.tag)) fail(`invalid release tag: ${release.tag}`)
 
 fs.copyFileSync(GENERATED, path.join(DIST, 'release.json'))
+fs.writeFileSync(path.join(DIST, 'llms-full.txt'), buildLlmsFull(release))
+
+const indexNowKeys = fs
+  .readdirSync(PUBLIC)
+  .filter((name) => /^[a-f0-9]{32}\.txt$/.test(name))
+if (indexNowKeys.length !== 1) fail(`expected exactly one IndexNow key file, found ${indexNowKeys.length}`)
 
 const required = [
   'index.html',
@@ -32,10 +40,18 @@ const required = [
   '404.html',
   'robots.txt',
   'llms.txt',
+  'llms-full.txt',
+  indexNowKeys[0],
   'CNAME',
   'sitemap.xml',
   'release.json',
   'og-image.png',
+  'og-image-en.png',
+  'og-image-tr.png',
+  'site.webmanifest',
+  '.well-known/security.txt',
+  'icon-192.png',
+  'icon-512.png',
   'marks/fcode-mark-on-dark.svg',
   'fonts/archivo-latin-wght-normal.woff2',
 ]
@@ -48,4 +64,8 @@ if (!sitemap.includes('<loc>https://ftooling.dev/</loc>')) fail('sitemap missing
 if (!sitemap.includes('<loc>https://ftooling.dev/tr/</loc>')) fail('sitemap missing TR root')
 if (!sitemap.includes('<lastmod>')) fail('sitemap missing lastmod')
 
-console.log(`[postbuild] dist ready, release ${release.tag} (${release.source})`)
+const llmsFull = fs.readFileSync(path.join(DIST, 'llms-full.txt'), 'utf8')
+if (!llmsFull.includes(`Tag: ${release.tag}`)) fail('llms-full.txt missing live release tag')
+if (llmsFull.includes('\u2014')) fail('llms-full.txt contains an em-dash')
+
+console.log(`[postbuild] dist ready, release ${release.tag} (${release.source}), llms-full ${llmsFull.length} bytes`)

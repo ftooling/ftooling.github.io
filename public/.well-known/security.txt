@@ -1,0 +1,5 @@
+# ftooling security contact (RFC 9116)
+Contact: mailto:security@ftooling.dev
+Expires: 2027-12-21T23:59:59.000Z
+Preferred-Languages: en, tr
+Canonical: https://ftooling.dev/.well-known/security.txt

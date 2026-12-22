@@ -2,25 +2,32 @@
 
 > Local-first Rust agent tools for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal in English and Turkish.
 
+Base URL: https://ftooling.dev/
+
+Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt). It is generated at build time with the live fcode release metadata.
+
 ## Products
 
-- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP (2026-07-28), ACP v1/v2, 330+ providers, and built-in /swarm. Releases: https://github.com/ftooling/fcode/releases
+- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, 330+ providers, and built-in /swarm. Releases: https://github.com/ftooling/fcode/releases
 - [fmath](https://ftooling.dev/#verticals): Blueprint, in design. Formal verification tool for Lean 4 proof states and QED checks on the same planned native core. No public binary or repo yet.
 - [fsecurity](https://ftooling.dev/#verticals): Blueprint, in design. Security audit tool for scoped recon, focused audit passes, and scope guardrails on the same planned native core. No public binary or repo yet.
 
-## Brand
+## Portal
 
-- [ftooling/brand](https://github.com/ftooling/brand): Four-product mark family, Obsidian Dark and Bone Light tokens, brand-copy contract, and anti-slop guidelines.
+- [Portal (EN)](https://ftooling.dev/): Architecture, products, principles, evidence, install commands, brand family, and FAQ.
+- [Portal (TR)](https://ftooling.dev/tr/): Turkish portal with the same facts, links, and live release data.
+- [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, architecture, standards, verified benchmarks with caveats, and blueprint scope.
 
-## Sites
+## Brand and docs
 
-- Portal (EN): https://ftooling.dev/
-- Portal (TR): https://ftooling.dev/tr/
-- fcode docs: https://ftooling.dev/fcode/
-- File format: https://llmstxt.org/
+- [fcode docs](https://ftooling.dev/fcode/): Official fcode documentation maintained in the fcode repository and deployed at /fcode/.
+- [ftooling/brand](https://github.com/ftooling/brand): Four-product mark family, Obsidian Dark and Bone Light tokens, brand-copy contract, self-hosted fonts, social cards, and anti-slop guidelines.
 
 ## Organization and security
 
-- GitHub: https://github.com/ftooling
-- Security: security@ftooling.dev
-- Contact: hello@ftooling.dev
+- [GitHub organization](https://github.com/ftooling)
+- Security contact: security@ftooling.dev
+- General contact: hello@ftooling.dev
+- [Security contact file](https://ftooling.dev/.well-known/security.txt)
+- License: AGPL-3.0-or-later
+- File format: https://llmstxt.org/

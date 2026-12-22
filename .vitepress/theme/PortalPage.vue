@@ -201,6 +201,7 @@ onBeforeUnmount(() => {
           <a href="#substrate">{{ copy.nav.substrate }}</a>
           <a href="#principles">{{ copy.nav.principles }}</a>
           <a href="#brand">{{ copy.nav.brand }}</a>
+          <a href="#faq">{{ copy.nav.faq }}</a>
           <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer">
             {{ copy.nav.docs }}
             <Icon name="arrow-up-right" />
@@ -271,6 +272,7 @@ onBeforeUnmount(() => {
           <a href="#substrate" @click="closeMenu">{{ copy.nav.substrate }}</a>
           <a href="#principles" @click="closeMenu">{{ copy.nav.principles }}</a>
           <a href="#brand" @click="closeMenu">{{ copy.nav.brand }}</a>
+          <a href="#faq" @click="closeMenu">{{ copy.nav.faq }}</a>
           <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer" @click="closeMenu">
             {{ copy.nav.docs }} <Icon name="arrow-up-right" />
             <span class="sr-only">({{ copy.ui.externalLabel }})</span>
@@ -656,6 +658,24 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="section" aria-labelledby="faq-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.faq.kicker }}</p>
+            <h2 id="faq-title" class="section-title">{{ copy.faq.title }}</h2>
+            <p class="section-lead">{{ copy.faq.lead }}</p>
+          </header>
+
+          <ol class="faq-ledger">
+            <li v-for="item in copy.faq.items" :key="item.q" class="faq-row">
+              <h3 class="faq-q">{{ item.q }}</h3>
+              <p class="faq-a">{{ item.a }}</p>
+            </li>
+          </ol>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -678,21 +698,21 @@ onBeforeUnmount(() => {
 
           <nav class="footer-cols" :aria-label="copy.ui.footerNavLabel">
             <div class="footer-col">
-              <h2 class="mono-label">{{ copy.footer.productsTitle }}</h2>
+              <h3 class="mono-label footer-col-title">{{ copy.footer.productsTitle }}</h3>
               <a :href="FOOTER_LINKS.docs">{{ copy.footer.docs }}</a>
               <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">{{ copy.footer.github }}</a>
               <a :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">{{ copy.footer.releases }}</a>
               <a :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">{{ copy.footer.benchmarks }}</a>
             </div>
             <div class="footer-col">
-              <h2 class="mono-label">{{ copy.footer.orgTitle }}</h2>
+              <h3 class="mono-label footer-col-title">{{ copy.footer.orgTitle }}</h3>
               <a :href="FOOTER_LINKS.brandRepo" target="_blank" rel="noopener noreferrer">{{ copy.footer.brandRepo }}</a>
               <a :href="FOOTER_LINKS.org" target="_blank" rel="noopener noreferrer">{{ copy.footer.githubOrg }}</a>
               <a :href="FOOTER_LINKS.security">{{ copy.footer.security }}</a>
               <a :href="FOOTER_LINKS.contact">{{ copy.footer.contact }}</a>
             </div>
             <div class="footer-col">
-              <h2 class="mono-label">{{ copy.footer.statusTitle }}</h2>
+              <h3 class="mono-label footer-col-title">{{ copy.footer.statusTitle }}</h3>
               <a :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
                 {{ copy.footer.fcodeLive }} <span class="release-tag">{{ release.tag }}</span>
               </a>

@@ -30,6 +30,18 @@ export interface StatItem {
   note: string
 }
 
+export interface FaqItem {
+  q: string
+  a: string
+}
+
+export interface FaqCopy {
+  kicker: string
+  title: string
+  lead: string
+  items: FaqItem[]
+}
+
 export interface PortalCopy {
   meta: {
     title: string
@@ -63,6 +75,7 @@ export interface PortalCopy {
     substrate: string
     principles: string
     brand: string
+    faq: string
     docs: string
     github: string
   }
@@ -147,6 +160,7 @@ export interface PortalCopy {
     tokensLink: string
     tiles: Record<'ftooling' | 'fcode' | 'fmath' | 'fsecurity', { role: string; status: string }>
   }
+  faq: FaqCopy
   footer: {
     tagline: string
     productsTitle: string
@@ -245,7 +259,8 @@ export const en: PortalCopy = {
     description:
       'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals. First shipped product: fcode.',
     ogLocale: 'en_US',
-    ogImageAlt: 'ftooling: local-first Rust agent tools',
+    ogImageAlt:
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fmath and fsecurity are in design.',
   },
   ui: {
     skip: 'Skip to content',
@@ -273,6 +288,7 @@ export const en: PortalCopy = {
     substrate: 'Architecture',
     principles: 'Principles',
     brand: 'Brand',
+    faq: 'FAQ',
     docs: 'fcode docs',
     github: 'GitHub',
   },
@@ -422,6 +438,33 @@ export const en: PortalCopy = {
       fsecurity: { role: 'Focused audit, scope guard', status: 'Blueprint' },
     },
   },
+  faq: {
+    kicker: '06 / FAQ',
+    title: 'Straight answers.',
+    lead: 'Short answers to what engineers ask before installing or citing the stack.',
+    items: [
+      {
+        q: 'What is fcode?',
+        a: "fcode is ftooling's shipped native Rust coding agent. One event-sourced daemon serves the CLI, Ratatui TUI, Tauri v2 desktop app, MCP and ACP clients, and built-in /swarm.",
+      },
+      {
+        q: 'Is fcode free and open source?',
+        a: 'Yes. fcode is licensed under AGPL-3.0-or-later. Source and releases are public at github.com/ftooling/fcode, and model provider keys are read from your environment.',
+      },
+      {
+        q: 'Does fcode send telemetry?',
+        a: 'Telemetry is opt-in and disabled by default. DO_NOT_TRACK=1 or FCODE_TELEMETRY=0 disables diagnostics globally. Keys, sessions, and repository data stay on your machine.',
+      },
+      {
+        q: 'Are fmath and fsecurity available to install?',
+        a: 'No. fmath and fsecurity are blueprint products in design. There are no public binaries, repositories, or install commands yet; fcode is the only shipped product.',
+      },
+      {
+        q: 'How do I verify an fcode release?',
+        a: 'Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. Code signing is pending SignPath Foundation approval.',
+      },
+    ],
+  },
   footer: {
     tagline: 'Local-first Rust tools for autonomous agents.',
     productsTitle: 'Products',
@@ -450,7 +493,8 @@ export const tr: PortalCopy = {
     description:
       'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir. İlk yayındaki ürün: fcode.',
     ogLocale: 'tr_TR',
-    ogImageAlt: 'ftooling: yerel Rust ajan araçları',
+    ogImageAlt:
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fmath ve fsecurity tasarım aşamasında.',
   },
   ui: {
     skip: 'İçeriğe geç',
@@ -478,6 +522,7 @@ export const tr: PortalCopy = {
     substrate: 'Mimari',
     principles: 'İlkeler',
     brand: 'Marka',
+    faq: 'SSS',
     docs: 'fcode dokümanları',
     github: 'GitHub',
   },
@@ -555,7 +600,7 @@ export const tr: PortalCopy = {
     fmath: {
       role: 'Biçimsel doğrulama aracı',
       blurb:
-        'Lean 4 kanıt durumları, QED kontrolleri ve makine denetimli kesinlik için spesifikasyondan kanıta döngüler. Planlanan yerel çekirdek için tasarlandı.',
+        'Lean 4 kanıt durumları, QED kontrolleri ve makineyle doğrulanmış kesinlik için spesifikasyondan kanıta döngüler. Planlanan yerel çekirdek için tasarlandı.',
     },
     fsecurity: {
       role: 'Güvenlik denetimi aracı',
@@ -613,8 +658,8 @@ export const tr: PortalCopy = {
   },
   brand: {
     kicker: '05 / İSİM VE MARKA',
-    title: 'Kodda resmi, imleçte filtre yok.',
-    p1: 'ftooling; paketlerde, DNS’te, kurulumlarda ve izin listelerinde resmi isim. Bir marka yazısına gelince ya da dokununca f*ck’li yazım çıkar: gece 02.00’de kırılan bir sürüm derlemesinin sesi.',
+    title: 'Kodda resmi, üzerine gelince eğlenceli.',
+    p1: 'ftooling; paketlerde, DNS’te, kurulumlarda ve izin listelerinde resmi isim. Wordmark’a gelince ya da dokununca f*ck’li yazım çıkar: gece 02.00’de kırılan bir sürüm derlemesinin sesi.',
     p2: 'Aynı kural her üründe geçerli. fcode, fmath ve fsecurity; ikililerde, depolarda, URL’lerde, kurulumlarda ve arama sonuçlarında hep sade kalır. Eğlenceli yazım isteğe bağlıdır, hiçbir komuta girmez.',
     familyTitle: 'Dört işaret, tek siluet.',
     familyNote: 'Her ürün çentikli f siluetini korur ve tek bir geometrik imza ekler: fcode için yuvarlak çubuk, fmath için eğik çizgi, fsecurity için denetim üçgeni.',
@@ -626,6 +671,33 @@ export const tr: PortalCopy = {
       fmath: { role: 'Lean 4 kanıtları, QED netliği', status: 'Taslak' },
       fsecurity: { role: 'Odaklı denetim, kapsam koruması', status: 'Taslak' },
     },
+  },
+  faq: {
+    kicker: '06 / SSS',
+    title: 'Kısa ve net yanıtlar.',
+    lead: 'Kurulumdan önce mühendislerin sorduğu sorulara kısa yanıtlar.',
+    items: [
+      {
+        q: 'fcode nedir?',
+        a: 'fcode, ftooling’in yayındaki yerel Rust kodlama ajanıdır. Tek bir olay kaynaklı daemon; CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP ve ACP istemcileri ile yerleşik /swarm aynı geçmişi oynatır.',
+      },
+      {
+        q: 'fcode ücretsiz ve açık kaynak mı?',
+        a: 'Evet. fcode AGPL-3.0-or-later lisansıyla yayınlanır. Kaynak kodu ve sürümler github.com/ftooling/fcode adresinde herkese açıktır; model sağlayıcı anahtarları senin ortamından okunur.',
+      },
+      {
+        q: 'fcode telemetri gönderir mi?',
+        a: 'Telemetri isteğe bağlıdır ve varsayılan olarak kapalıdır. DO_NOT_TRACK=1 ya da FCODE_TELEMETRY=0 tanılarını tamamen kapatır. Anahtarlar, oturumlar ve depo verileri makinede kalır.',
+      },
+      {
+        q: 'fmath ve fsecurity kurulabilir mi?',
+        a: 'Hayır. fmath ve fsecurity tasarım aşamasındaki taslak ürünlerdir. Henüz herkese açık ikili, depo ya da kurulum komutu yoktur; yayındaki tek ürün fcode’tur.',
+      },
+      {
+        q: 'Bir fcode sürümünü nasıl doğrularım?',
+        a: 'Arşivleri ya da kurulum dosyalarını GitHub sürüm sayfasından indir ve SHA256SUMS.txt dosyasını doğrula. Kurulum betikleri PATH’e dokunmadan önce sağlama toplamını kontrol eder. Kod imzalama SignPath Foundation onayı bekliyor.',
+      },
+    ],
   },
   footer: {
     tagline: 'Otonom ajanlar için yerel Rust araçları.',
