@@ -75,6 +75,7 @@ export default defineConfig({
   titleTemplate: false,
   description: COPY.en.meta.description,
   base: '/',
+  srcExclude: ['README.md'],
   cleanUrls: true,
   lastUpdated: true,
   ignoreDeadLinks: false,

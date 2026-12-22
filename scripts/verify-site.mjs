@@ -208,6 +208,13 @@ function checkSitemap(release) {
   for (const loc of locs) {
     if (!loc.startsWith('https://ftooling.dev/')) fail(`SITEMAP: unexpected loc ${loc}`)
   }
+  const sorted = [...locs].sort()
+  if (sorted.length !== 2 || sorted[0] !== 'https://ftooling.dev/' || sorted[1] !== 'https://ftooling.dev/tr/') {
+    fail(`SITEMAP: expected exactly root and /tr/, found ${locs.join(', ')}`)
+  }
+  if (fs.existsSync(path.join(DIST, 'README.html'))) {
+    fail('EXTRA_PAGE: dist/README.html must not be built; exclude README.md via srcExclude')
+  }
   if (release && sitemap.includes(RETIRED_VERSION)) fail('SITEMAP: stale version')
 }
 
