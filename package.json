@@ -1,17 +1,24 @@
 {
   "name": "ftooling-site",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Portal site for ftooling at https://ftooling.dev.",
   "license": "AGPL-3.0-or-later",
   "scripts": {
-    "dev": "vitepress dev",
-    "build": "vitepress build",
+    "dev": "node scripts/fetch-release.mjs && vitepress dev",
+    "build": "node scripts/fetch-release.mjs && vitepress build && node scripts/postbuild.mjs",
     "preview": "vitepress preview",
-    "test:e2e": "playwright test --config e2e/playwright.config.mjs"
+    "verify": "node scripts/verify-site.mjs",
+    "test:release": "node --test scripts/fetch-release.test.mjs",
+    "test:e2e": "playwright test --config e2e/playwright.config.mjs",
+    "release:refresh": "node scripts/fetch-release.mjs --update-fallback",
+    "og:generate": "node scripts/generate-og.mjs",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
     "playwright": "1.66.0",
     "vitepress": "2.0.0-alpha.21"
   }

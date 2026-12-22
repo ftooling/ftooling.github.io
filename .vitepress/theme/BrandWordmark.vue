@@ -4,10 +4,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-defineProps<{
-  formal: string
-  playful: string
-}>()
+withDefaults(
+  defineProps<{
+    formal: string
+    playful: string
+    hint?: string
+  }>(),
+  { hint: '' },
+)
 
 const revealed = ref(false)
 
@@ -17,20 +21,19 @@ function toggle(): void {
 </script>
 
 <template>
-  <span
-    class="brand-wordmark wordmark"
+  <button
+    type="button"
+    class="brand-wordmark"
     :class="{ 'is-revealed': revealed }"
-    role="button"
-    :aria-pressed="String(revealed)"
+    :aria-pressed="revealed ? 'true' : 'false'"
     :aria-label="formal"
-    tabindex="0"
+    :title="hint || undefined"
     @click="toggle"
-    @keydown.enter.prevent="toggle"
-    @keydown.space.prevent="toggle"
+    @keydown.escape="revealed = false"
   >
-    <span class="wordmark-stack">
-      <span class="wordmark-face wordmark-formal" aria-hidden="true">{{ formal }}</span>
-      <span class="wordmark-face wordmark-playful" aria-hidden="true">{{ playful }}</span>
+    <span class="wordmark-stack" aria-hidden="true">
+      <span class="wordmark-face wordmark-formal">{{ formal }}</span>
+      <span class="wordmark-face wordmark-playful">{{ playful }}</span>
     </span>
-  </span>
+  </button>
 </template>

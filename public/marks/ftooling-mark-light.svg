@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="f-mark-light-title">
+  <title id="f-mark-light-title">ftooling mark</title>
+  <g id="f-mark-light" shape-rendering="geometricPrecision">
+    <path d="M 252 64 L 400 64 L 370 136 L 266 136 C 255 136 248 143 248 154 L 248 212 L 352 212 L 326 280 L 248 280 L 248 448 L 168 448 L 168 280 L 112 280 L 112 212 L 168 212 L 168 146 C 168 99 203 64 252 64 Z" fill="#12151C"/>
+  </g>
+</svg>

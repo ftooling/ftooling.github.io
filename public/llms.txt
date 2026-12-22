@@ -1,15 +1,26 @@
 # ftooling
 
-> Native developer tools built in Rust: fast, auditable, local-first.
+> Local-first Rust agent workbenches for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal available in English and Turkish.
 
-## Products
+## Verticals
 
-- [fcode](https://ftooling.dev/fcode/): Native Rust coding-agent harness with a shared event-sourced daemon, Ratatui TUI, Tauri v2 Desktop app, 330+ provider catalog, MCP (`2026-07-28`), ACP v1/v2, and built-in `/swarm`.
-- [brand](https://github.com/ftooling/brand): Shared parent marks, transparent 32-bit RGBA icons, and Obsidian/Paper design tokens.
+- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding-agent harness with one event-sourced daemon behind a CLI, Ratatui TUI, Tauri v2 Desktop app, MCP (2026-07-28), ACP v1/v2, 330+ provider catalog, and built-in /swarm. Latest release: https://github.com/ftooling/fcode/releases
+- [fmath](https://ftooling.dev/#verticals): Blueprint, in design. Formal verification workbench for Lean 4 proof states and QED checks on the same planned native substrate. No public binary or repository yet.
+- [fsecurity](https://ftooling.dev/#verticals): Blueprint, in design. Security audit workbench for scoped recon, audit passes, and scope guardrails on the same planned native substrate. No public binary or repository yet.
 
-## Organization & Security
+## Brand
 
-- Website: https://ftooling.dev/
+- [ftooling/brand](https://github.com/ftooling/brand): Four-product mark family, Obsidian Dark and Bone Light tokens, brand-copy contract, and anti-slop guidelines.
+
+## Sites
+
+- Portal (EN): https://ftooling.dev/
+- Portal (TR): https://ftooling.dev/tr/
+- fcode docs: https://ftooling.dev/fcode/
+- File format: https://llmstxt.org/
+
+## Organization and security
+
 - GitHub: https://github.com/ftooling
 - Security: security@ftooling.dev
 - Contact: hello@ftooling.dev

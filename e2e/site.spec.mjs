@@ -2,173 +2,828 @@
 // Copyright (C) 2026 Furkan Köykıran
 
 // Real-browser Playwright E2E for the built ftooling.dev portal site.
+// Covers live release rendering, wordmark interaction, themes, locales,
+// copy buttons, mobile menu, layout matrix, accessibility, links, and anti-slop.
 
-import { test, expect } from "playwright/test";
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test, expect } from 'playwright/test'
 
-const SITE_ORIGIN = "http://127.0.0.1:4175";
+const ORIGIN = 'http://127.0.0.1:4175'
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const release = JSON.parse(
+  fs.readFileSync(path.join(ROOT, '.vitepress', 'generated', 'release.json'), 'utf8'),
+)
+const distRelease = JSON.parse(
+  fs.readFileSync(path.join(ROOT, '.vitepress', 'dist', 'release.json'), 'utf8'),
+)
+
+// Constructed from fragments so repository verification never mistakes this
+// test file for shipped copy.
+const OLD_VERSION = ['v1', '0', '2'].join('.')
+const TYPOS = ['f*' + 'ccode', 'f*' + 'ccotooling', 'f*' + 'ccmath', 'f*' + 'ccsecurity']
+const BANNED_PHRASES = [
+  'revolut' + 'ionary',
+  'super' + 'charge',
+  'un' + 'leash',
+  'un' + 'lock',
+  'emp' + 'ower',
+  'lever' + 'age',
+  'next' + '-gen',
+  'ai ' + 'magic',
+  'game-' + 'changer',
+  'world-' + 'class',
+  'seam' + 'less',
+  'cutting-' + 'edge',
+]
+const BANNED_HEXES = ['#58c4dc', '#0f7f96', '#8b5cf6', '#a855f7', '#ec4899', '#06b6d4']
+const VIEWPORTS = [
+  { width: 1280, height: 720 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+  { width: 390, height: 844 },
+]
 
 function trackPage(page) {
-  const errors = [];
-  const badResponses = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  page.on("pageerror", (error) => errors.push(String(error)));
-  page.on("response", (response) => {
-    if (response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`);
-  });
-  return { errors, badResponses };
+  const errors = []
+  const badResponses = []
+  const externalRequests = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  page.on('pageerror', (error) => errors.push(String(error)))
+  page.on('request', (request) => {
+    const url = request.url()
+    if (!url.startsWith(ORIGIN) && !url.startsWith('data:') && !url.startsWith('blob:')) {
+      externalRequests.push(url)
+    }
+  })
+  page.on('response', (response) => {
+    if (response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`)
+  })
+  return { errors, badResponses, externalRequests }
+}
+
+function expectClean(tracker) {
+  expect(tracker.errors, 'console errors').toEqual([])
+  expect(tracker.badResponses, 'HTTP failures').toEqual([])
+  const unexpected = tracker.externalRequests.filter((url) => !url.startsWith('https://api.github.com/'))
+  expect(unexpected, 'unexpected third-party requests').toEqual([])
+  if (release.source === 'github-api') {
+    expect(tracker.externalRequests, 'no third-party requests on live builds').toEqual([])
+  }
 }
 
 async function expectNoOverflow(page, label) {
-  const report = await page.evaluate(() => ({
-    document: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    body: document.body.scrollWidth - document.body.clientWidth,
-  }));
-  expect(report.document, `${label}: document horizontal overflow`).toBeLessThanOrEqual(0);
-  expect(report.body, `${label}: body horizontal overflow`).toBeLessThanOrEqual(0);
+  const report = await page.evaluate(() => {
+    const vw = document.documentElement.clientWidth
+    const doc = document.documentElement.scrollWidth - vw
+    const body = document.body.scrollWidth - vw
+    const selectors = [
+      '.header-inner',
+      '.hero-copy',
+      '.terminal',
+      '.ledger',
+      '.docket-featured',
+      '.blueprint-grid',
+      '.stats',
+      '.install',
+      '.family-grid',
+      '.site-footer .container',
+      '.mobile-nav',
+    ]
+    const offenders = []
+    for (const el of document.querySelectorAll(selectors.join(','))) {
+      const rect = el.getBoundingClientRect()
+      if (rect.width > 0 && (rect.right > vw + 1 || rect.left < -1)) {
+        offenders.push(`${el.className}: ${Math.round(rect.left)}..${Math.round(rect.right)} / ${vw}`)
+      }
+    }
+    return { doc, body, offenders }
+  })
+  expect(report.doc, `${label}: document horizontal overflow`).toBeLessThanOrEqual(0)
+  expect(report.body, `${label}: body horizontal overflow`).toBeLessThanOrEqual(0)
+  expect(report.offenders, `${label}: element overflow`).toEqual([])
 }
 
 async function brokenImages(page) {
+  await page.waitForFunction(() => [...document.images].every((image) => image.complete))
   return page.evaluate(() =>
     [...document.images]
       .map((image) => ({ src: image.src, ok: image.complete && image.naturalWidth > 0 }))
       .filter((item) => !item.ok),
-  );
+  )
 }
 
-test("search opens, returns index results, and closes after selection", async ({ page }) => {
-  const tracker = trackPage(page);
-  await page.goto(`${SITE_ORIGIN}/`, { waitUntil: "networkidle" });
-  await expectNoOverflow(page, "home desktop");
-  const searchButton = page.locator(".VPNavBarSearchButton");
-  await expect(searchButton).toBeVisible();
-  await searchButton.click();
-  const input = page.locator("#localsearch-input");
-  await expect(input).toBeVisible();
-  await input.fill("fcode");
-  const results = page.locator(".VPLocalSearchBox .result");
-  await expect(results.first()).toBeVisible();
-  expect(await results.count()).toBeGreaterThan(0);
-  await results.first().click();
-  await expect(page.locator(".VPLocalSearchBox")).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`^${SITE_ORIGIN}/(#.*)?$`));
-  expect(tracker.errors, "console errors").toEqual([]);
-  expect(tracker.badResponses, "HTTP failures").toEqual([]);
-});
+async function markAudit(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('.brand-mark')].map((mark) => {
+      const rect = mark.getBoundingClientRect()
+      const visible = [...mark.querySelectorAll('img')].filter(
+        (image) => getComputedStyle(image).display !== 'none',
+      )
+      const first = visible[0]
+      return {
+        src: first?.getAttribute('src') || '',
+        square: Math.abs(rect.width - rect.height) <= 1,
+        size: `${Math.round(rect.width)}x${Math.round(rect.height)}`,
+        visibleCount: visible.length,
+        naturalSquare: Boolean(
+          first &&
+            first.complete &&
+            first.naturalWidth > 0 &&
+            first.naturalWidth === first.naturalHeight,
+        ),
+      }
+    }),
+  )
+}
 
-
-test("brand wordmark rests on ftooling, reveals f*cktooling with zero layout shift and no typo", async ({ page }) => {
-  const tracker = trackPage(page);
-  await page.goto(`${SITE_ORIGIN}/`, { waitUntil: "networkidle" });
-  const wordmark = page.locator(".brand-wordmark");
-  await expect(wordmark).toBeVisible();
-  await expect(wordmark).toHaveAttribute("aria-label", "ftooling");
-  await expect(wordmark.locator(".wordmark-formal")).toHaveText("ftooling");
-  await expect(wordmark.locator(".wordmark-playful")).toHaveText("f*cktooling");
-
-  const bodyText = await page.locator("body").innerText();
-  expect(bodyText).not.toContain("f*ccode");
-  expect(bodyText).not.toContain("f*ccotooling");
-  expect(await page.content()).not.toContain("f*ccotooling");
-
-  const beforeBox = await wordmark.boundingBox();
-  const beforeScroll = await page.evaluate(() => document.documentElement.scrollWidth);
-  await wordmark.hover();
-  await expect(wordmark.locator(".wordmark-playful")).toHaveCSS("opacity", "1");
-  const hoverBox = await wordmark.boundingBox();
-  expect(Math.abs((hoverBox?.width ?? 0) - (beforeBox?.width ?? 0))).toBeLessThanOrEqual(0.5);
-  expect(Math.abs((hoverBox?.height ?? 0) - (beforeBox?.height ?? 0))).toBeLessThanOrEqual(0.5);
-  await wordmark.click();
-  await expect(wordmark).toHaveClass(/is-revealed/);
-  await expect(wordmark.locator(".wordmark-playful")).toHaveCSS("opacity", "1");
-  const afterBox = await wordmark.boundingBox();
-  expect(Math.abs((afterBox?.width ?? 0) - (beforeBox?.width ?? 0))).toBeLessThanOrEqual(0.5);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(beforeScroll);
-
-  const reduced = await page.evaluate(() => {
-    const face = document.querySelector(".wordmark-face");
-    return face ? getComputedStyle(face).transitionDuration : "0s";
-  });
-  expect(reduced.length).toBeGreaterThan(0);
-  await expectNoOverflow(page, "wordmark reveal");
-  expect(tracker.errors, "console errors").toEqual([]);
-  expect(tracker.badResponses, "HTTP failures").toEqual([]);
-});
-
-test("theme toggle, code copy, navigation, images, and mobile drawer work", async ({ page }) => {
-  const tracker = trackPage(page);
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto(`${SITE_ORIGIN}/`, { waitUntil: "networkidle" });
-  const html = page.locator("html");
-  const beforeDark = await html.evaluate((el) => el.classList.contains("dark"));
-  await page.locator(".VPSwitchAppearance").click();
-  await expect.poll(() => html.evaluate((el) => el.classList.contains("dark"))).not.toBe(beforeDark);
-  await page.locator(".VPSwitchAppearance").click();
-  await expect.poll(() => html.evaluate((el) => el.classList.contains("dark"))).toBe(beforeDark);
-
-  const copyButton = page.locator("div[class*='language-'] > button.copy").first();
-  await expect(copyButton).toBeVisible();
-  await copyButton.click();
-  await expect(copyButton).toHaveClass(/copied/);
-
-  const navLinks = page.locator(".VPNavBarMenuLink");
-  expect(await navLinks.count()).toBeGreaterThanOrEqual(3);
-  for (const link of await navLinks.all()) {
-    await expect(link).toHaveAttribute("href", /^https:\/\//);
+function contrastEvaluate() {
+  const parse = (value) => {
+    const match = String(value).match(/rgba?\(([^)]+)\)/)
+    if (!match) return null
+    const parts = match[1]
+      .split(/[,\s/]+/)
+      .filter(Boolean)
+      .map(Number)
+    return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1]
   }
-  await expectNoOverflow(page, "home desktop after interactions");
-  expect(await brokenImages(page), "broken images").toEqual([]);
-  expect(tracker.errors, "console errors").toEqual([]);
-  expect(tracker.badResponses, "HTTP failures").toEqual([]);
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${SITE_ORIGIN}/`, { waitUntil: "networkidle" });
-  await expectNoOverflow(page, "home mobile");
-  const hamburger = page.locator(".VPNavBarHamburger");
-  await expect(hamburger).toBeVisible();
-  await hamburger.click();
-  await expect(page.locator(".VPNavScreen")).toBeVisible();
-  await expectNoOverflow(page, "mobile drawer open");
-  await hamburger.click();
-  await expect(page.locator(".VPNavScreen")).toBeHidden();
-  expect(await brokenImages(page), "mobile broken images").toEqual([]);
-  expect(tracker.errors, "console errors").toEqual([]);
-  expect(tracker.badResponses, "HTTP failures").toEqual([]);
-});
-
-test("all internal links and local assets resolve", async ({ page, request }) => {
-  const tracker = trackPage(page);
-  const response = await request.get(`${SITE_ORIGIN}/`);
-  expect(response.status()).toBeLessThan(400);
-  const html = await response.text();
-  const internal = new Set();
-  const assets = new Set();
-  for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-    const value = match[1];
-    if (!value || value.startsWith("#") || value.startsWith("mailto:") || value.startsWith("data:")) continue;
-    if (value.startsWith("https://") || value.startsWith("http://")) {
-      expect(value, "external links must be absolute https URLs").toMatch(/^https:\/\//);
-      continue;
+  const lum = ([r, g, b]) => {
+    const channels = [r, g, b].map((channel) => {
+      const s = channel / 255
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+  }
+  const ratio = (a, b) => {
+    const l1 = lum(a)
+    const l2 = lum(b)
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+  }
+  const bgOf = (el) => {
+    const layers = []
+    let node = el
+    while (node && node.nodeType === 1) {
+      const color = parse(getComputedStyle(node).backgroundColor)
+      if (color && color[3] > 0) {
+        layers.push(color)
+        if (color[3] >= 0.999) break
+      }
+      node = node.parentElement
     }
-    const resolved = new URL(value, `${SITE_ORIGIN}/`).href;
-    if (resolved.includes("/assets/") || /\.(css|js|png|jpe?g|gif|svg|ico|webp|woff2?)(\?|$)/i.test(resolved)) {
-      assets.add(resolved);
-    } else {
-      internal.add(resolved.split("#")[0]);
+    let base = layers.length
+      ? layers[layers.length - 1].slice(0, 3)
+      : parse(getComputedStyle(document.body).backgroundColor).slice(0, 3)
+    for (let i = layers.length - 2; i >= 0; i -= 1) {
+      const [r, g, b, a] = layers[i]
+      base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a)]
+    }
+    return base
+  }
+  const selectors = [
+    '.hero-lead',
+    '.section-lead',
+    '.kicker',
+    '.site-nav a',
+    '.text-link',
+    '.btn-primary',
+    '.btn-ghost',
+    '.ledger-body',
+    '.ledger-num',
+    '.docket-role',
+    '.docket-blurb',
+    '.docket-platforms',
+    '.status-shipped',
+    '.status-blueprint',
+    '.docket-release-date',
+    '.docket-foot',
+    '.blueprint-note',
+    '.stat-label',
+    '.stat-note',
+    '.install-head p',
+    '.install-cmd',
+    '.copy-btn',
+    '.family-role',
+    '.family-accent .mono-label',
+    '.footer-tagline',
+    '.footer-col a',
+    '.footer-bottom span',
+    '.terminal-meta',
+    '.terminal-foot',
+    '.term-comment',
+    '.term-out',
+  ]
+  const failures = []
+  for (const selector of selectors) {
+    const el = [...document.querySelectorAll(selector)].find((item) => {
+      const rect = item.getBoundingClientRect()
+      const style = getComputedStyle(item)
+      return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden'
+    })
+    if (!el) {
+      failures.push(`${selector}: missing`)
+      continue
+    }
+    const fg = parse(getComputedStyle(el).color)
+    const bg = bgOf(el)
+    const value = ratio(fg.slice(0, 3), bg)
+    if (value < 4.5) {
+      failures.push(`${selector}: ${value.toFixed(2)} "${el.textContent.trim().slice(0, 24)}"`)
     }
   }
-  for (const link of internal) {
-    const res = await request.get(link);
-    expect(res.status(), `internal link ${link}`).toBeLessThan(400);
+  return failures
+}
+
+test('live fcode release renders everywhere and the stale version is gone', async ({ page, request }) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  expect(release.tag).toMatch(/^v\d+\.\d+\.\d+/)
+  expect(release.tag).not.toBe(OLD_VERSION)
+  expect(distRelease.tag).toBe(release.tag)
+  expect(distRelease.htmlUrl).toBe(release.htmlUrl)
+
+  const audit = await page.evaluate(() => ({
+    tags: [...document.querySelectorAll('.release-tag')].map((el) => el.textContent.trim()),
+    links: [...document.querySelectorAll('a[href*="/releases/tag/"]')].map((a) =>
+      a.getAttribute('href'),
+    ),
+    html: document.documentElement.innerHTML,
+    body: document.body.innerText,
+  }))
+  expect(audit.tags.length).toBeGreaterThanOrEqual(5)
+  for (const tag of audit.tags) expect(tag).toBe(release.tag)
+  expect(audit.body).not.toContain(OLD_VERSION)
+  expect(audit.html).not.toContain(OLD_VERSION)
+  expect(audit.links.length).toBeGreaterThanOrEqual(3)
+  for (const href of audit.links) expect(href).toBe(release.htmlUrl)
+
+  const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent()
+  const graph = JSON.parse(jsonLd)['@graph']
+  const app = graph.find((item) => item['@type'] === 'SoftwareApplication')
+  expect(app.softwareVersion).toBe(release.version)
+  expect(app.downloadUrl).toBe(release.htmlUrl)
+
+  const releaseJson = await request.get(`${ORIGIN}/release.json`)
+  expect(releaseJson.ok()).toBeTruthy()
+  expect((await releaseJson.json()).tag).toBe(release.tag)
+
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'ftooling-e2e' }
+  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+  const live = await request.get('https://api.github.com/repos/ftooling/fcode/releases/latest', {
+    headers,
+  })
+  if (live.ok()) {
+    expect((await live.json()).tag_name, 'live GitHub release matches rendered release').toBe(
+      release.tag,
+    )
   }
-  for (const asset of assets) {
-    const res = await request.get(asset);
-    expect(res.status(), `asset ${asset}`).toBeLessThan(400);
+
+  await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
+  const trTags = await page.locator('.release-tag').allTextContents()
+  expect(trTags.length).toBeGreaterThanOrEqual(5)
+  for (const tag of trTags) expect(tag.trim()).toBe(release.tag)
+  expect(await page.locator('body').innerText()).not.toContain(OLD_VERSION)
+  expectClean(tracker)
+})
+
+test('wordmark reveals playful spelling with zero shift, click, keyboard, and reduced motion', async ({
+  page,
+  browser,
+}) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+
+  const wordmark = page.locator('.site-header .brand-wordmark')
+  await expect(wordmark).toHaveAttribute('aria-label', 'ftooling')
+  await expect(wordmark.locator('.wordmark-formal')).toHaveText('ftooling')
+  await expect(wordmark.locator('.wordmark-playful')).toHaveText('f*cktooling')
+
+  const pairs = [
+    ['.docket-featured .brand-wordmark', 'fcode', 'f*ckcode'],
+    ['[data-product="fmath"] .brand-wordmark', 'fmath', 'f*ckmath'],
+    ['[data-product="fsecurity"] .brand-wordmark', 'fsecurity', 'f*cksecurity'],
+  ]
+  for (const [selector, formal, playful] of pairs) {
+    const item = page.locator(selector).first()
+    await expect(item.locator('.wordmark-formal')).toHaveText(formal)
+    await expect(item.locator('.wordmark-playful')).toHaveText(playful)
   }
-  await page.goto(`${SITE_ORIGIN}/`, { waitUntil: "networkidle" });
-  expect(await brokenImages(page), "broken images").toEqual([]);
-  await expectNoOverflow(page, "home audit");
-  expect(tracker.errors, "console errors").toEqual([]);
-  expect(tracker.badResponses, "HTTP failures").toEqual([]);
-});
+
+  const content = await page.content()
+  const bodyText = await page.locator('body').innerText()
+  for (const typo of TYPOS) {
+    expect(content).not.toContain(typo)
+    expect(bodyText).not.toContain(typo)
+  }
+
+  const beforeBox = await wordmark.boundingBox()
+  const beforeScroll = await page.evaluate(() => document.documentElement.scrollWidth)
+  await wordmark.hover()
+  await expect(wordmark.locator('.wordmark-playful')).toHaveCSS('opacity', '1')
+  await expect(wordmark.locator('.wordmark-formal')).toHaveCSS('opacity', '0')
+  const hoverBox = await wordmark.boundingBox()
+  expect(Math.abs(hoverBox.width - beforeBox.width)).toBeLessThanOrEqual(0.5)
+  expect(Math.abs(hoverBox.height - beforeBox.height)).toBeLessThanOrEqual(0.5)
+
+  await wordmark.click()
+  await expect(wordmark).toHaveClass(/is-revealed/)
+  await expect(wordmark).toHaveAttribute('aria-pressed', 'true')
+  await page.mouse.move(8, 420)
+  await expect(wordmark.locator('.wordmark-playful')).toHaveCSS('opacity', '1')
+  const pinnedBox = await wordmark.boundingBox()
+  expect(Math.abs(pinnedBox.width - beforeBox.width)).toBeLessThanOrEqual(0.5)
+  await wordmark.click()
+  await expect(wordmark).not.toHaveClass(/is-revealed/)
+  await expect(wordmark).toHaveAttribute('aria-pressed', 'false')
+
+  await wordmark.focus()
+  await page.keyboard.press('Enter')
+  await expect(wordmark).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(wordmark).toHaveAttribute('aria-pressed', 'false')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(beforeScroll)
+
+  const reducedContext = await browser.newContext({ reducedMotion: 'reduce' })
+  const reducedPage = await reducedContext.newPage()
+  await reducedPage.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const reducedWordmark = reducedPage.locator('.site-header .brand-wordmark')
+  const duration = await reducedWordmark
+    .locator('.wordmark-face')
+    .first()
+    .evaluate((el) => getComputedStyle(el).transitionDuration)
+  expect(duration).toBe('0s')
+  await reducedWordmark.hover()
+  await expect(reducedWordmark.locator('.wordmark-playful')).toHaveCSS('opacity', '1')
+  await reducedContext.close()
+
+  expectClean(tracker)
+})
+
+test('dark theme is default, light toggle persists, and marks and colors switch', async ({
+  page,
+}) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const html = page.locator('html')
+  const toggle = page.locator('.theme-toggle')
+
+  const visibleMarkSrc = () =>
+    page.evaluate(() => {
+      const image = [...document.querySelectorAll('.site-header .brand-mark img')].find(
+        (item) => getComputedStyle(item).display !== 'none',
+      )
+      return image?.getAttribute('src') || ''
+    })
+
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  expect(await html.evaluate((el) => el.classList.contains('dark'))).toBe(true)
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#090d12')
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+    'rgb(9, 13, 18)',
+  )
+  await expect(toggle).toHaveAttribute('aria-label', 'Switch to light theme')
+  expect(await visibleMarkSrc()).toContain('ftooling-mark-on-dark.svg')
+
+  await toggle.click()
+  await expect(html).toHaveAttribute('data-theme', 'light')
+  expect(await html.evaluate((el) => el.classList.contains('dark'))).toBe(false)
+  await expect(toggle).toHaveAttribute('aria-label', 'Switch to dark theme')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f4f5f7')
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+    'rgb(244, 245, 247)',
+  )
+  expect(await page.evaluate(() => localStorage.getItem('ft-theme'))).toBe('light')
+  expect(await visibleMarkSrc()).toContain('ftooling-mark-on-light.svg')
+
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(html).toHaveAttribute('data-theme', 'light')
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+    'rgb(244, 245, 247)',
+  )
+  await page.locator('.theme-toggle').click()
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  expect(await page.evaluate(() => localStorage.getItem('ft-theme'))).toBe('dark')
+  expectClean(tracker)
+})
+
+test('EN and TR switcher persists choice and keeps per-locale URL and metadata', async ({
+  page,
+}) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+  await expect(page).toHaveTitle('ftooling · local-first Rust agent workbenches')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ftooling.dev/')
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_US')
+  await expect(page.locator('.lang-switch a[href="/"]')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('h1')).toContainText('Agent workbenches')
+  for (const [lang, href] of [
+    ['en', 'https://ftooling.dev/'],
+    ['tr', 'https://ftooling.dev/tr/'],
+    ['x-default', 'https://ftooling.dev/'],
+  ]) {
+    await expect(page.locator(`link[rel="alternate"][hreflang="${lang}"]`)).toHaveAttribute(
+      'href',
+      href,
+    )
+  }
+  expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBeNull()
+
+  await page.locator('.lang-switch a[href="/tr/"]').click()
+  await page.waitForURL(`${ORIGIN}/tr/`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr-TR')
+  await expect(page).toHaveTitle('ftooling · yerel öncelikli Rust ajan atölyeleri')
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    'https://ftooling.dev/tr/',
+  )
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'tr_TR')
+  await expect(page.locator('.lang-switch a[href="/tr/"]')).toHaveAttribute('aria-current', 'page')
+  await expect(page.locator('h1')).toContainText('otonom ajan atölyeleri')
+  await expect(page.locator('body')).toContainText('Dikeyler')
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /İlk yayındaki dikey: fcode\./,
+  )
+  expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBe('tr')
+
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  await page.waitForURL(`${ORIGIN}/tr/`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr-TR')
+
+  await page.locator('.lang-switch a[href="/"]').click()
+  await page.waitForURL(`${ORIGIN}/`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+  expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBe('en')
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(page).toHaveURL(`${ORIGIN}/`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+
+  const fresh = await page.context().browser().newContext()
+  const trPage = await fresh.newPage()
+  await trPage.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
+  await expect(trPage).toHaveURL(`${ORIGIN}/tr/`)
+  await expect(trPage.locator('html')).toHaveAttribute('lang', 'tr-TR')
+  await fresh.close()
+  expectClean(tracker)
+})
+
+test('copy buttons copy install commands and announce state in EN and TR', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const buttons = page.locator('.copy-btn')
+  await expect(buttons).toHaveCount(3)
+  const rows = (await page.locator('.install-row').allInnerTexts()).join('\n')
+  expect(rows).toContain(
+    'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+  )
+  expect(rows).toContain('irm https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.ps1 | iex')
+  expect(rows).toContain('brew install ftooling/tap/fcode')
+
+  await buttons.nth(0).click()
+  await expect(buttons.nth(0)).toHaveClass(/is-copied/)
+  await expect(buttons.nth(0)).toContainText('Copied')
+  await expect(page.locator('.install [role="status"]')).toHaveText('Copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+  )
+
+  await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
+  const trButtons = page.locator('.copy-btn')
+  await trButtons.nth(2).click()
+  await expect(trButtons.nth(2)).toContainText('Kopyalandı')
+  await expect(page.locator('.install [role="status"]')).toHaveText('Kopyalandı')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'brew install ftooling/tap/fcode',
+  )
+  expectClean(tracker)
+})
+
+test('mobile menu toggles with keyboard, locks scroll, and stays inside 390px', async ({
+  page,
+}) => {
+  const tracker = trackPage(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  await expect(page.locator('.site-nav')).toBeHidden()
+  const toggle = page.locator('.menu-toggle')
+  await expect(toggle).toBeVisible()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expectNoOverflow(page, 'mobile closed')
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('#mobile-menu')).toBeVisible()
+  await expect(page.locator('#mobile-menu a')).toHaveCount(6)
+  await expectNoOverflow(page, 'mobile menu open')
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden')
+
+  await page.keyboard.press('Escape')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('#mobile-menu')).toBeHidden()
+
+  await toggle.click()
+  await page.locator('#mobile-menu a[href="#verticals"]').click()
+  await expect(page.locator('#mobile-menu')).toBeHidden()
+  await expect(page).toHaveURL(/#verticals$/)
+  await expectNoOverflow(page, 'mobile after anchor')
+  expectClean(tracker)
+})
+
+for (const viewport of VIEWPORTS) {
+  test(`layout matrix ${viewport.width}x${viewport.height}: locales, themes, fonts, marks, console`, async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000)
+    for (const locale of [
+      { key: 'en', path: '/', lang: 'en-US' },
+      { key: 'tr', path: '/tr/', lang: 'tr-TR' },
+    ]) {
+      for (const theme of ['dark', 'light']) {
+        const context = await browser.newContext({ viewport })
+        await context.addInitScript(
+          ({ nextTheme, nextLocale }) => {
+            try {
+              localStorage.setItem('ft-theme', nextTheme)
+              localStorage.setItem('ft-locale', nextLocale)
+            } catch {
+              // Ignore storage errors.
+            }
+          },
+          { nextTheme: theme, nextLocale: locale.key },
+        )
+        const page = await context.newPage()
+        const tracker = trackPage(page)
+        const label = `${locale.key} ${theme} ${viewport.width}x${viewport.height}`
+        await page.goto(`${ORIGIN}${locale.path}`, { waitUntil: 'networkidle' })
+        await page.evaluate(() => document.fonts.ready)
+        await expect(page.locator('html'), label).toHaveAttribute('data-theme', theme)
+        await expect(page.locator('html'), label).toHaveAttribute('lang', locale.lang)
+        await expect(page.locator('h1'), label).toHaveCount(1)
+        for (const id of ['main-content', 'substrate', 'verticals', 'principles', 'evidence', 'brand']) {
+          await expect(page.locator(`#${id}`), `${label} #${id}`).toBeVisible()
+        }
+        await expectNoOverflow(page, label)
+        expect(await brokenImages(page), `${label} broken images`).toEqual([])
+
+        const marks = await markAudit(page)
+        expect(marks.length, `${label} mark count`).toBeGreaterThanOrEqual(8)
+        for (const mark of marks) {
+          expect(mark.square, `${label} ${mark.size} ${mark.src}`).toBe(true)
+          expect(mark.visibleCount, `${label} ${mark.src}`).toBe(1)
+          expect(mark.naturalSquare, `${label} ${mark.src}`).toBe(true)
+        }
+
+        const fontInfo = await page.evaluate(() => ({
+          status: document.fonts.status,
+          h1Family: getComputedStyle(document.querySelector('h1')).fontFamily,
+          monoFamily: getComputedStyle(document.querySelector('.kicker')).fontFamily,
+          resources: performance.getEntriesByType('resource').map((entry) => entry.name),
+        }))
+        expect(fontInfo.status, label).toBe('loaded')
+        expect(fontInfo.h1Family, label).toContain('Archivo')
+        expect(fontInfo.monoFamily, label).toContain('IBM Plex Mono')
+        expect(
+          fontInfo.resources.some((name) => name.endsWith('/fonts/archivo-latin-wght-normal.woff2')),
+          `${label} archivo latin loaded`,
+        ).toBe(true)
+        expect(
+          fontInfo.resources.some((name) => name.includes('/fonts/ibm-plex-mono-')),
+          `${label} plex mono loaded`,
+        ).toBe(true)
+        if (locale.key === 'tr') {
+          expect(
+            fontInfo.resources.some((name) =>
+              name.endsWith('/fonts/archivo-latin-ext-wght-normal.woff2'),
+            ),
+            `${label} archivo latin-ext loaded`,
+          ).toBe(true)
+        }
+        expectClean(tracker)
+        await context.close()
+      }
+    }
+  })
+}
+
+test('accessible contrast, skip link, keyboard focus, and alt text in both themes', async ({
+  browser,
+}) => {
+  for (const locale of [
+    { key: 'en', path: '/' },
+    { key: 'tr', path: '/tr/' },
+  ]) {
+    for (const theme of ['dark', 'light']) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+      await context.addInitScript(
+        ({ nextTheme, nextLocale }) => {
+          try {
+            localStorage.setItem('ft-theme', nextTheme)
+            localStorage.setItem('ft-locale', nextLocale)
+          } catch {
+            // Ignore storage errors.
+          }
+        },
+        { nextTheme: theme, nextLocale: locale.key },
+      )
+      const page = await context.newPage()
+      const tracker = trackPage(page)
+      await page.goto(`${ORIGIN}${locale.path}`, { waitUntil: 'networkidle' })
+      const label = `${locale.key} ${theme}`
+      expect(await page.evaluate(contrastEvaluate), `${label} contrast`).toEqual([])
+
+      const imgAlt = await page.evaluate(() =>
+        [...document.images].every((image) => image.hasAttribute('alt')),
+      )
+      expect(imgAlt, `${label} img alt attributes`).toBe(true)
+      const blankLinks = await page.evaluate(() =>
+        [...document.querySelectorAll('a[target="_blank"]')].filter((link) => {
+          const rel = (link.getAttribute('rel') || '').split(/\s+/)
+          return !rel.includes('noopener') || !rel.includes('noreferrer')
+        }).length,
+      )
+      expect(blankLinks, `${label} unsafe target blank links`).toBe(0)
+
+      await page.keyboard.press('Tab')
+      expect(
+        await page.evaluate(() => document.activeElement?.className || ''),
+        `${label} first tab reaches skip link`,
+      ).toContain('skip-link')
+      const skipBox = await page.locator('.skip-link').boundingBox()
+      expect(skipBox.y, `${label} skip link visible on focus`).toBeGreaterThanOrEqual(0)
+      await page.keyboard.press('Enter')
+      await expect(page).toHaveURL(/#main-content$/)
+
+      await page.goto(`${ORIGIN}${locale.path}`, { waitUntil: 'networkidle' })
+      let focusedToggle = false
+      for (let i = 0; i < 24; i += 1) {
+        await page.keyboard.press('Tab')
+        const isToggle = await page.evaluate(() =>
+          document.activeElement?.classList.contains('theme-toggle'),
+        )
+        if (isToggle) {
+          focusedToggle = true
+          break
+        }
+      }
+      expect(focusedToggle, `${label} theme toggle reachable by keyboard`).toBe(true)
+      const outline = await page.evaluate(() => {
+        const style = getComputedStyle(document.activeElement)
+        return { style: style.outlineStyle, width: style.outlineWidth }
+      })
+      expect(outline.style, `${label} focus outline visible`).not.toBe('none')
+      expect(Number.parseFloat(outline.width), `${label} focus outline width`).toBeGreaterThanOrEqual(2)
+
+      expectClean(tracker)
+      await context.close()
+    }
+  }
+})
+
+test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, and release.json resolve', async ({
+  page,
+  request,
+}) => {
+  const tracker = trackPage(page)
+  for (const pathname of ['/', '/tr/']) {
+    const response = await request.get(`${ORIGIN}${pathname}`)
+    expect(response.status(), `${pathname} status`).toBe(200)
+    const html = await response.text()
+    expect(html).not.toContain(OLD_VERSION)
+    expect(html).toContain('https://ftooling.dev/fcode/')
+    expect(html).toContain('https://ftooling.dev/fcode/benchmarks')
+    expect(html).toContain('https://ftooling.dev/fcode/standards')
+
+    const internal = new Set()
+    const assets = new Set()
+    for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
+      const value = match[1].replaceAll('&amp;', '&')
+      if (!value || value.startsWith('#') || value.startsWith('mailto:') || value.startsWith('data:')) {
+        continue
+      }
+      expect(value.startsWith('http://'), `insecure link ${value}`).toBe(false)
+      if (value.startsWith('https://')) {
+        if (value.startsWith('https://ftooling.dev/fcode')) {
+          expect(value, `fcode link on ${pathname}`).toMatch(
+            /^https:\/\/ftooling\.dev\/fcode(\/|#|$)/,
+          )
+        }
+        continue
+      }
+      const resolved = new URL(value, `${ORIGIN}${pathname}`).href
+      if (
+        resolved.includes('/assets/') ||
+        /\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|json|txt|xml)(\?|$)/i.test(resolved)
+      ) {
+        assets.add(resolved.split('#')[0])
+      } else {
+        internal.add(resolved.split('#')[0])
+      }
+    }
+    for (const link of internal) {
+      const result = await request.get(link)
+      expect(result.status(), `internal link ${link}`).toBeLessThan(400)
+    }
+    for (const asset of assets) {
+      const result = await request.get(asset)
+      expect(result.status(), `asset ${asset}`).toBeLessThan(400)
+    }
+  }
+
+  for (const [file, needles] of [
+    [
+      'robots.txt',
+      ['Sitemap: https://ftooling.dev/sitemap.xml', 'Sitemap: https://ftooling.dev/fcode/sitemap.xml'],
+    ],
+    [
+      'sitemap.xml',
+      [
+        '<loc>https://ftooling.dev/</loc>',
+        '<loc>https://ftooling.dev/tr/</loc>',
+        '<lastmod>',
+        'hreflang="tr-TR"',
+        'hreflang="en-US"',
+      ],
+    ],
+    ['llms.txt', ['fcode', 'fmath', 'fsecurity', 'Blueprint', 'https://ftooling.dev/fcode/']],
+    ['CNAME', ['ftooling.dev']],
+    ['release.json', [release.tag, release.htmlUrl]],
+  ]) {
+    const result = await request.get(`${ORIGIN}/${file}`)
+    expect(result.status(), file).toBe(200)
+    const body = await result.text()
+    for (const needle of needles) expect(body, `${file} missing ${needle}`).toContain(needle)
+  }
+  const og = await request.get(`${ORIGIN}/og-image.png`)
+  expect(og.status()).toBe(200)
+  expect(og.headers()['content-type']).toContain('image/png')
+
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  await expectNoOverflow(page, 'link audit page')
+  expect(await brokenImages(page), 'link audit broken images').toEqual([])
+  expectClean(tracker)
+})
+
+test('copy, CSS, and visuals avoid AI-slop tells, banned colors, emoji, and em-dashes', async ({
+  page,
+  request,
+}) => {
+  const tracker = trackPage(page)
+  for (const pathname of ['/', '/tr/']) {
+    await page.goto(`${ORIGIN}${pathname}`, { waitUntil: 'networkidle' })
+    const text = await page.locator('body').innerText()
+    const lower = text.toLowerCase()
+    expect(text, `${pathname} em-dash`).not.toContain('\u2014')
+    expect(text).not.toContain(OLD_VERSION)
+    for (const phrase of BANNED_PHRASES) expect(lower, `${pathname} ${phrase}`).not.toContain(phrase)
+    for (const typo of TYPOS) expect(text, `${pathname} ${typo}`).not.toContain(typo)
+    expect(
+      /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(text),
+      `${pathname} emoji found in visible copy`,
+    ).toBe(false)
+
+    const styleTells = await page.evaluate(() => {
+      const out = []
+      for (const sheet of document.styleSheets) {
+        let rules = []
+        try {
+          rules = [...sheet.cssRules]
+        } catch {
+          continue
+        }
+        const visit = (rule) => {
+          if (rule.cssRules) {
+            for (const child of rule.cssRules) visit(child)
+          }
+          const css = rule.cssText || ''
+          if (/gradient\(/.test(css) && !css.includes('--ft-grid-line')) {
+            out.push(`gradient: ${css.slice(0, 140)}`)
+          }
+          if (/backdrop-filter|filter:\s*blur/.test(css)) out.push(`blur: ${css.slice(0, 140)}`)
+        }
+        for (const rule of rules) visit(rule)
+      }
+      return out
+    })
+    expect(styleTells, `${pathname} non-hairline gradients or glass blur`).toEqual([])
+
+    const cssHrefs = await page.evaluate(() =>
+      [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) =>
+        link.getAttribute('href'),
+      ),
+    )
+    for (const href of cssHrefs) {
+      const result = await request.get(new URL(href, `${ORIGIN}/`).href)
+      const css = (await result.text()).toLowerCase()
+      for (const hex of BANNED_HEXES) expect(css, `${href} banned ${hex}`).not.toContain(hex)
+      expect(css).not.toContain('backdrop-filter')
+    }
+  }
+  expectClean(tracker)
+})
