@@ -759,6 +759,11 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
     expect(result.status(), file).toBe(200)
     const body = await result.text()
     for (const needle of needles) expect(body, `${file} missing ${needle}`).toContain(needle)
+    if (file === 'sitemap.xml') {
+      const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
+      expect(locs.sort()).toEqual(['https://ftooling.dev/', 'https://ftooling.dev/tr/'])
+      expect(body).not.toContain('README')
+    }
   }
   const og = await request.get(`${ORIGIN}/og-image.png`)
   expect(og.status()).toBe(200)
