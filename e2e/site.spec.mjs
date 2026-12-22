@@ -18,6 +18,11 @@ const release = JSON.parse(
 const distRelease = JSON.parse(
   fs.readFileSync(path.join(ROOT, '.vitepress', 'dist', 'release.json'), 'utf8'),
 )
+const indexNowKeyFile = fs
+  .readdirSync(path.join(ROOT, 'public'))
+  .find((name) => /^[a-f0-9]{32}\.txt$/.test(name))
+if (!indexNowKeyFile) throw new Error('missing IndexNow key file in public/')
+const pngDims = (buffer) => [buffer.readUInt32BE(16), buffer.readUInt32BE(20)]
 
 // Constructed from fragments so repository verification never mistakes this
 // test file for shipped copy.
@@ -102,6 +107,7 @@ async function expectNoOverflow(page, label) {
       '.hero-copy',
       '.terminal',
       '.ledger',
+      '.faq-ledger',
       '.docket-featured',
       '.blueprint-grid',
       '.stats',
@@ -209,6 +215,8 @@ function contrastEvaluate() {
     '.btn-ghost',
     '.ledger-body',
     '.ledger-num',
+    '.faq-q',
+    '.faq-a',
     '.docket-role',
     '.docket-blurb',
     '.docket-platforms',
@@ -505,6 +513,10 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
   await expect(page).toHaveTitle('ftooling · local-first Rust agent tools')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ftooling.dev/')
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_US')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    'https://ftooling.dev/og-image-en.png',
+  )
   await expect(page.locator('.lang-switch a[href="/"]')).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('h1')).toContainText('Autonomous agent tools')
   for (const [lang, href] of [
@@ -528,6 +540,11 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
     'https://ftooling.dev/tr/',
   )
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'tr_TR')
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    'https://ftooling.dev/og-image-tr.png',
+  )
+  await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute('content', 'en_US')
   await expect(page.locator('.lang-switch a[href="/tr/"]')).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('h1')).toContainText('otonom ajan araçları')
   await expect(page.locator('body')).toContainText('Ürünler')
@@ -608,7 +625,7 @@ test('mobile menu toggles with keyboard, locks scroll, and stays inside 390px', 
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('#mobile-menu')).toBeVisible()
-  await expect(page.locator('#mobile-menu a')).toHaveCount(6)
+  await expect(page.locator('#mobile-menu a')).toHaveCount(7)
   await expectNoOverflow(page, 'mobile menu open')
   expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).toBe('hidden')
 
@@ -654,7 +671,7 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('html'), label).toHaveAttribute('data-theme', theme)
         await expect(page.locator('html'), label).toHaveAttribute('lang', locale.lang)
         await expect(page.locator('h1'), label).toHaveCount(1)
-        for (const id of ['main-content', 'substrate', 'verticals', 'principles', 'evidence', 'brand']) {
+        for (const id of ['main-content', 'substrate', 'verticals', 'principles', 'evidence', 'brand', 'faq']) {
           await expect(page.locator(`#${id}`), `${label} #${id}`).toBeVisible()
         }
         await expectNoOverflow(page, label)
@@ -827,7 +844,19 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
   for (const [file, needles] of [
     [
       'robots.txt',
-      ['Sitemap: https://ftooling.dev/sitemap.xml', 'Sitemap: https://ftooling.dev/fcode/sitemap.xml'],
+      [
+        'User-agent: *',
+        'User-agent: Googlebot',
+        'User-agent: Bingbot',
+        'User-agent: OAI-SearchBot',
+        'User-agent: ChatGPT-User',
+        'User-agent: PerplexityBot',
+        'User-agent: Claude-SearchBot',
+        'User-agent: Applebot',
+        'User-agent: Yandex',
+        'Sitemap: https://ftooling.dev/sitemap.xml',
+        'Sitemap: https://ftooling.dev/fcode/sitemap.xml',
+      ],
     ],
     [
       'sitemap.xml',
@@ -839,9 +868,46 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'hreflang="en-US"',
       ],
     ],
-    ['llms.txt', ['fcode', 'fmath', 'fsecurity', 'Blueprint', 'https://ftooling.dev/fcode/']],
+    [
+      'llms.txt',
+      [
+        'fcode',
+        'fmath',
+        'fsecurity',
+        'Blueprint',
+        'https://ftooling.dev/fcode/',
+        'https://ftooling.dev/llms-full.txt',
+      ],
+    ],
+    [
+      'llms-full.txt',
+      [
+        `Tag: ${release.tag}`,
+        `Version: ${release.version}`,
+        release.htmlUrl,
+        release.checksumsUrl,
+        'fmath: blueprint formal verification tool',
+        'fsecurity: blueprint security audit tool',
+        'BLUEPRINT (EN) and TASLAK (TR)',
+        'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+        'brew install ftooling/tap/fcode',
+      ],
+    ],
+    ['site.webmanifest', ['"name": "ftooling"', '#090d12', 'icon-192.png', 'icon-512.png']],
+    [
+      '.well-known/security.txt',
+      [
+        'Contact: mailto:security@ftooling.dev',
+        'Expires: ',
+        'Canonical: https://ftooling.dev/.well-known/security.txt',
+      ],
+    ],
     ['CNAME', ['ftooling.dev']],
     ['release.json', [release.tag, release.htmlUrl]],
+    [
+      indexNowKeyFile,
+      [indexNowKeyFile.replace(/\.txt$/, '')],
+    ],
   ]) {
     const result = await request.get(`${ORIGIN}/${file}`)
     expect(result.status(), file).toBe(200)
@@ -852,6 +918,15 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
       expect(locs.sort()).toEqual(['https://ftooling.dev/', 'https://ftooling.dev/tr/'])
       expect(body).not.toContain('README')
     }
+    if (file === 'llms-full.txt') {
+      expect(body).not.toContain(OLD_VERSION)
+      expect(body).not.toContain('\u2014')
+    }
+    if (file === '.well-known/security.txt') {
+      const expires = body.match(/^Expires:\s*(\S+)\s*$/m)
+      expect(expires).toBeTruthy()
+      expect(Date.parse(expires[1])).toBeGreaterThan(Date.now())
+    }
   }
   const og = await request.get(`${ORIGIN}/og-image.png`)
   expect(og.status()).toBe(200)
@@ -861,6 +936,178 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
   await expectNoOverflow(page, 'link audit page')
   expect(await brokenImages(page), 'link audit broken images').toEqual([])
   expectClean(tracker)
+})
+
+test('per-locale OG and Twitter cards, manifest, and icons are complete and distinct', async ({
+  page,
+  request,
+}) => {
+  const tracker = trackPage(page)
+  const locales = [
+    {
+      path: '/',
+      image: 'https://ftooling.dev/og-image-en.png',
+      locale: 'en_US',
+      alternate: 'tr_TR',
+      title: 'ftooling · local-first Rust agent tools',
+      descriptionNeedle: 'First shipped product: fcode.',
+      altNeedle: 'Autonomous agent tools for the hard verticals.',
+    },
+    {
+      path: '/tr/',
+      image: 'https://ftooling.dev/og-image-tr.png',
+      locale: 'tr_TR',
+      alternate: 'en_US',
+      title: 'ftooling · yerel Rust ajan araçları',
+      descriptionNeedle: 'İlk yayındaki ürün: fcode.',
+      altNeedle: 'Zorlu alanlar için otonom ajan araçları.',
+    },
+  ]
+  for (const item of locales) {
+    await page.goto(`${ORIGIN}${item.path}`, { waitUntil: 'networkidle' })
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website')
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'ftooling')
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', item.title)
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+      'content',
+      new RegExp(item.descriptionNeedle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+    )
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', item.locale)
+    await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
+      'content',
+      item.alternate,
+    )
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', item.image)
+    await expect(page.locator('meta[property="og:image:secure_url"]')).toHaveAttribute(
+      'content',
+      item.image,
+    )
+    await expect(page.locator('meta[property="og:image:type"]')).toHaveAttribute('content', 'image/png')
+    await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute('content', '1200')
+    await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute('content', '630')
+    const ogAlt = await page.locator('meta[property="og:image:alt"]').getAttribute('content')
+    expect(ogAlt).toContain(item.altNeedle)
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image')
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', item.title)
+    await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute(
+      'content',
+      new RegExp(item.descriptionNeedle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+    )
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', item.image)
+    await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', ogAlt)
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/site.webmanifest')
+    await expect(page.locator('link[rel="describedby"]')).toHaveAttribute('href', '/llms.txt')
+
+    const localImage = new URL(item.image).pathname
+    const imageResponse = await request.get(`${ORIGIN}${localImage}`)
+    expect(imageResponse.status(), item.image).toBe(200)
+    expect(imageResponse.headers()['content-type']).toContain('image/png')
+    expect(pngDims(await imageResponse.body()), item.image).toEqual([1200, 630])
+  }
+
+  const alias = await request.get(`${ORIGIN}/og-image.png`)
+  const en = await request.get(`${ORIGIN}/og-image-en.png`)
+  const tr = await request.get(`${ORIGIN}/og-image-tr.png`)
+  const [aliasBuf, enBuf, trBuf] = await Promise.all([alias.body(), en.body(), tr.body()])
+  expect(Buffer.compare(aliasBuf, enBuf)).toBe(0)
+  expect(Buffer.compare(enBuf, trBuf)).not.toBe(0)
+  for (const buffer of [aliasBuf, enBuf, trBuf]) expect(pngDims(buffer)).toEqual([1200, 630])
+
+  const manifestResponse = await request.get(`${ORIGIN}/site.webmanifest`)
+  expect(manifestResponse.status()).toBe(200)
+  const manifest = await manifestResponse.json()
+  expect(manifest.name).toBe('ftooling')
+  expect(manifest.theme_color.toLowerCase()).toBe('#090d12')
+  expect(manifest.background_color.toLowerCase()).toBe('#090d12')
+  expect(manifest.icons).toHaveLength(2)
+  for (const [iconPath, expectedDims] of [
+    ['/icon-192.png', [192, 192]],
+    ['/icon-512.png', [512, 512]],
+  ]) {
+    const icon = await request.get(`${ORIGIN}${iconPath}`)
+    expect(icon.status(), iconPath).toBe(200)
+    expect(icon.headers()['content-type']).toContain('image/png')
+    expect(pngDims(await icon.body()), iconPath).toEqual(expectedDims)
+    expect(manifest.icons.some((item) => item.src === iconPath)).toBe(true)
+  }
+  expectClean(tracker)
+})
+
+test('JSON-LD graph matches the live release, locale, and visible FAQ parity', async ({ page }) => {
+  const tracker = trackPage(page)
+  const locales = [
+    { path: '/', lang: 'en-US', faqKicker: '06 / FAQ' },
+    { path: '/tr/', lang: 'tr-TR', faqKicker: '06 / SSS' },
+  ]
+  for (const item of locales) {
+    await page.goto(`${ORIGIN}${item.path}`, { waitUntil: 'networkidle' })
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1)
+    const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+    expect(data['@context']).toBe('https://schema.org')
+    const graph = data['@graph']
+    const byType = (type) => graph.find((node) => node['@type'] === type)
+    const org = byType('Organization')
+    const website = byType('WebSite')
+    const app = byType('SoftwareApplication')
+    const faq = byType('FAQPage')
+    expect(org).toBeTruthy()
+    expect(website).toBeTruthy()
+    expect(app).toBeTruthy()
+    expect(faq).toBeTruthy()
+
+    expect(org['@id']).toBe('https://ftooling.dev/#organization')
+    expect(org.logo.url).toBe('https://ftooling.dev/icon-512.png')
+    expect(org.sameAs).toEqual(
+      expect.arrayContaining([
+        'https://github.com/ftooling',
+        'https://github.com/ftooling/fcode',
+        'https://github.com/ftooling/brand',
+      ]),
+    )
+    const contactEmails = org.contactPoint.map((contact) => contact.email)
+    expect(contactEmails).toEqual(
+      expect.arrayContaining(['security@ftooling.dev', 'hello@ftooling.dev']),
+    )
+
+    expect(website['@id']).toBe('https://ftooling.dev/#website')
+    expect(website.inLanguage).toBe(item.lang)
+    expect(website.publisher['@id']).toBe('https://ftooling.dev/#organization')
+
+    expect(app.name).toBe('fcode')
+    expect(app.applicationCategory).toBe('DeveloperApplication')
+    expect(app.softwareVersion).toBe(release.version)
+    expect(app.downloadUrl).toBe(release.htmlUrl)
+    expect(app.codeRepository).toBe('https://github.com/ftooling/fcode')
+    expect(app.softwareHelp).toBe('https://ftooling.dev/fcode/')
+    expect(app.license).toBe('https://spdx.org/licenses/AGPL-3.0-or-later.html')
+    expect(app.isAccessibleForFree).toBe(true)
+    expect(app.offers.price).toBe(0)
+    expect(app.operatingSystem).toEqual(expect.arrayContaining(['Linux', 'macOS', 'Windows']))
+
+    expect(faq.inLanguage).toBe(item.lang)
+    const rows = await page.locator('.faq-row').evaluateAll((items) =>
+      items.map((row) => ({
+        q: row.querySelector('.faq-q')?.textContent?.trim() || '',
+        a: row.querySelector('.faq-a')?.textContent?.trim() || '',
+      })),
+    )
+    expect(rows).toHaveLength(5)
+    expect(faq.mainEntity).toHaveLength(rows.length)
+    for (let index = 0; index < rows.length; index += 1) {
+      const question = faq.mainEntity[index]
+      expect(question['@type']).toBe('Question')
+      expect(rows[index].q).toBe(question.name)
+      expect(rows[index].a).toBe(question.acceptedAnswer.text)
+    }
+    const faqText = (await page.locator('#faq').innerText()).toLowerCase()
+    for (const question of faq.mainEntity) {
+      expect(faqText).toContain(question.name.toLowerCase())
+      expect(faqText).toContain(question.acceptedAnswer.text.toLowerCase())
+    }
+    await expect(page.locator('#faq')).toBeVisible()
+    expect((await page.locator('#faq .kicker').innerText()).trim()).toBe(item.faqKicker)
+    expectClean(tracker)
+  }
 })
 
 test('copy, CSS, and visuals avoid AI-slop tells, banned colors, emoji, and em-dashes', async ({

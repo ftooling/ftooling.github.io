@@ -11,9 +11,9 @@
     "preview": "vitepress preview",
     "verify": "node scripts/verify-site.mjs",
     "test:release": "node --test scripts/fetch-release.test.mjs",
+    "test:llms": "node --test scripts/llms-full.test.mjs",
     "test:e2e": "playwright test --config e2e/playwright.config.mjs",
     "release:refresh": "node scripts/fetch-release.mjs --update-fallback",
-    "og:generate": "node scripts/generate-og.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "devDependencies": {

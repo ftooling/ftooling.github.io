@@ -88,6 +88,7 @@
 html {
   background: var(--ft-bg);
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--ft-header-h) + 16px);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -389,7 +390,10 @@ svg {
 }
 
 .lang-switch a {
-  padding: 0.3rem 0.2rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.35rem;
   border-bottom: 1px solid transparent;
   color: var(--ft-text-3);
 }
@@ -411,8 +415,8 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 4px;
@@ -851,6 +855,39 @@ body.menu-open {
   max-width: 70ch;
   font-size: 1rem;
   line-height: 1.6;
+  color: var(--ft-text-2);
+}
+
+/* FAQ ledger */
+
+.faq-ledger {
+  border-top: 1px solid var(--ft-border);
+  list-style: none;
+}
+
+.faq-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr);
+  gap: 0.4rem 2.5rem;
+  align-items: baseline;
+  padding: 1.35rem 0;
+  border-bottom: 1px solid var(--ft-border);
+}
+
+.faq-q {
+  font-family: var(--ft-font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: var(--ft-text-1);
+  text-wrap: balance;
+}
+
+.faq-a {
+  max-width: 66ch;
+  font-size: 1rem;
+  line-height: 1.62;
   color: var(--ft-text-2);
 }
 
@@ -1441,7 +1478,7 @@ body.menu-open {
   min-width: 0;
 }
 
-.footer-col h2 {
+.footer-col .footer-col-title {
   margin-bottom: 0.3rem;
 }
 
@@ -1668,6 +1705,12 @@ body.menu-open {
     padding: 1.2rem 0;
   }
 
+  .faq-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+    padding: 1.2rem 0;
+  }
+
   .ledger-body {
     grid-column: 2;
   }
@@ -1743,11 +1786,6 @@ body.menu-open {
     margin-right: 0.05rem;
     font-size: 0.68rem;
     gap: 0.15rem;
-  }
-
-  .icon-btn {
-    width: 32px;
-    height: 32px;
   }
 
   .hero-actions {

@@ -41,6 +41,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm test:release
+          pnpm test:llms
           pnpm build
           pnpm verify
       - name: Install Playwright Chromium
@@ -70,3 +71,30 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  indexnow:
+    name: Ping IndexNow
+    # Post-deploy hint for Bing and other IndexNow engines. Pushes to main only,
+    # best effort, and no repository or token permissions.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Submit updated URLs to IndexNow
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: "4da0108e2d378c3c2785249e7f11f48d"
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS --max-time 10 "https://ftooling.dev/${INDEXNOW_KEY}.txt" | grep -qx "${INDEXNOW_KEY}"; then
+              break
+            fi
+            sleep 6
+          done
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 20 \
+            -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            --data "{\"host\":\"ftooling.dev\",\"key\":\"${INDEXNOW_KEY}\",\"keyLocation\":\"https://ftooling.dev/${INDEXNOW_KEY}.txt\",\"urlList\":[\"https://ftooling.dev/\",\"https://ftooling.dev/tr/\",\"https://ftooling.dev/fcode/\"]}" \
+            -w "indexnow_http=%{http_code}\n"

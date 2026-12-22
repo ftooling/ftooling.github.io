@@ -1,4 +1,31 @@
+# ftooling.dev robots.txt
+# Search engines and AI citation agents are welcome. Content is public and citation-friendly.
+
 User-agent: *
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Yandex
 Allow: /
 
 Sitemap: https://ftooling.dev/sitemap.xml

@@ -4,8 +4,10 @@
 
 // Repository and built-output verification for ftooling.dev.
 // Run after pnpm build. Fails on stale versions, em-dashes, hype phrases,
-// broken internal links, missing metadata, or sitemap regressions.
+// broken internal links, missing metadata, structured data drift, FAQ schema
+// without visible parity, sitemap regressions, or social/IndexNow drift.
 
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +15,8 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
 const GENERATED = path.join(ROOT, '.vitepress', 'generated', 'release.json')
+const SITE = 'https://ftooling.dev'
+const REPO_URL = 'https://github.com/ftooling/fcode'
 
 const SKIP_DIRS = new Set([
   '.git',
@@ -32,6 +36,7 @@ const TEXT_EXTENSIONS = new Set([
   '.js',
   '.css',
   '.json',
+  '.webmanifest',
   '.txt',
   '.yml',
   '.yaml',
@@ -72,6 +77,18 @@ const BANNED_HEXES = [
   '#06b6d4',
   '#22d3ee',
 ]
+const REQUIRED_ROBOTS_AGENTS = [
+  'Googlebot',
+  'Bingbot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'PerplexityBot',
+  'Claude-SearchBot',
+  'Applebot',
+  'Yandex',
+]
+const EXPECTED_FAQ_COUNT = 5
+const ADMIN_EMAILS = ['hello@ftooling.dev', 'security@ftooling.dev']
 
 const errors = []
 const fail = (message) => errors.push(message)
@@ -95,7 +112,35 @@ function readRelease() {
   return JSON.parse(fs.readFileSync(GENERATED, 'utf8'))
 }
 
-function checkSourceText(release) {
+function decodeEntities(value) {
+  return value
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&apos;', "'")
+    .replaceAll('&#x27;', "'")
+    .replaceAll('&nbsp;', ' ')
+}
+
+function normalizeText(value) {
+  return decodeEntities(String(value)).replace(/\s+/g, ' ').trim()
+}
+
+function pngDimensions(file) {
+  const buffer = fs.readFileSync(file)
+  const signature = buffer.subarray(0, 8).toString('hex')
+  if (signature !== '89504e470d0a1a0a') return null
+  return {
+    bytes: buffer.length,
+    width: buffer.readUInt32BE(16),
+    height: buffer.readUInt32BE(20),
+    sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+  }
+}
+
+function checkSourceText() {
   for (const file of walk(ROOT)) {
     const ext = path.extname(file)
     if (!TEXT_EXTENSIONS.has(ext)) continue
@@ -129,9 +174,112 @@ function checkSourceText(release) {
         }
       }
     }
-    if (rel === 'README.md' || rel === 'llms.txt') {
-      if (release && !text.includes(release.tag) && rel === 'llms.txt') {
-        // llms.txt is narrative; it must not pin an old version but may omit the tag.
+  }
+}
+
+function readJsonLd(html, rel) {
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  if (blocks.length !== 1) {
+    fail(`DIST_JSONLD: ${rel} expected exactly 1 JSON-LD block, found ${blocks.length}`)
+    return null
+  }
+  try {
+    return JSON.parse(blocks[0][1])
+  } catch (error) {
+    fail(`DIST_JSONLD: ${rel} invalid JSON (${error.message})`)
+    return null
+  }
+}
+
+function checkStructuredData(html, rel, release, expected) {
+  const data = readJsonLd(html, rel)
+  if (!data) return
+  if (data['@context'] !== 'https://schema.org') fail(`DIST_JSONLD: ${rel} invalid @context`)
+  const graph = Array.isArray(data['@graph']) ? data['@graph'] : []
+  if (!graph.length) {
+    fail(`DIST_JSONLD: ${rel} missing @graph`)
+    return
+  }
+  const byType = (type) => graph.filter((node) => node['@type'] === type)
+  const org = byType('Organization')[0]
+  const website = byType('WebSite')[0]
+  const app = byType('SoftwareApplication')[0]
+  const faq = byType('FAQPage')[0]
+  if (!org) fail(`DIST_JSONLD: ${rel} missing Organization`)
+  if (!website) fail(`DIST_JSONLD: ${rel} missing WebSite`)
+  if (!app) fail(`DIST_JSONLD: ${rel} missing SoftwareApplication`)
+  if (!faq) fail(`DIST_JSONLD: ${rel} missing FAQPage`)
+  if (byType('FAQPage').length > 1) fail(`DIST_JSONLD: ${rel} multiple FAQPage nodes`)
+
+  if (org) {
+    if (org['@id'] !== `${SITE}/#organization`) fail(`DIST_JSONLD: ${rel} Organization @id drift`)
+    if (org.email !== 'hello@ftooling.dev') fail(`DIST_JSONLD: ${rel} Organization email drift`)
+    const logoUrl = typeof org.logo === 'string' ? org.logo : org.logo?.url
+    if (logoUrl !== `${SITE}/icon-512.png`) fail(`DIST_JSONLD: ${rel} Organization logo drift`)
+    const sameAs = Array.isArray(org.sameAs) ? org.sameAs : []
+    for (const link of ['https://github.com/ftooling', REPO_URL, 'https://github.com/ftooling/brand']) {
+      if (!sameAs.includes(link)) fail(`DIST_JSONLD: ${rel} Organization sameAs missing ${link}`)
+    }
+    const contacts = Array.isArray(org.contactPoint) ? org.contactPoint : []
+    const emails = contacts.map((item) => item.email)
+    for (const email of ADMIN_EMAILS) {
+      if (!emails.includes(email)) fail(`DIST_JSONLD: ${rel} Organization contactPoint missing ${email}`)
+    }
+  }
+
+  if (website) {
+    if (website['@id'] !== `${SITE}/#website`) fail(`DIST_JSONLD: ${rel} WebSite @id drift`)
+    if (website.inLanguage !== expected.inLanguage) {
+      fail(`DIST_JSONLD: ${rel} WebSite inLanguage ${website.inLanguage} != ${expected.inLanguage}`)
+    }
+    if (website.publisher?.['@id'] !== `${SITE}/#organization`) fail(`DIST_JSONLD: ${rel} WebSite publisher drift`)
+  }
+
+  if (app) {
+    if (app.name !== 'fcode') fail(`DIST_JSONLD: ${rel} SoftwareApplication name drift`)
+    if (app.applicationCategory !== 'DeveloperApplication') fail(`DIST_JSONLD: ${rel} applicationCategory drift`)
+    if (app.softwareVersion !== release.version) {
+      fail(`DIST_JSONLD: ${rel} softwareVersion ${app.softwareVersion} != ${release.version}`)
+    }
+    if (app.downloadUrl !== release.htmlUrl) fail(`DIST_JSONLD: ${rel} downloadUrl drift`)
+    if (app.codeRepository !== REPO_URL) fail(`DIST_JSONLD: ${rel} codeRepository drift`)
+    if (app.softwareHelp !== `${SITE}/fcode/`) fail(`DIST_JSONLD: ${rel} softwareHelp drift`)
+    if (app.license !== 'https://spdx.org/licenses/AGPL-3.0-or-later.html') {
+      fail(`DIST_JSONLD: ${rel} license drift`)
+    }
+    if (app.isAccessibleForFree !== true) fail(`DIST_JSONLD: ${rel} isAccessibleForFree must be true`)
+    if (app.offers?.price !== 0) fail(`DIST_JSONLD: ${rel} offers.price must be 0`)
+    const os = Array.isArray(app.operatingSystem) ? app.operatingSystem : []
+    for (const item of ['Linux', 'macOS', 'Windows']) {
+      if (!os.includes(item)) fail(`DIST_JSONLD: ${rel} operatingSystem missing ${item}`)
+    }
+    if (app.publisher?.['@id'] !== `${SITE}/#organization`) fail(`DIST_JSONLD: ${rel} SoftwareApplication publisher drift`)
+  }
+
+  const visible = normalizeText(
+    html
+      .replace(/<script[\s\S]*?<\/script>/g, ' ')
+      .replace(/<style[\s\S]*?<\/style>/g, ' ')
+      .replace(/<[^>]+>/g, ' '),
+  )
+  const faqRows = (html.match(/class="faq-row"/g) || []).length
+  if (faqRows !== EXPECTED_FAQ_COUNT) fail(`DIST_FAQ: ${rel} expected ${EXPECTED_FAQ_COUNT} visible rows, found ${faqRows}`)
+  if (faq) {
+    const items = Array.isArray(faq.mainEntity) ? faq.mainEntity : []
+    if (items.length !== EXPECTED_FAQ_COUNT) {
+      fail(`DIST_JSONLD: ${rel} FAQPage expected ${EXPECTED_FAQ_COUNT} questions, found ${items.length}`)
+    }
+    if (faq.inLanguage !== expected.inLanguage) fail(`DIST_JSONLD: ${rel} FAQPage inLanguage drift`)
+    for (const [index, item] of items.entries()) {
+      const question = normalizeText(item.name || '')
+      const answer = normalizeText(item.acceptedAnswer?.text || '')
+      if (!question) fail(`DIST_JSONLD: ${rel} FAQ question ${index + 1} empty`)
+      if (!answer) fail(`DIST_JSONLD: ${rel} FAQ answer ${index + 1} empty`)
+      if (question && !visible.includes(question)) {
+        fail(`DIST_FAQ_PARITY: ${rel} Q${index + 1} not visible on page (${question})`)
+      }
+      if (answer && !visible.includes(answer)) {
+        fail(`DIST_FAQ_PARITY: ${rel} A${index + 1} not visible on page`)
       }
     }
   }
@@ -144,7 +292,7 @@ function checkDistHtml(rel, release, expected) {
     return ''
   }
   const html = fs.readFileSync(file, 'utf8')
-  for (const needle of [
+  const needles = [
     `<html lang="${expected.lang}"`,
     `<title>${expected.title}</title>`,
     `<meta name="description" content="${expected.description}">`,
@@ -152,20 +300,41 @@ function checkDistHtml(rel, release, expected) {
     'rel="alternate" hreflang="en" href="https://ftooling.dev/"',
     'rel="alternate" hreflang="tr" href="https://ftooling.dev/tr/"',
     'rel="alternate" hreflang="x-default" href="https://ftooling.dev/"',
+    '<meta name="robots" content="index, follow, max-image-preview:large">',
+    'rel="describedby" href="/llms.txt"',
+    'rel="manifest" href="/site.webmanifest"',
+    'property="og:type" content="website"',
+    'property="og:site_name" content="ftooling"',
+    `property="og:title" content="${expected.title}"`,
+    `property="og:description" content="${expected.description}"`,
     `property="og:url" content="${expected.canonical}"`,
     `property="og:locale" content="${expected.ogLocale}"`,
-    'property="og:image" content="https://ftooling.dev/og-image.png"',
+    `property="og:locale:alternate" content="${expected.altLocale}"`,
+    `property="og:image" content="${expected.ogImageUrl}"`,
+    `property="og:image:secure_url" content="${expected.ogImageUrl}"`,
+    'property="og:image:type" content="image/png"',
+    'property="og:image:width" content="1200"',
+    'property="og:image:height" content="630"',
+    `property="og:image:alt" content="${expected.ogImageAlt}"`,
     'name="twitter:card" content="summary_large_image"',
+    `name="twitter:title" content="${expected.title}"`,
+    `name="twitter:description" content="${expected.description}"`,
+    `name="twitter:image" content="${expected.ogImageUrl}"`,
+    `name="twitter:image:alt" content="${expected.ogImageAlt}"`,
     `"softwareVersion":"${release.version}"`,
     release.tag,
     'id="main-content"',
-  ]) {
+    'id="faq"',
+  ]
+  for (const needle of needles) {
     if (!html.includes(needle)) fail(`DIST_HTML: ${rel} missing ${needle}`)
   }
   const descriptionTags = html.match(/<meta name="description"/g) || []
   if (descriptionTags.length !== 1) {
     fail(`DIST_HTML: ${rel} expected exactly 1 meta description, found ${descriptionTags.length}`)
   }
+  const ogImageTags = html.match(/property="og:image"/g) || []
+  if (ogImageTags.length !== 1) fail(`DIST_HTML: ${rel} expected exactly 1 og:image, found ${ogImageTags.length}`)
   if (html.includes(RETIRED_VERSION)) fail(`STALE_VERSION: dist/${rel}`)
   if (html.includes('\u2014')) fail(`EM_DASH: dist/${rel}`)
   const textOnly = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ')
@@ -177,6 +346,7 @@ function checkDistHtml(rel, release, expected) {
     }
   }
   if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(textOnly)) fail(`EMOJI_FOUND: dist/${rel}`)
+  checkStructuredData(html, rel, release, expected)
   return html
 }
 
@@ -244,21 +414,214 @@ function checkSitemap(release) {
   if (release && sitemap.includes(RETIRED_VERSION)) fail('SITEMAP: stale version')
 }
 
+function checkPngAsset(rel, width, height, minBytes, maxBytes) {
+  const file = path.join(DIST, rel)
+  if (!fs.existsSync(file)) {
+    fail(`DIST_MISSING: ${rel}`)
+    return null
+  }
+  const info = pngDimensions(file)
+  if (!info) {
+    fail(`PNG_INVALID: ${rel}`)
+    return null
+  }
+  if (info.width !== width || info.height !== height) {
+    fail(`PNG_DIMENSIONS: ${rel} ${info.width}x${info.height} != ${width}x${height}`)
+  }
+  if (info.bytes < minBytes || info.bytes > maxBytes) {
+    fail(`PNG_SIZE: ${rel} ${info.bytes} bytes outside ${minBytes}..${maxBytes}`)
+  }
+  return info
+}
+
+function checkManifest() {
+  const file = path.join(DIST, 'site.webmanifest')
+  if (!fs.existsSync(file)) {
+    fail('DIST_MISSING: site.webmanifest')
+    return
+  }
+  let manifest
+  try {
+    manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch (error) {
+    fail(`MANIFEST_INVALID: ${error.message}`)
+    return
+  }
+  if (manifest.name !== 'ftooling' || manifest.short_name !== 'ftooling') fail('MANIFEST: name drift')
+  if (manifest.start_url !== '/') fail('MANIFEST: start_url must be /')
+  if (manifest.theme_color?.toLowerCase() !== '#090d12') fail('MANIFEST: theme_color must be #090d12')
+  if (manifest.background_color?.toLowerCase() !== '#090d12') fail('MANIFEST: background_color must be #090d12')
+  if (!manifest.description) fail('MANIFEST: missing description')
+  const icons = Array.isArray(manifest.icons) ? manifest.icons : []
+  const expected = new Map([
+    ['192x192', 'icon-192.png'],
+    ['512x512', 'icon-512.png'],
+  ])
+  for (const [sizes, name] of expected) {
+    const icon = icons.find((item) => item.sizes === sizes)
+    if (!icon) {
+      fail(`MANIFEST: missing ${sizes} icon`)
+      continue
+    }
+    if (icon.type !== 'image/png') fail(`MANIFEST: icon ${sizes} type must be image/png`)
+    if (icon.src !== `/${name}`) fail(`MANIFEST: icon ${sizes} src drift (${icon.src})`)
+    if (!icon.purpose) fail(`MANIFEST: icon ${sizes} missing purpose`)
+    const iconPath = path.join(DIST, name)
+    if (!fs.existsSync(iconPath)) {
+      fail(`MANIFEST: icon file missing dist/${name}`)
+      continue
+    }
+    const dims = pngDimensions(iconPath)
+    const [width, height] = sizes.split('x').map(Number)
+    if (!dims || dims.width !== width || dims.height !== height) {
+      fail(`MANIFEST: icon ${sizes} dimensions do not match ${name}`)
+    }
+  }
+}
+
+function checkSecurityTxt() {
+  const file = path.join(DIST, '.well-known', 'security.txt')
+  if (!fs.existsSync(file)) {
+    fail('DIST_MISSING: .well-known/security.txt')
+    return
+  }
+  const text = fs.readFileSync(file, 'utf8')
+  if (!text.includes('Contact: mailto:security@ftooling.dev')) fail('SECURITY_TXT: missing Contact')
+  const expires = text.match(/^Expires:\s*(\S+)\s*$/m)
+  if (!expires) fail('SECURITY_TXT: missing Expires')
+  else if (!(Date.parse(expires[1]) > Date.now())) fail(`SECURITY_TXT: expired (${expires[1]})`)
+  if (!text.includes('Canonical: https://ftooling.dev/.well-known/security.txt')) {
+    fail('SECURITY_TXT: missing Canonical')
+  }
+  if (!/^Preferred-Languages:.*\ben\b/m.test(text) || !/^Preferred-Languages:.*\btr\b/m.test(text)) {
+    fail('SECURITY_TXT: missing Preferred-Languages en, tr')
+  }
+  if (text.includes('\u2014')) fail('EM_DASH: .well-known/security.txt')
+}
+
+function checkIndexNow() {
+  const rootTextFiles = fs
+    .readdirSync(DIST)
+    .filter((name) => name.endsWith('.txt') && !['robots.txt', 'llms.txt', 'llms-full.txt'].includes(name))
+  const keyFiles = rootTextFiles.filter((name) => /^[a-f0-9]{32}\.txt$/.test(name))
+  if (keyFiles.length !== 1) {
+    fail(`INDEXNOW: expected exactly one 32-hex key file in dist, found ${keyFiles.join(', ') || 'none'}`)
+    return
+  }
+  const keyFile = keyFiles[0]
+  const key = keyFile.replace(/\.txt$/, '')
+  const body = fs.readFileSync(path.join(DIST, keyFile), 'utf8').trim()
+  if (body !== key) fail(`INDEXNOW: key file content drift (${keyFile})`)
+  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8')
+  for (const needle of [
+    'https://api.indexnow.org/indexnow',
+    key,
+    'https://ftooling.dev/',
+    'https://ftooling.dev/tr/',
+    'https://ftooling.dev/fcode/',
+    'continue-on-error: true',
+  ]) {
+    if (!workflow.includes(needle)) fail(`INDEXNOW: pages.yml missing ${needle}`)
+  }
+  if (!/indexnow:[\s\S]*?permissions: \{\}/.test(workflow)) fail('INDEXNOW: job must run with permissions: {}')
+  if (!/indexnow:[\s\S]*?github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/.test(workflow)) {
+    fail('INDEXNOW: job must run on main pushes only')
+  }
+}
+
 function checkPublicFiles(release) {
   const robots = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8')
   if (!robots.includes('Sitemap: https://ftooling.dev/sitemap.xml')) fail('ROBOTS: missing root sitemap')
   if (!robots.includes('Sitemap: https://ftooling.dev/fcode/sitemap.xml')) fail('ROBOTS: missing fcode sitemap')
+  if (!/User-agent: \*\s*\nAllow: \//.test(robots)) fail('ROBOTS: missing wildcard allow')
+  for (const agent of REQUIRED_ROBOTS_AGENTS) {
+    const group = new RegExp(`User-agent: ${agent.replace('-', '\\-')}\\s*\\nAllow: /`)
+    if (!group.test(robots)) fail(`ROBOTS: missing allow group for ${agent}`)
+  }
+  if (/^Disallow:\s*\/\s*$/m.test(robots)) fail('ROBOTS: must not disallow the whole site')
+
   const cname = fs.readFileSync(path.join(DIST, 'CNAME'), 'utf8').trim()
   if (cname !== 'ftooling.dev') fail(`CNAME: expected ftooling.dev, found ${cname}`)
+
   const llms = fs.readFileSync(path.join(DIST, 'llms.txt'), 'utf8')
   const llmsLower = llms.toLowerCase()
-  for (const needle of ['fcode', 'fmath', 'fsecurity', 'blueprint', 'https://ftooling.dev/fcode/']) {
+  for (const needle of [
+    'fcode',
+    'fmath',
+    'fsecurity',
+    'blueprint',
+    'https://ftooling.dev/fcode/',
+    'llms-full.txt',
+    'https://ftooling.dev/llms-full.txt',
+  ]) {
     if (!llmsLower.includes(needle)) fail(`LLMS: missing ${needle}`)
   }
+  if (/(?:^|[^A-Za-z0-9])v?\d+\.\d+\.\d+/m.test(llms)) fail('LLMS: index must not pin a release version')
+  if (llms.includes('\u2014')) fail('EM_DASH: llms.txt')
+
+  const llmsFullFile = path.join(DIST, 'llms-full.txt')
+  if (!fs.existsSync(llmsFullFile)) {
+    fail('DIST_MISSING: llms-full.txt')
+  } else {
+    const full = fs.readFileSync(llmsFullFile, 'utf8')
+    const publishedDay = release.publishedAt ? release.publishedAt.slice(0, 10) : 'unknown'
+    for (const needle of [
+      '# ftooling: full technical reference',
+      `Tag: ${release.tag}`,
+      `Version: ${release.version}`,
+      `Published: ${publishedDay}`,
+      release.htmlUrl,
+      release.checksumsUrl,
+      'fmath: blueprint formal verification tool',
+      'fsecurity: blueprint security audit tool',
+      'BLUEPRINT (EN) and TASLAK (TR)',
+      'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+      'brew install ftooling/tap/fcode',
+      'https://ftooling.dev/llms.txt',
+      '50552398228',
+    ]) {
+      if (!full.includes(needle)) fail(`LLMS_FULL: missing ${needle}`)
+    }
+    if (full.length < 5000) fail(`LLMS_FULL: suspiciously short (${full.length} bytes)`)
+    if (full.includes(RETIRED_VERSION)) fail('LLMS_FULL: stale version')
+    if (full.includes('\u2014')) fail('EM_DASH: llms-full.txt')
+    if (BANNED_PHRASES.test(full)) fail('BANNED_PHRASE: llms-full.txt')
+    for (const typo of DOUBLE_C_TYPOS) {
+      if (full.includes(typo)) fail(`WORDMARK_TYPO: llms-full.txt (${typo})`)
+    }
+    const versionLines = [...full.matchAll(/^- Version: (.+)$/gm)].map((match) => match[1].trim())
+    if (versionLines.length !== 1 || versionLines[0] !== release.version) {
+      fail(`LLMS_FULL: version lines drift (${versionLines.join(', ')})`)
+    }
+    // The EN FAQ is mirrored in llms-full; keep it byte-synced with the page's JSON-LD.
+    const enHtmlFile = path.join(DIST, 'index.html')
+    if (fs.existsSync(enHtmlFile)) {
+      const enHtml = fs.readFileSync(enHtmlFile, 'utf8')
+      const enLd = readJsonLd(enHtml, 'index.html')
+      const enFaq = enLd?.['@graph']?.find((node) => node['@type'] === 'FAQPage')
+      const items = Array.isArray(enFaq?.mainEntity) ? enFaq.mainEntity : []
+      if (!items.length) fail('LLMS_FULL: EN FAQ source missing')
+      for (const item of items) {
+        const pair = `Q: ${item.name}\nA: ${item.acceptedAnswer?.text}`
+        if (!full.includes(pair)) fail(`LLMS_FULL: FAQ mirror drift (${item.name})`)
+      }
+    }
+  }
+
   const distRelease = JSON.parse(fs.readFileSync(path.join(DIST, 'release.json'), 'utf8'))
   if (release && distRelease.tag !== release.tag) fail('RELEASE_JSON: dist copy drift')
-  const og = fs.statSync(path.join(DIST, 'og-image.png'))
-  if (og.size < 5000) fail('OG_IMAGE: suspiciously small')
+
+  const ogAlias = checkPngAsset('og-image.png', 1200, 630, 20000, 300000)
+  const ogEn = checkPngAsset('og-image-en.png', 1200, 630, 20000, 300000)
+  const ogTr = checkPngAsset('og-image-tr.png', 1200, 630, 20000, 300000)
+  if (ogAlias && ogEn && ogAlias.sha256 !== ogEn.sha256) fail('OG_IMAGE: og-image.png must equal og-image-en.png')
+  if (ogEn && ogTr && ogEn.sha256 === ogTr.sha256) fail('OG_IMAGE: EN and TR cards must be distinct')
+  checkPngAsset('icon-192.png', 192, 192, 1000, 100000)
+  checkPngAsset('icon-512.png', 512, 512, 1000, 100000)
+
+  checkManifest()
+  checkSecurityTxt()
+  checkIndexNow()
 }
 
 function main() {
@@ -280,23 +643,33 @@ function main() {
     fail(`RELEASE_SOURCE_NOT_LIVE: ${release.source} (CI builds must resolve the live GitHub release)`)
   }
 
-  checkSourceText(release)
+  checkSourceText()
 
   const enHtml = checkDistHtml('index.html', release, {
     lang: 'en-US',
+    inLanguage: 'en-US',
     title: 'ftooling · local-first Rust agent tools',
     description:
       'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals. First shipped product: fcode.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
+    altLocale: 'tr_TR',
+    ogImageUrl: 'https://ftooling.dev/og-image-en.png',
+    ogImageAlt:
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fmath and fsecurity are in design.',
   })
   const trHtml = checkDistHtml('tr/index.html', release, {
     lang: 'tr-TR',
+    inLanguage: 'tr-TR',
     title: 'ftooling · yerel Rust ajan araçları',
     description:
       'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir. İlk yayındaki ürün: fcode.',
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
+    altLocale: 'en_US',
+    ogImageUrl: 'https://ftooling.dev/og-image-tr.png',
+    ogImageAlt:
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fmath ve fsecurity tasarım aşamasında.',
   })
   if (enHtml) checkLinks('index.html', enHtml)
   if (trHtml) checkLinks('tr/index.html', trHtml)

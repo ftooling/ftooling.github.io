@@ -27,7 +27,13 @@ const SOFTWARE_DESCRIPTION = {
   tr: 'Yerel Rust kodlama ajanı: CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP ve yerleşik /swarm tek olay kaynaklı bir daemon üzerinde çalışır.',
 }
 
+const SOFTWARE_LICENSE = 'https://spdx.org/licenses/AGPL-3.0-or-later.html'
+
 function buildStructuredData(locale: 'en' | 'tr') {
+  const isTr = locale === 'tr'
+  const canonical = isTr ? `${SITE}/tr/` : `${SITE}/`
+  const lang = isTr ? 'tr-TR' : 'en-US'
+  const faq = COPY[locale].faq
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -37,8 +43,31 @@ function buildStructuredData(locale: 'en' | 'tr') {
         name: 'ftooling',
         url: `${SITE}/`,
         email: 'hello@ftooling.dev',
-        logo: `${SITE}/marks/ftooling-mark-on-dark.svg`,
+        logo: {
+          '@type': 'ImageObject',
+          '@id': `${SITE}/#logo`,
+          url: `${SITE}/icon-512.png`,
+          contentUrl: `${SITE}/icon-512.png`,
+          width: 512,
+          height: 512,
+          caption: 'ftooling mark',
+        },
         sameAs: [GITHUB, repoUrl, `${GITHUB}/brand`],
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            contactType: 'security',
+            email: 'security@ftooling.dev',
+            url: `${SITE}/.well-known/security.txt`,
+            availableLanguage: ['en', 'tr'],
+          },
+          {
+            '@type': 'ContactPoint',
+            contactType: 'general',
+            email: 'hello@ftooling.dev',
+            availableLanguage: ['en', 'tr'],
+          },
+        ],
       },
       {
         '@type': 'WebSite',
@@ -46,21 +75,39 @@ function buildStructuredData(locale: 'en' | 'tr') {
         name: 'ftooling',
         url: `${SITE}/`,
         description: COPY[locale].meta.description,
-        inLanguage: ['en', 'tr'],
+        inLanguage: lang,
         publisher: { '@id': `${SITE}/#organization` },
       },
       {
         '@type': 'SoftwareApplication',
+        '@id': `${SITE}/fcode/#software`,
         name: 'fcode',
         applicationCategory: 'DeveloperApplication',
-        operatingSystem: 'Linux, macOS, Windows',
+        operatingSystem: ['Linux', 'macOS', 'Windows'],
         description: SOFTWARE_DESCRIPTION[locale],
         url: `${SITE}/fcode/`,
         downloadUrl: release.htmlUrl,
+        releaseNotes: release.htmlUrl,
         softwareVersion: release.version,
-        license: 'https://www.gnu.org/licenses/agpl-3.0.html',
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        license: SOFTWARE_LICENSE,
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+        codeRepository: repoUrl,
+        softwareHelp: `${SITE}/fcode/`,
+        author: { '@id': `${SITE}/#organization` },
         publisher: { '@id': `${SITE}/#organization` },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        url: canonical,
+        inLanguage: lang,
+        isPartOf: { '@id': `${SITE}/#website` },
+        mainEntity: faq.items.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: { '@type': 'Answer', text: item.a },
+        })),
       },
     ],
   }
@@ -108,11 +155,14 @@ export default defineConfig({
   },
   head: [
     ['link', { rel: 'icon', href: '/favicon.ico', sizes: 'any' }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' }],
     [
       'link',
       { rel: 'icon', type: 'image/svg+xml', href: '/marks/ftooling-mark-on-dark.svg' },
     ],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+    ['link', { rel: 'manifest', href: '/site.webmanifest' }],
     ['meta', { name: 'theme-color', content: '#090d12' }],
     ['meta', { name: 'application-name', content: 'ftooling' }],
     ['meta', { name: 'author', content: 'Furkan Köykıran' }],
@@ -147,12 +197,14 @@ export default defineConfig({
     const locale = isTr ? 'tr' : 'en'
     const copy = COPY[locale]
     const canonical = isTr ? `${SITE}/tr/` : `${SITE}/`
+    const ogImage = `${SITE}/og-image-${locale}.png`
     const head: HeadConfig[] = [
-      ['meta', { name: 'robots', content: 'index, follow' }],
+      ['meta', { name: 'robots', content: 'index, follow, max-image-preview:large' }],
       ['link', { rel: 'canonical', href: canonical }],
       ['link', { rel: 'alternate', hreflang: 'en', href: `${SITE}/` }],
       ['link', { rel: 'alternate', hreflang: 'tr', href: `${SITE}/tr/` }],
       ['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE}/` }],
+      ['link', { rel: 'describedby', href: '/llms.txt' }],
       ['meta', { property: 'og:type', content: 'website' }],
       ['meta', { property: 'og:site_name', content: 'ftooling' }],
       ['meta', { property: 'og:title', content: copy.meta.title }],
@@ -160,14 +212,16 @@ export default defineConfig({
       ['meta', { property: 'og:url', content: canonical }],
       ['meta', { property: 'og:locale', content: copy.meta.ogLocale }],
       ['meta', { property: 'og:locale:alternate', content: isTr ? 'en_US' : 'tr_TR' }],
-      ['meta', { property: 'og:image', content: `${SITE}/og-image.png` }],
+      ['meta', { property: 'og:image', content: ogImage }],
+      ['meta', { property: 'og:image:secure_url', content: ogImage }],
+      ['meta', { property: 'og:image:type', content: 'image/png' }],
       ['meta', { property: 'og:image:width', content: '1200' }],
       ['meta', { property: 'og:image:height', content: '630' }],
       ['meta', { property: 'og:image:alt', content: copy.meta.ogImageAlt }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: copy.meta.title }],
       ['meta', { name: 'twitter:description', content: copy.meta.description }],
-      ['meta', { name: 'twitter:image', content: `${SITE}/og-image.png` }],
+      ['meta', { name: 'twitter:image', content: ogImage }],
       ['meta', { name: 'twitter:image:alt', content: copy.meta.ogImageAlt }],
       ['script', { type: 'application/ld+json' }, JSON.stringify(buildStructuredData(locale))],
     ]
