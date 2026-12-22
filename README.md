@@ -33,9 +33,9 @@ The portal must never display a hardcoded version. `scripts/fetch-release.mjs` r
 2. `FCODE_RELEASE_TAG` environment override for controlled builds.
 3. `.vitepress/data/release-fallback.json` cached fallback.
 
-The resolved metadata is written to `.vitepress/generated/release.json` (gitignored), imported by the SSR build, and copied to `dist/release.json`. If the build used anything other than `github-api`, the page retries the live API once on mount and self-heals silently. No third-party request is made when the build resolved live metadata. In CI (`CI=true`), `pnpm verify` refuses to pass unless the build resolved live `github-api` metadata (override only with `ALLOW_RELEASE_FALLBACK=1` for intentional offline builds), so a cached fallback can never deploy stale data.
+The resolved metadata is written to `.vitepress/generated/release.json` (gitignored), imported by the SSR build, and copied to `dist/release.json`. Fresh `github-api` builds make zero third-party requests. Builds using the `env` or `fallback-cache` source, and builds whose embedded `fetchedAt` is older than the 6 hour freshness window (`RELEASE_MAX_AGE_MS` in `.vitepress/theme/release.ts`), retry the live API once on mount and self-heal silently. Refresh the cached fallback after a release with `pnpm release:refresh`. In CI (`CI=true`), `pnpm verify` refuses to pass unless the build resolved live `github-api` metadata (override only with `ALLOW_RELEASE_FALLBACK=1` for intentional offline builds), so a cached fallback can never deploy stale data.
 
-`.github/workflows/pages.yml` rebuilds the site on push, hourly schedule (`23 * * * *`), `workflow_dispatch`, and `repository_dispatch` with `event_type: fcode-release`. An fcode release workflow can notify the portal with:
+`.github/workflows/pages.yml` rebuilds the site on push, hourly schedule (`23 * * * *`), `workflow_dispatch`, and `repository_dispatch` with `event_type: fcode-release`. GitHub schedules are best-effort and can be delayed or dropped, so releases should also dispatch `fcode-release` explicitly. An fcode release workflow can notify the portal with:
 
 ```bash
 gh api repos/ftooling/ftooling.github.io/dispatches -f event_type=fcode-release
@@ -49,4 +49,4 @@ gh api repos/ftooling/ftooling.github.io/dispatches -f event_type=fcode-release
 
 ## Guards
 
-`pnpm verify` fails on stale version strings, em-dashes (U+2014), hype phrases, wordmark typos, non-hairline gradients, retired cyan or purple hexes, broken internal links, missing per-locale metadata, sitemap `lastmod` or alternate regressions, and missing public files.
+`pnpm verify` fails on stale version strings, em-dashes (U+2014), hype phrases, banned Turkish terminology, wordmark typos, non-hairline gradients, retired cyan or purple hexes, broken internal links, missing per-locale metadata, sitemap `lastmod` or alternate regressions, and missing public files.

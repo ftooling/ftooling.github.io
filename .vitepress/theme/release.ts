@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Furkan Köykıran
 
 // Live release metadata is generated at build time by scripts/fetch-release.mjs.
-// If the build fell back to cache or env, the client retries the GitHub API once.
+// Fresh github-api builds make zero third-party requests. Fallback/env builds and
+// metadata older than the freshness window retry the GitHub API once on mount.
 
 import generated from '../generated/release.json'
 
@@ -22,7 +23,18 @@ export const TAG_PATTERN = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 const API_URL = 'https://api.github.com/repos/ftooling/fcode/releases/latest'
 
+// Exact client freshness window for build-embedded github-api metadata.
+// Deploys refresh hourly; after six hours the page self-heals once.
+export const RELEASE_MAX_AGE_MS = 6 * 60 * 60 * 1000
+
 export const initialRelease = generated as ReleaseInfo
+
+export function isReleaseStale(release: ReleaseInfo, now = Date.now()): boolean {
+  if (release.source !== 'github-api') return true
+  const fetchedAt = Date.parse(release.fetchedAt)
+  if (!Number.isFinite(fetchedAt)) return true
+  return now - fetchedAt > RELEASE_MAX_AGE_MS
+}
 
 export function isReleaseInfo(value: unknown): value is ReleaseInfo {
   if (!value || typeof value !== 'object') return false
@@ -54,8 +66,9 @@ export function formatReleaseDate(iso: string, locale: 'en' | 'tr'): string {
 
 export async function refreshReleaseIfFallback(
   onLive: (release: ReleaseInfo) => void,
+  now = Date.now(),
 ): Promise<void> {
-  if (initialRelease.source === 'github-api') return
+  if (!isReleaseStale(initialRelease, now)) return
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 5000)

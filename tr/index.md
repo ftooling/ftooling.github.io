@@ -1,6 +1,6 @@
 ---
 layout: portal
 locale: tr
-title: ftooling · yerel öncelikli Rust ajan atölyeleri
-description: "ftooling, otonom ajanların zorlu teknik alanlarda planladığı, düzenlediği, doğruladığı ve kanıtla teslim ettiği yerel öncelikli Rust atölyeleri kurar. İlk yayındaki dikey: fcode."
+title: ftooling · yerel Rust ajan araçları
+description: "ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir. İlk yayındaki ürün: fcode."
 ---

@@ -6,6 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BrandMark from './BrandMark.vue'
 import BrandWordmark from './BrandWordmark.vue'
 import Icon from './Icon.vue'
+import { handleHomeClick } from './navigation'
 import {
   COPY,
   FOOTER_LINKS,
@@ -24,6 +25,7 @@ import {
 const props = defineProps<{ locale: Locale }>()
 
 const copy = computed(() => COPY[props.locale])
+const homeHref = computed(() => (props.locale === 'tr' ? '/tr/' : '/'))
 const release = ref<ReleaseInfo>(initialRelease)
 const releaseTag = computed(() => release.value.tag)
 const releaseDate = computed(() => formatReleaseDate(release.value.publishedAt, props.locale))
@@ -70,6 +72,13 @@ const familyTiles = computed(() => [
   },
 ])
 
+const wordmarkLinks = computed<Record<'ftooling' | 'fcode' | 'fmath' | 'fsecurity', string>>(() => ({
+  ftooling: homeHref.value,
+  fcode: FOOTER_LINKS.docs,
+  fmath: '',
+  fsecurity: '',
+}))
+
 const theme = ref<'dark' | 'light'>('dark')
 const menuOpen = ref(false)
 const copiedId = ref('')
@@ -109,6 +118,10 @@ function rememberLocale(next: Locale): void {
   } catch {
     // URL remains the source of truth if storage is unavailable.
   }
+}
+
+function onHomeClick(event: MouseEvent): void {
+  handleHomeClick(event, homeHref.value)
 }
 
 function onLocaleClick(event: MouseEvent, next: Locale): void {
@@ -172,13 +185,14 @@ onBeforeUnmount(() => {
     <header class="site-header">
       <div class="container header-inner">
         <div class="brand-lockup">
-          <a class="brand-mark-link" :href="locale === 'tr' ? '/tr/' : '/'" :aria-label="copy.ui.homeLabel">
+          <a class="brand-mark-link" :href="homeHref" :aria-label="copy.ui.homeLabel" @click="onHomeClick">
             <BrandMark slug="ftooling" :size="30" />
           </a>
           <BrandWordmark
             :formal="WORDMARKS.ftooling.formal"
             :playful="WORDMARKS.ftooling.playful"
-            :hint="copy.ui.wordmarkHint"
+            :hint="copy.ui.homeLabel"
+            :href="homeHref"
           />
         </div>
 
@@ -382,7 +396,8 @@ onBeforeUnmount(() => {
                   <BrandWordmark
                     :formal="WORDMARKS.fcode.formal"
                     :playful="WORDMARKS.fcode.playful"
-                    :hint="copy.ui.wordmarkHint"
+                    :hint="copy.verticals.fcode.docs"
+                    :href="wordmarkLinks.fcode"
                   />
                   <p class="docket-role">{{ copy.verticals.fcode.role }}</p>
                 </div>
@@ -629,7 +644,8 @@ onBeforeUnmount(() => {
               <BrandWordmark
                 :formal="WORDMARKS[tile.slug].formal"
                 :playful="WORDMARKS[tile.slug].playful"
-                :hint="copy.ui.wordmarkHint"
+                :hint="tile.slug === 'ftooling' ? copy.ui.homeLabel : tile.slug === 'fcode' ? copy.verticals.fcode.docs : copy.ui.wordmarkHint"
+                :href="wordmarkLinks[tile.slug] || undefined"
               />
               <p class="family-role">{{ tile.role }}</p>
               <div class="family-accent">
@@ -647,11 +663,14 @@ onBeforeUnmount(() => {
         <div class="footer-top">
           <div class="footer-brand">
             <div class="footer-lockup">
-              <BrandMark slug="ftooling" :size="40" />
+              <a class="brand-mark-link" :href="homeHref" :aria-label="copy.ui.homeLabel" @click="onHomeClick">
+                <BrandMark slug="ftooling" :size="40" />
+              </a>
               <BrandWordmark
                 :formal="WORDMARKS.ftooling.formal"
                 :playful="WORDMARKS.ftooling.playful"
-                :hint="copy.ui.wordmarkHint"
+                :hint="copy.ui.homeLabel"
+                :href="homeHref"
               />
             </div>
             <p class="footer-tagline">{{ copy.footer.tagline }}</p>
