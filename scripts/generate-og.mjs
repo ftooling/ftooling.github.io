@@ -194,11 +194,11 @@ const html = `<!doctype html>
         ${mark('ftooling', 56)}
         <span class="brand-name">ftooling</span>
       </div>
-      <span class="top-note">Local-first Rust tooling</span>
+      <span class="top-note">Local-first Rust tools</span>
     </div>
     <div class="mid">
-      <h1>Agent workbenches for the <span>hard verticals.</span></h1>
-      <p class="sub">fcode is shipped. fmath and fsecurity are next on the same native substrate.</p>
+      <h1>Autonomous agent tools for the <span>hard verticals.</span></h1>
+      <p class="sub">fcode is shipped. fmath and fsecurity are next on the same native core.</p>
     </div>
     <div class="bottom">
       <div class="products">${productCells}</div>

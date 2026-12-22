@@ -23,8 +23,8 @@ const GITHUB = 'https://github.com/ftooling'
 const repoUrl = 'https://github.com/ftooling/fcode'
 
 const SOFTWARE_DESCRIPTION = {
-  en: 'Native Rust coding-agent harness: one event-sourced daemon behind a CLI, Ratatui TUI, Tauri v2 desktop app, MCP, ACP, and built-in /swarm.',
-  tr: 'Yerel Rust kodlama ajanı altyapısı: tek olay kaynaklı daemon; CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP, ACP ve yerleşik /swarm.',
+  en: 'Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, and built-in /swarm.',
+  tr: 'Yerel Rust kodlama ajanı: CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP ve yerleşik /swarm tek olay kaynaklı bir daemon üzerinde çalışır.',
 }
 
 function buildStructuredData(locale: 'en' | 'tr') {

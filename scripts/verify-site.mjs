@@ -42,6 +42,22 @@ const TEXT_EXTENSIONS = new Set([
 const BANNED_PHRASES =
   /\b(revolutionary|supercharg\w*|unleash\w*|unlock\w*|empower\w*|leverag\w*|next-gen|ai magic|game[- ]changer\w*|world[- ]class|seamless\w*|cutting[- ]edge)\b/i
 const DOUBLE_C_TYPOS = ['f*ccode', 'f*ccotooling', 'f*ccmath', 'f*ccsecurity']
+const BANNED_TR_PHRASES = [
+  'atölye',
+  'başsız',
+  'çapalı',
+  'derleyici harı',
+  'yüksek gerilim denetim',
+  'sevk edilir',
+  'yığının tamamı',
+  'hover’da yaramaz',
+  "hover'da yaramaz",
+  'kabuk',
+  'tasarım belirteçleri',
+  'alt bilgi gezinmesi',
+  'kanıt eğik çizgisi',
+  'denetim kaması',
+]
 const RETIRED_VERSION = ['v1', '0', '2'].join('.')
 // Retired cyan and generic purple/pink/cyan SaaS gradient hexes.
 const BANNED_HEXES = [
@@ -94,6 +110,10 @@ function checkSourceText(release) {
       if (BANNED_PHRASES.test(line)) fail(`BANNED_PHRASE: ${rel}:${index + 1} (${line.match(BANNED_PHRASES)[0]})`)
       for (const typo of DOUBLE_C_TYPOS) {
         if (line.includes(typo)) fail(`WORDMARK_TYPO: ${rel}:${index + 1} (${typo})`)
+      }
+      const lowerLine = line.toLowerCase()
+      for (const phrase of BANNED_TR_PHRASES) {
+        if (lowerLine.includes(phrase)) fail(`BANNED_TR_PHRASE: ${rel}:${index + 1} (${phrase})`)
       }
     })
     if (ext === '.css' || ext === '.vue') {
@@ -150,6 +170,12 @@ function checkDistHtml(rel, release, expected) {
   if (html.includes('\u2014')) fail(`EM_DASH: dist/${rel}`)
   const textOnly = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ')
   if (BANNED_PHRASES.test(textOnly)) fail(`BANNED_PHRASE: dist/${rel}`)
+  if (expected.lang === 'tr-TR') {
+    const lowerText = textOnly.toLowerCase()
+    for (const phrase of BANNED_TR_PHRASES) {
+      if (lowerText.includes(phrase)) fail(`BANNED_TR_PHRASE: dist/${rel} (${phrase})`)
+    }
+  }
   if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(textOnly)) fail(`EMOJI_FOUND: dist/${rel}`)
   return html
 }
@@ -258,17 +284,17 @@ function main() {
 
   const enHtml = checkDistHtml('index.html', release, {
     lang: 'en-US',
-    title: 'ftooling · local-first Rust agent workbenches',
+    title: 'ftooling · local-first Rust agent tools',
     description:
-      'ftooling builds local-first, native Rust workbenches where autonomous agents plan, edit, verify, and ship across hard technical verticals. First shipped vertical: fcode.',
+      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals. First shipped product: fcode.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
   })
   const trHtml = checkDistHtml('tr/index.html', release, {
     lang: 'tr-TR',
-    title: 'ftooling · yerel öncelikli Rust ajan atölyeleri',
+    title: 'ftooling · yerel Rust ajan araçları',
     description:
-      'ftooling, otonom ajanların zorlu teknik alanlarda planladığı, düzenlediği, doğruladığı ve kanıtla teslim ettiği yerel öncelikli Rust atölyeleri kurar. İlk yayındaki dikey: fcode.',
+      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir. İlk yayındaki ürün: fcode.',
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
   })

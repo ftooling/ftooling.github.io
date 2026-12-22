@@ -23,6 +23,23 @@ const distRelease = JSON.parse(
 // test file for shipped copy.
 const OLD_VERSION = ['v1', '0', '2'].join('.')
 const TYPOS = ['f*' + 'ccode', 'f*' + 'ccotooling', 'f*' + 'ccmath', 'f*' + 'ccsecurity']
+// Built from fragments so the source guard never mistakes this spec for shipped copy.
+const BANNED_TR_COPY = [
+  'atö' + 'lye',
+  'baş' + 'sız',
+  'çap' + 'alı',
+  'derleyici ' + 'harı',
+  'yüksek gerilim ' + 'denetim',
+  'sevk ' + 'edilir',
+  'yığının ' + 'tamamı',
+  'hover’da ' + 'yaramaz',
+  "hover'da " + 'yaramaz',
+  'ka' + 'buk',
+  'tasarım ' + 'belirteçleri',
+  'alt bilgi ' + 'gezinmesi',
+  'kanıt eğik ' + 'çizgisi',
+  'denetim ' + 'kaması',
+]
 const BANNED_PHRASES = [
   'revolut' + 'ionary',
   'super' + 'charge',
@@ -288,7 +305,7 @@ test('live fcode release renders everywhere and the stale version is gone', asyn
   expectClean(tracker)
 })
 
-test('wordmark reveals playful spelling with zero shift, click, keyboard, and reduced motion', async ({
+test('wordmark links home, reveals playful spelling with zero shift, toggles blueprints, and honors reduced motion', async ({
   page,
   browser,
 }) => {
@@ -296,20 +313,39 @@ test('wordmark reveals playful spelling with zero shift, click, keyboard, and re
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
 
   const wordmark = page.locator('.site-header .brand-wordmark')
+  const headerMark = page.locator('.site-header .brand-mark-link')
   await expect(wordmark).toHaveAttribute('aria-label', 'ftooling')
+  await expect(wordmark).toHaveAttribute('href', '/')
+  await expect(headerMark).toHaveAttribute('href', '/')
   await expect(wordmark.locator('.wordmark-formal')).toHaveText('ftooling')
   await expect(wordmark.locator('.wordmark-playful')).toHaveText('f*cktooling')
+  expect(await wordmark.evaluate((el) => el.tagName)).toBe('A')
+  expect(await headerMark.evaluate((el) => el.tagName)).toBe('A')
+  await expect(page.locator('.site-footer .brand-wordmark')).toHaveAttribute('href', '/')
+  await expect(page.locator('.site-footer .brand-mark-link')).toHaveAttribute('href', '/')
 
   const pairs = [
-    ['.docket-featured .brand-wordmark', 'fcode', 'f*ckcode'],
-    ['[data-product="fmath"] .brand-wordmark', 'fmath', 'f*ckmath'],
-    ['[data-product="fsecurity"] .brand-wordmark', 'fsecurity', 'f*cksecurity'],
+    ['.docket-featured .brand-wordmark', 'fcode', 'f*ckcode', 'https://ftooling.dev/fcode/'],
+    ['[data-product="fmath"] .brand-wordmark', 'fmath', 'f*ckmath', null],
+    ['[data-product="fsecurity"] .brand-wordmark', 'fsecurity', 'f*cksecurity', null],
   ]
-  for (const [selector, formal, playful] of pairs) {
+  for (const [selector, formal, playful, href] of pairs) {
     const item = page.locator(selector).first()
     await expect(item.locator('.wordmark-formal')).toHaveText(formal)
     await expect(item.locator('.wordmark-playful')).toHaveText(playful)
+    if (href) {
+      expect(await item.evaluate((el) => el.tagName)).toBe('A')
+      await expect(item).toHaveAttribute('href', href)
+    } else {
+      expect(await item.evaluate((el) => el.tagName)).toBe('BUTTON')
+      await expect(item).toHaveAttribute('aria-pressed', 'false')
+    }
   }
+  const familyLinks = page.locator('.family-tile .brand-wordmark')
+  await expect(familyLinks.nth(0)).toHaveAttribute('href', '/')
+  await expect(familyLinks.nth(1)).toHaveAttribute('href', 'https://ftooling.dev/fcode/')
+  expect(await familyLinks.nth(2).evaluate((el) => el.tagName)).toBe('BUTTON')
+  expect(await familyLinks.nth(3).evaluate((el) => el.tagName)).toBe('BUTTON')
 
   const content = await page.content()
   const bodyText = await page.locator('body').innerText()
@@ -326,24 +362,76 @@ test('wordmark reveals playful spelling with zero shift, click, keyboard, and re
   const hoverBox = await wordmark.boundingBox()
   expect(Math.abs(hoverBox.width - beforeBox.width)).toBeLessThanOrEqual(0.5)
   expect(Math.abs(hoverBox.height - beforeBox.height)).toBeLessThanOrEqual(0.5)
-
-  await wordmark.click()
-  await expect(wordmark).toHaveClass(/is-revealed/)
-  await expect(wordmark).toHaveAttribute('aria-pressed', 'true')
-  await page.mouse.move(8, 420)
-  await expect(wordmark.locator('.wordmark-playful')).toHaveCSS('opacity', '1')
-  const pinnedBox = await wordmark.boundingBox()
-  expect(Math.abs(pinnedBox.width - beforeBox.width)).toBeLessThanOrEqual(0.5)
-  await wordmark.click()
-  await expect(wordmark).not.toHaveClass(/is-revealed/)
-  await expect(wordmark).toHaveAttribute('aria-pressed', 'false')
-
-  await wordmark.focus()
-  await page.keyboard.press('Enter')
-  await expect(wordmark).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('Escape')
-  await expect(wordmark).toHaveAttribute('aria-pressed', 'false')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(beforeScroll)
+  await page.mouse.move(8, 420)
+
+  let focusedWordmark = false
+  for (let i = 0; i < 8; i += 1) {
+    await page.keyboard.press('Tab')
+    const isWordmark = await page.evaluate(() =>
+      document.activeElement?.matches('.site-header .brand-wordmark'),
+    )
+    if (isWordmark) {
+      focusedWordmark = true
+      break
+    }
+  }
+  expect(focusedWordmark, 'header wordmark reachable by keyboard').toBe(true)
+  await expect(wordmark.locator('.wordmark-playful')).toHaveCSS('opacity', '1')
+  await expect(wordmark.locator('.wordmark-formal')).toHaveCSS('opacity', '0')
+  const focusBox = await wordmark.boundingBox()
+  expect(Math.abs(focusBox.width - beforeBox.width)).toBeLessThanOrEqual(0.5)
+  expect(Math.abs(focusBox.height - beforeBox.height)).toBeLessThanOrEqual(0.5)
+
+  const blueprint = page.locator('[data-product="fmath"] .brand-wordmark').first()
+  const blueprintBox = await blueprint.boundingBox()
+  await blueprint.click()
+  await expect(blueprint).toHaveClass(/is-revealed/)
+  await expect(blueprint).toHaveAttribute('aria-pressed', 'true')
+  await page.mouse.move(8, 420)
+  await expect(blueprint.locator('.wordmark-playful')).toHaveCSS('opacity', '1')
+  const pinnedBox = await blueprint.boundingBox()
+  expect(Math.abs(pinnedBox.width - blueprintBox.width)).toBeLessThanOrEqual(0.5)
+  await blueprint.click()
+  await expect(blueprint).not.toHaveClass(/is-revealed/)
+  await expect(blueprint).toHaveAttribute('aria-pressed', 'false')
+  await blueprint.focus()
+  await page.keyboard.press('Enter')
+  await expect(blueprint).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(blueprint).toHaveAttribute('aria-pressed', 'false')
+
+  await page.goto(`${ORIGIN}/#brand`, { waitUntil: 'networkidle' })
+  await page.waitForFunction(() => window.scrollY > 100)
+  await wordmark.click()
+  await expect(page).toHaveURL(`${ORIGIN}/`)
+  await page.waitForFunction(() => window.scrollY === 0)
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.waitForFunction(() => window.scrollY > 100)
+  await wordmark.click()
+  await expect(page).toHaveURL(`${ORIGIN}/`)
+  await page.waitForFunction(() => window.scrollY === 0)
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.waitForFunction(() => window.scrollY > 100)
+  await page.locator('.site-footer .brand-wordmark').click()
+  await expect(page).toHaveURL(`${ORIGIN}/`)
+  await page.waitForFunction(() => window.scrollY === 0)
+
+  await page.goto(`${ORIGIN}/tr/#brand`, { waitUntil: 'networkidle' })
+  const trWordmark = page.locator('.site-header .brand-wordmark')
+  await expect(trWordmark).toHaveAttribute('href', '/tr/')
+  await expect(page.locator('.site-footer .brand-wordmark')).toHaveAttribute('href', '/tr/')
+  await page.waitForFunction(() => window.scrollY > 100)
+  await trWordmark.click()
+  await expect(page).toHaveURL(`${ORIGIN}/tr/`)
+  await page.waitForFunction(() => window.scrollY === 0)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.waitForFunction(() => window.scrollY > 100)
+  await page.locator('.site-header .brand-mark-link').click()
+  await expect(page).toHaveURL(`${ORIGIN}/tr/`)
+  await page.waitForFunction(() => window.scrollY === 0)
 
   const reducedContext = await browser.newContext({ reducedMotion: 'reduce' })
   const reducedPage = await reducedContext.newPage()
@@ -414,11 +502,11 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
   const tracker = trackPage(page)
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
-  await expect(page).toHaveTitle('ftooling · local-first Rust agent workbenches')
+  await expect(page).toHaveTitle('ftooling · local-first Rust agent tools')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ftooling.dev/')
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_US')
   await expect(page.locator('.lang-switch a[href="/"]')).toHaveAttribute('aria-current', 'page')
-  await expect(page.locator('h1')).toContainText('Agent workbenches')
+  await expect(page.locator('h1')).toContainText('Autonomous agent tools')
   for (const [lang, href] of [
     ['en', 'https://ftooling.dev/'],
     ['tr', 'https://ftooling.dev/tr/'],
@@ -434,18 +522,18 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
   await page.locator('.lang-switch a[href="/tr/"]').click()
   await page.waitForURL(`${ORIGIN}/tr/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr-TR')
-  await expect(page).toHaveTitle('ftooling · yerel öncelikli Rust ajan atölyeleri')
+  await expect(page).toHaveTitle('ftooling · yerel Rust ajan araçları')
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
     'https://ftooling.dev/tr/',
   )
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'tr_TR')
   await expect(page.locator('.lang-switch a[href="/tr/"]')).toHaveAttribute('aria-current', 'page')
-  await expect(page.locator('h1')).toContainText('otonom ajan atölyeleri')
-  await expect(page.locator('body')).toContainText('Dikeyler')
+  await expect(page.locator('h1')).toContainText('otonom ajan araçları')
+  await expect(page.locator('body')).toContainText('Ürünler')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
-    /İlk yayındaki dikey: fcode\./,
+    /İlk yayındaki ürün: fcode\./,
   )
   expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBe('tr')
 
@@ -787,6 +875,9 @@ test('copy, CSS, and visuals avoid AI-slop tells, banned colors, emoji, and em-d
     expect(text, `${pathname} em-dash`).not.toContain('\u2014')
     expect(text).not.toContain(OLD_VERSION)
     for (const phrase of BANNED_PHRASES) expect(lower, `${pathname} ${phrase}`).not.toContain(phrase)
+    for (const phrase of BANNED_TR_COPY) {
+      expect(lower, `${pathname} ${phrase}`).not.toContain(phrase.toLowerCase())
+    }
     for (const typo of TYPOS) expect(text, `${pathname} ${typo}`).not.toContain(typo)
     expect(
       /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(text),

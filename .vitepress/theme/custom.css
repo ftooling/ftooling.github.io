@@ -272,6 +272,7 @@ svg {
   letter-spacing: -0.035em;
   color: var(--ft-text-1);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   user-select: none;
   border-radius: 3px;

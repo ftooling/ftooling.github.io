@@ -1,12 +1,12 @@
 # ftooling
 
-> Local-first Rust agent workbenches for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal available in English and Turkish.
+> Local-first Rust agent tools for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal in English and Turkish.
 
-## Verticals
+## Products
 
-- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding-agent harness with one event-sourced daemon behind a CLI, Ratatui TUI, Tauri v2 Desktop app, MCP (2026-07-28), ACP v1/v2, 330+ provider catalog, and built-in /swarm. Latest release: https://github.com/ftooling/fcode/releases
-- [fmath](https://ftooling.dev/#verticals): Blueprint, in design. Formal verification workbench for Lean 4 proof states and QED checks on the same planned native substrate. No public binary or repository yet.
-- [fsecurity](https://ftooling.dev/#verticals): Blueprint, in design. Security audit workbench for scoped recon, audit passes, and scope guardrails on the same planned native substrate. No public binary or repository yet.
+- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP (2026-07-28), ACP v1/v2, 330+ providers, and built-in /swarm. Releases: https://github.com/ftooling/fcode/releases
+- [fmath](https://ftooling.dev/#verticals): Blueprint, in design. Formal verification tool for Lean 4 proof states and QED checks on the same planned native core. No public binary or repo yet.
+- [fsecurity](https://ftooling.dev/#verticals): Blueprint, in design. Security audit tool for scoped recon, focused audit passes, and scope guardrails on the same planned native core. No public binary or repo yet.
 
 ## Brand
 
