@@ -47,7 +47,7 @@ The resolved metadata is written to `.vitepress/generated/release.json` (gitigno
 ## Ecosystem catalog
 
 - `fcode` is featured with the live release tag/date and five v1.0.6 highlights: Vertical Pack v2 and declarative UI panels, detached background turns, per-session notes, MCP bridge session cwd, and SignPath Foundation test-signing verified (production Authenticode pending the HSM release certificate; SHA256SUMS.txt until then).
-- `fsecurity` (v0.1.0), `fmath` (v0.1.0), and `vertical-template` (v0.1.0) render as live public source cards with direct GitHub links, real capabilities, and the honest boundary that no GitHub release binaries exist yet; build from source with Rust 1.90+.
+- `fsecurity` (v0.1.0) and `fmath` (v0.1.0) render as preview release cards: the GitHub releases ship Linux artifacts with SHA256SUMS.txt, and other platforms build from source with Rust 1.90+. `vertical-template` (v0.1.0) is a source release with no binary assets. Every card links its repository, release tag, and real capabilities with an explicit boundary.
 - `freverse` renders as an M0 blueprint card with Acid Lime `#84CC16`, no repository link, and no install command.
 - The brand family section renders all six marks and links to `ftooling/brand`, the tokens, and `docs/WEB_SYSTEM.md`.
 

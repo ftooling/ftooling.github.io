@@ -312,7 +312,7 @@ export const en: PortalCopy = {
       'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, and vertical-template.',
     ogLocale: 'en_US',
     ogImageAlt:
-      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and vertical-template are public source previews, freverse is M0.',
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity and fmath ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template, freverse is M0.',
   },
   ui: {
     skip: 'Skip to content',
@@ -427,13 +427,13 @@ export const en: PortalCopy = {
         id: 'fsecurity',
         label: 'fsecurity',
         role: 'Scope-bound security audit vertical',
-        status: 'Public source · v0.1.0',
+        status: 'Preview release · v0.1.0',
         accentName: 'Signal Amber',
         accentHex: '#F59E0B',
         title: 'fsecurity / /sec-audit + /hack',
         meta: 'Scope Guard + ledger',
         summary:
-          'Fail-closed Scope Guard, redacted evidence ledger, SARIF 2.1.0 exports, and /sec-audit plus /hack modes inside fcode. Public v0.1.0 source; build from source, no prebuilt binaries yet.',
+          'Fail-closed Scope Guard, redacted evidence ledger, SARIF 2.1.0 exports, and /sec-audit plus /hack modes inside fcode. v0.1.0 Linux preview release ships a tarball with SHA256SUMS.txt; other platforms build from source.',
         steps: [
           {
             command: 'fsecurity scope init --path scope.toml --mode active --loopback',
@@ -479,20 +479,20 @@ export const en: PortalCopy = {
         shots: [],
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
-          { label: 'Plugin manifest', href: `${FOOTER_LINKS.fsecurity}/blob/main/plugin/fcode-plugin.toml`, external: true },
+          { label: 'Release v0.1.0', href: `${FOOTER_LINKS.fsecurity}/releases/tag/v0.1.0`, external: true },
         ],
       },
       {
         id: 'fmath',
         label: 'fmath',
         role: 'Proof-carrying exact math vertical',
-        status: 'Public source · v0.1.0',
+        status: 'Preview release · v0.1.0',
         accentName: 'Proof Cobalt',
         accentHex: '#3B82F6',
         title: 'fmath / /math + /prove',
         meta: 'Exact engine + proof ledger',
         summary:
-          'Exact rationals, rational-function equivalence, deterministic counterexamples, and a Lean 4 sorry-rejecting QED gate. /math and /prove modes inside fcode. Public v0.1.0 source; no prebuilt binaries yet.',
+          'Exact rationals, rational-function equivalence, deterministic counterexamples, and a Lean 4 sorry-rejecting QED gate. /math and /prove modes inside fcode. v0.1.0 Linux preview release ships fmath, fmath-mcp, the plugin bundle, and SHA256SUMS.txt; other platforms build from source.',
         steps: [
           {
             command: 'fmath eval "(x + 1/6) / 2" --var x=1/3 --json',
@@ -531,7 +531,7 @@ export const en: PortalCopy = {
         shots: [],
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
-          { label: 'Plugin manifest', href: `${FOOTER_LINKS.fmath}/blob/main/plugin/fcode-plugin.toml`, external: true },
+          { label: 'Release v0.1.0', href: `${FOOTER_LINKS.fmath}/releases/tag/v0.1.0`, external: true },
         ],
       },
     ],
@@ -579,7 +579,7 @@ export const en: PortalCopy = {
   verticals: {
     kicker: '02 / PRODUCTS',
     title: 'Four hard verticals. One grammar.',
-    lead: 'fcode ships release binaries. fsecurity, fmath, and vertical-template publish v0.1.0 source on GitHub; freverse is an M0 blueprint. Every card states its real boundary.',
+    lead: 'fcode ships cross-platform release binaries. fsecurity and fmath publish v0.1.0 preview releases with checksums; vertical-template publishes a v0.1.0 source release; freverse is an M0 blueprint. Every card states its real boundary.',
     accentLabel: 'Accent',
     licenseLabel: 'License',
     statusShipped: 'Shipped',
@@ -608,7 +608,7 @@ export const en: PortalCopy = {
         slug: 'fsecurity',
         role: 'Scope-bound security audit vertical',
         version: 'v0.1.0',
-        status: 'Public source',
+        status: 'Preview release',
         accentName: 'Signal Amber',
         accentHex: '#F59E0B',
         blurb:
@@ -620,9 +620,10 @@ export const en: PortalCopy = {
           '10 schema-locked MCP tools and 4 declarative panels',
         ],
         boundary:
-          'Public source at v0.1.0. Build from source with Rust 1.90+; no GitHub release binaries yet. Reports are drafts for human review and are never submitted automatically.',
+          'v0.1.0 GitHub release ships a Linux x86_64 tarball with SHA256SUMS.txt. Build from source on macOS, Windows, or other architectures. Reports are drafts for human review and are never submitted automatically.',
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
+          { label: 'Release v0.1.0', href: `${FOOTER_LINKS.fsecurity}/releases/tag/v0.1.0`, external: true },
           { label: 'Scope Guard docs', href: `${FOOTER_LINKS.fsecurity}/blob/main/docs/SCOPE_GUARD.md`, external: true },
         ],
       },
@@ -630,7 +631,7 @@ export const en: PortalCopy = {
         slug: 'fmath',
         role: 'Proof-carrying exact math vertical',
         version: 'v0.1.0',
-        status: 'Public source',
+        status: 'Preview release',
         accentName: 'Proof Cobalt',
         accentHex: '#3B82F6',
         blurb:
@@ -642,9 +643,10 @@ export const en: PortalCopy = {
           '11 schema-locked MCP tools and 4 declarative panels',
         ],
         boundary:
-          'Public source at v0.1.0. Build from source with Rust 1.90+; no GitHub release binaries yet. Lean, Z3, and SymPy are optional and detected honestly when missing.',
+          'v0.1.0 GitHub release ships Linux fmath and fmath-mcp binaries, the plugin bundle, and SHA256SUMS.txt. Build from source on other platforms. Lean, Z3, and SymPy are optional and detected honestly when missing.',
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
+          { label: 'Release v0.1.0', href: `${FOOTER_LINKS.fmath}/releases/tag/v0.1.0`, external: true },
           { label: 'Formal soundness', href: `${FOOTER_LINKS.fmath}/blob/main/docs/FORMAL_SOUNDNESS.md`, external: true },
         ],
       },
@@ -652,7 +654,7 @@ export const en: PortalCopy = {
         slug: 'vertical-template',
         role: 'Reusable Vertical Pack v2 template',
         version: 'v0.1.0',
-        status: 'Public source',
+        status: 'Source release',
         accentName: 'Steel Slate',
         accentHex: '#64748B',
         blurb:
@@ -664,9 +666,10 @@ export const en: PortalCopy = {
           'Steel Slate defaults with WCAG AA contrast checks',
         ],
         boundary:
-          'Public source at v0.1.0. Build from source with Rust 1.90+; no GitHub release binaries yet. Use it to scaffold a new vertical pack, not as an end-user tool.',
+          'v0.1.0 source release with no binary assets. Use it to scaffold a new vertical pack with Rust 1.90+; it is a template, not an end-user tool.',
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.verticalTemplate, external: true },
+          { label: 'Release v0.1.0', href: `${FOOTER_LINKS.verticalTemplate}/releases/tag/v0.1.0`, external: true },
           { label: 'Vertical Pack v2', href: `${FOOTER_LINKS.verticalTemplate}/blob/main/docs/VERTICAL_PACK_V2.md`, external: true },
         ],
       },
@@ -709,7 +712,7 @@ export const en: PortalCopy = {
       {
         num: '03',
         title: 'Ship when it is real.',
-        body: 'fcode ships with checksums and installers. fsecurity, fmath, and vertical-template ship v0.1.0 source and say so. freverse stays labeled M0 blueprint.',
+        body: 'fcode ships cross-platform installers and checksums. fsecurity and fmath ship v0.1.0 Linux preview artifacts with SHA256SUMS.txt. vertical-template stays a source template; freverse stays labeled M0 blueprint.',
       },
       {
         num: '04',
@@ -752,8 +755,8 @@ export const en: PortalCopy = {
     tiles: {
       ftooling: { role: 'Parent org. Obsidian Dark and Bone Light, Signal Red', status: 'Organization' },
       fcode: { role: 'Surgical diffs, speed, compiler heat', status: 'Shipped' },
-      fsecurity: { role: 'Fail-closed scope, evidence ledger', status: 'Source' },
-      fmath: { role: 'Exact rationals, Lean 4 QED gate', status: 'Source' },
+      fsecurity: { role: 'Fail-closed scope, evidence ledger', status: 'Preview' },
+      fmath: { role: 'Exact rationals, Lean 4 QED gate', status: 'Preview' },
       'vertical-template': { role: 'Reusable Vertical Pack v2 scaffold', status: 'Template' },
       freverse: { role: 'Tear down, rebuild with proof', status: 'M0 Blueprint' },
     },
@@ -777,7 +780,7 @@ export const en: PortalCopy = {
       },
       {
         q: 'Are fsecurity, fmath, and vertical-template available to install?',
-        a: 'They publish public v0.1.0 Rust source at github.com/ftooling/fsecurity, github.com/ftooling/fmath, and github.com/ftooling/vertical-template. There are no GitHub release binaries or installers yet; build from source with Rust 1.90+. freverse is an M0 architecture blueprint with no public repository or binary.',
+        a: 'They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; fmath ships Linux fmath and fmath-mcp binaries plus the plugin bundle; both include SHA256SUMS.txt and build from source with Rust 1.90+ on other platforms. vertical-template is a v0.1.0 source release with no binary assets. freverse is an M0 architecture blueprint with no public repository or binary.',
       },
       {
         q: 'How do I verify an fcode release?',
@@ -800,9 +803,9 @@ export const en: PortalCopy = {
     security: 'Security: security@ftooling.dev',
     contact: 'Contact: hello@ftooling.dev',
     fcodeLive: 'fcode release',
-    fsecurityStatus: 'fsecurity · v0.1.0 source',
-    fmathStatus: 'fmath · v0.1.0 source',
-    templateStatus: 'vertical-template · v0.1.0 source',
+    fsecurityStatus: 'fsecurity · v0.1.0 preview',
+    fmathStatus: 'fmath · v0.1.0 preview',
+    templateStatus: 'vertical-template · v0.1.0 source release',
     freverseStatus: 'freverse · M0 blueprint',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
@@ -817,7 +820,7 @@ export const tr: PortalCopy = {
       'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath ve vertical-template.',
     ogLocale: 'tr_TR',
     ogImageAlt:
-      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve vertical-template açık kaynak önizlemesi, freverse M0.',
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity ve fmath v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu, freverse M0.',
   },
   ui: {
     skip: 'İçeriğe geç',
@@ -932,13 +935,13 @@ export const tr: PortalCopy = {
         id: 'fsecurity',
         label: 'fsecurity',
         role: 'Kapsam sınırlı güvenlik denetimi dikeyi',
-        status: 'Açık kaynak · v0.1.0',
+        status: 'Önizleme sürümü · v0.1.0',
         accentName: 'Signal Amber',
         accentHex: '#F59E0B',
         title: 'fsecurity / /sec-audit + /hack',
         meta: 'Scope Guard + kanıt defteri',
         summary:
-          'Kapalı kalan Scope Guard, gizlenmiş kanıt defteri, SARIF 2.1.0 çıktısı ve fcode içinde /sec-audit ile /hack kipleri. v0.1.0 açık kaynak; kaynaktan derlenir, henüz hazır ikili yok.',
+          'Kapalı kalan Scope Guard, gizlenmiş kanıt defteri, SARIF 2.1.0 çıktısı ve fcode içinde /sec-audit ile /hack kipleri. v0.1.0 Linux önizleme sürümü SHA256SUMS.txt ile arşiv yayınlar; diğer platformlar kaynaktan derlenir.',
         steps: [
           {
             command: 'fsecurity scope init --path scope.toml --mode active --loopback',
@@ -984,20 +987,20 @@ export const tr: PortalCopy = {
         shots: [],
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
-          { label: 'Eklenti manifesti', href: `${FOOTER_LINKS.fsecurity}/blob/main/plugin/fcode-plugin.toml`, external: true },
+          { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.fsecurity}/releases/tag/v0.1.0`, external: true },
         ],
       },
       {
         id: 'fmath',
         label: 'fmath',
         role: 'Kanıt taşıyan kesin matematik dikeyi',
-        status: 'Açık kaynak · v0.1.0',
+        status: 'Önizleme sürümü · v0.1.0',
         accentName: 'Proof Cobalt',
         accentHex: '#3B82F6',
         title: 'fmath / /math + /prove',
         meta: 'Kesin motor + kanıt defteri',
         summary:
-          'Kesin rasyoneller, rasyonel fonksiyon denkliği, deterministik karşı örnekler ve sorry reddeden Lean 4 QED kapısı. fcode içinde /math ve /prove kipleri. v0.1.0 açık kaynak; henüz hazır ikili yok.',
+          'Kesin rasyoneller, rasyonel fonksiyon denkliği, deterministik karşı örnekler ve sorry reddeden Lean 4 QED kapısı. fcode içinde /math ve /prove kipleri. v0.1.0 Linux önizleme sürümü fmath, fmath-mcp, eklenti paketi ve SHA256SUMS.txt yayınlar; diğer platformlar kaynaktan derlenir.',
         steps: [
           {
             command: 'fmath eval "(x + 1/6) / 2" --var x=1/3 --json',
@@ -1036,7 +1039,7 @@ export const tr: PortalCopy = {
         shots: [],
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
-          { label: 'Eklenti manifesti', href: `${FOOTER_LINKS.fmath}/blob/main/plugin/fcode-plugin.toml`, external: true },
+          { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.fmath}/releases/tag/v0.1.0`, external: true },
         ],
       },
     ],
@@ -1084,7 +1087,7 @@ export const tr: PortalCopy = {
   verticals: {
     kicker: '02 / ÜRÜNLER',
     title: 'Dört zorlu alan. Tek dil.',
-    lead: 'fcode sürüm ikilileriyle yayında. fsecurity, fmath ve vertical-template GitHub üzerinde v0.1.0 kaynağı yayınlıyor; freverse M0 taslağı. Her kart gerçek sınırını yazar.',
+    lead: 'fcode platformlar arası sürüm ikilileriyle yayında. fsecurity ve fmath sağlama toplamlı v0.1.0 önizleme sürümleri yayınlar; vertical-template v0.1.0 kaynak sürümü yayınlar; freverse M0 taslağı. Her kart gerçek sınırını yazar.',
     accentLabel: 'Vurgu',
     licenseLabel: 'Lisans',
     statusShipped: 'Yayında',
@@ -1113,7 +1116,7 @@ export const tr: PortalCopy = {
         slug: 'fsecurity',
         role: 'Kapsam sınırlı güvenlik denetimi dikeyi',
         version: 'v0.1.0',
-        status: 'Açık kaynak',
+        status: 'Önizleme sürümü',
         accentName: 'Signal Amber',
         accentHex: '#F59E0B',
         blurb:
@@ -1125,9 +1128,10 @@ export const tr: PortalCopy = {
           '10 şema kilitli MCP aracı ve 4 bildirimsel panel',
         ],
         boundary:
-          'v0.1.0 açık kaynak. Rust 1.90+ ile kaynaktan derlenir; henüz GitHub sürüm ikilisi yok. Raporlar insan incelemesi için taslaktır, otomatik gönderilmez.',
+          'v0.1.0 GitHub sürümü SHA256SUMS.txt ile Linux x86_64 arşivi yayınlar. macOS, Windows ya da diğer mimarilerde kaynaktan derlenir. Raporlar insan incelemesi için taslaktır, otomatik gönderilmez.',
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
+          { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.fsecurity}/releases/tag/v0.1.0`, external: true },
           { label: 'Scope Guard dokümanı', href: `${FOOTER_LINKS.fsecurity}/blob/main/docs/SCOPE_GUARD.md`, external: true },
         ],
       },
@@ -1135,7 +1139,7 @@ export const tr: PortalCopy = {
         slug: 'fmath',
         role: 'Kanıt taşıyan kesin matematik dikeyi',
         version: 'v0.1.0',
-        status: 'Açık kaynak',
+        status: 'Önizleme sürümü',
         accentName: 'Proof Cobalt',
         accentHex: '#3B82F6',
         blurb:
@@ -1147,9 +1151,10 @@ export const tr: PortalCopy = {
           '11 şema kilitli MCP aracı ve 4 bildirimsel panel',
         ],
         boundary:
-          'v0.1.0 açık kaynak. Rust 1.90+ ile kaynaktan derlenir; henüz GitHub sürüm ikilisi yok. Lean, Z3 ve SymPy isteğe bağlıdır ve eksikse dürüstçe bildirilir.',
+          'v0.1.0 GitHub sürümü Linux fmath ve fmath-mcp ikililerini, eklenti paketini ve SHA256SUMS.txt dosyasını yayınlar. Diğer platformlarda kaynaktan derlenir. Lean, Z3 ve SymPy isteğe bağlıdır ve eksikse dürüstçe bildirilir.',
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
+          { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.fmath}/releases/tag/v0.1.0`, external: true },
           { label: 'Biçimsel sağlamlık', href: `${FOOTER_LINKS.fmath}/blob/main/docs/FORMAL_SOUNDNESS.md`, external: true },
         ],
       },
@@ -1157,7 +1162,7 @@ export const tr: PortalCopy = {
         slug: 'vertical-template',
         role: 'Yeniden kullanılabilir Vertical Pack v2 şablonu',
         version: 'v0.1.0',
-        status: 'Açık kaynak',
+        status: 'Kaynak sürümü',
         accentName: 'Steel Slate',
         accentHex: '#64748B',
         blurb:
@@ -1169,9 +1174,10 @@ export const tr: PortalCopy = {
           'WCAG AA kontrast kontrollü Steel Slate varsayılanları',
         ],
         boundary:
-          'v0.1.0 açık kaynak. Rust 1.90+ ile kaynaktan derlenir; henüz GitHub sürüm ikilisi yok. Son kullanıcı aracı değil, yeni dikey paketi iskelesidir.',
+          'v0.1.0 kaynak sürümü; ikili dosya içermez. Rust 1.90+ ile yeni dikey paketi iskelesi kurmak için kullanılır; son kullanıcı aracı değildir.',
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.verticalTemplate, external: true },
+          { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.verticalTemplate}/releases/tag/v0.1.0`, external: true },
           { label: 'Vertical Pack v2', href: `${FOOTER_LINKS.verticalTemplate}/blob/main/docs/VERTICAL_PACK_V2.md`, external: true },
         ],
       },
@@ -1214,7 +1220,7 @@ export const tr: PortalCopy = {
       {
         num: '03',
         title: 'Hazır olunca yayınla',
-        body: 'fcode sağlama toplamları ve kurulum betikleriyle yayında. fsecurity, fmath ve vertical-template v0.1.0 kaynağını yayınlar ve bunu açıkça söyler. freverse M0 taslağı etiketiyle kalır.',
+        body: 'fcode platformlar arası kurulum dosyaları ve sağlama toplamlarıyla yayında. fsecurity ve fmath SHA256SUMS.txt ile v0.1.0 Linux önizleme dosyaları yayınlar. vertical-template kaynak şablonu olarak kalır; freverse M0 taslağı etiketiyle kalır.',
       },
       {
         num: '04',
@@ -1257,8 +1263,8 @@ export const tr: PortalCopy = {
     tiles: {
       ftooling: { role: 'Çatı kuruluş. Obsidian Dark ve Bone Light, Signal Red', status: 'Çatı kuruluş' },
       fcode: { role: 'Cerrahi diff’ler, hız, hızlı derleme', status: 'Yayında' },
-      fsecurity: { role: 'Kapalı kalan kapsam, kanıt defteri', status: 'Kaynak' },
-      fmath: { role: 'Kesin rasyoneller, Lean 4 QED kapısı', status: 'Kaynak' },
+      fsecurity: { role: 'Kapalı kalan kapsam, kanıt defteri', status: 'Önizleme' },
+      fmath: { role: 'Kesin rasyoneller, Lean 4 QED kapısı', status: 'Önizleme' },
       'vertical-template': { role: 'Vertical Pack v2 iskelesi', status: 'Şablon' },
       freverse: { role: 'Parçala, kanıtla yeniden kur', status: 'M0 Taslak' },
     },
@@ -1282,7 +1288,7 @@ export const tr: PortalCopy = {
       },
       {
         q: 'fsecurity, fmath ve vertical-template kurulabilir mi?',
-        a: 'github.com/ftooling/fsecurity, github.com/ftooling/fmath ve github.com/ftooling/vertical-template adreslerinde v0.1.0 Rust kaynağı herkese açık. Henüz GitHub sürüm ikilisi ya da kurulum dosyası yok; Rust 1.90+ ile kaynaktan derlenir. freverse açık depo ya da ikili olmayan M0 mimari taslağıdır.',
+        a: 'v0.1.0 GitHub sürümlerini yayınlarlar. fsecurity Linux x86_64 arşivi; fmath Linux fmath ve fmath-mcp ikilileriyle eklenti paketini yayınlar; ikisinde de SHA256SUMS.txt vardır ve diğer platformlarda Rust 1.90+ ile kaynaktan derlenir. vertical-template ikili dosya içermeyen v0.1.0 kaynak sürümüdür. freverse açık depo ya da ikili olmayan M0 mimari taslağıdır.',
       },
       {
         q: 'Bir fcode sürümünü nasıl doğrularım?',
@@ -1305,9 +1311,9 @@ export const tr: PortalCopy = {
     security: 'Güvenlik: security@ftooling.dev',
     contact: 'İletişim: hello@ftooling.dev',
     fcodeLive: 'fcode sürümü',
-    fsecurityStatus: 'fsecurity · v0.1.0 kaynak',
-    fmathStatus: 'fmath · v0.1.0 kaynak',
-    templateStatus: 'vertical-template · v0.1.0 kaynak',
+    fsecurityStatus: 'fsecurity · v0.1.0 önizleme',
+    fmathStatus: 'fmath · v0.1.0 önizleme',
+    templateStatus: 'vertical-template · v0.1.0 kaynak sürümü',
     freverseStatus: 'freverse · M0 taslak',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',

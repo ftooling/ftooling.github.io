@@ -601,11 +601,11 @@ function checkPublicFiles(release) {
       `Published: ${publishedDay}`,
       release.htmlUrl,
       release.checksumsUrl,
-      'fsecurity: public source security audit vertical (v0.1.0)',
-      'fmath: public source formal verification vertical (v0.1.0)',
-      'vertical-template: public source Vertical Pack v2 template (v0.1.0)',
+      'fsecurity: v0.1.0 Linux preview release',
+      'fmath: v0.1.0 Linux preview release',
+      'vertical-template: v0.1.0 source release template',
       'freverse: M0 blueprint reverse engineering vertical',
-      'SOURCE PREVIEW / TEMPLATE / BLUEPRINT',
+      'PREVIEW RELEASE / TEMPLATE / BLUEPRINT',
       'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
       'brew install ftooling/tap/fcode',
       'https://ftooling.dev/llms.txt',
@@ -663,7 +663,7 @@ const BLOG_TITLE = 'Engineering blog · ftooling'
 const BLOG_DESCRIPTION =
   'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.'
 const BLOG_OG_ALT =
-  'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and vertical-template are public source previews, freverse is M0.'
+  'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity and fmath ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template, freverse is M0.'
 
 function readSingleJsonLd(html) {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
@@ -862,7 +862,7 @@ function main() {
     altLocale: 'tr_TR',
     ogImageUrl: 'https://ftooling.dev/og-image-en.png',
     ogImageAlt:
-      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and vertical-template are public source previews, freverse is M0.',
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity and fmath ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template, freverse is M0.',
   })
   const trHtml = checkDistHtml('tr/index.html', release, {
     lang: 'tr-TR',
@@ -875,7 +875,7 @@ function main() {
     altLocale: 'en_US',
     ogImageUrl: 'https://ftooling.dev/og-image-tr.png',
     ogImageAlt:
-      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve vertical-template açık kaynak önizlemesi, freverse M0.',
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity ve fmath v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu, freverse M0.',
   })
   if (enHtml) checkLinks('index.html', enHtml)
   if (trHtml) checkLinks('tr/index.html', trHtml)

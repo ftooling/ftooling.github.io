@@ -9,9 +9,9 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 ## Products
 
 - [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, 330+ providers, built-in /swarm, and Vertical Pack v2 panels. Releases: https://github.com/ftooling/fcode/releases
-- [fsecurity](https://github.com/ftooling/fsecurity): Public source v0.1.0. Scope-bound security audit vertical for fcode: fail-closed Scope Guard, redacted evidence ledger, SARIF 2.1.0, /sec-audit, /hack, and /bounty modes. No GitHub release binaries yet; build from source.
-- [fmath](https://github.com/ftooling/fmath): Public source v0.1.0. Proof-carrying exact math vertical for fcode: exact rationals, counterexamples, Lean 4 sorry-rejecting QED gate, /math and /prove modes. No GitHub release binaries yet; build from source.
-- [vertical-template](https://github.com/ftooling/vertical-template): Public source v0.1.0. Reusable Rust Vertical Pack v2 template for fcode with locked MCP panel contract, hydration script, and Steel Slate defaults. No GitHub release binaries yet.
+- [fsecurity](https://github.com/ftooling/fsecurity): v0.1.0 Linux preview release. Scope-bound security audit vertical for fcode: fail-closed Scope Guard, redacted evidence ledger, SARIF 2.1.0, /sec-audit, /hack, and /bounty modes. GitHub release ships a Linux x86_64 tarball and SHA256SUMS.txt; build from source on other platforms. Releases: https://github.com/ftooling/fsecurity/releases/tag/v0.1.0
+- [fmath](https://github.com/ftooling/fmath): v0.1.0 Linux preview release. Proof-carrying exact math vertical for fcode: exact rationals, counterexamples, Lean 4 sorry-rejecting QED gate, /math and /prove modes. GitHub release ships Linux fmath and fmath-mcp binaries, plugin bundle, and SHA256SUMS.txt; build from source on other platforms. Releases: https://github.com/ftooling/fmath/releases/tag/v0.1.0
+- [vertical-template](https://github.com/ftooling/vertical-template): v0.1.0 source release. Reusable Rust Vertical Pack v2 template for fcode with locked MCP panel contract, hydration script, and Steel Slate defaults. No binary assets. Release: https://github.com/ftooling/vertical-template/releases/tag/v0.1.0
 - [freverse](https://ftooling.dev/#verticals): M0 blueprint. Reverse engineering and clean-room reconstruction vertical for fcode with Acid Lime accent. No public repository, binary, or install command yet.
 
 ## Portal and blog

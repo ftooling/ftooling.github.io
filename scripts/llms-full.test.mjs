@@ -30,11 +30,11 @@ test('llms-full injects live release fields', () => {
     'fcode_9.8.7_x64-setup.exe',
     'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
     'brew install ftooling/tap/fcode',
-    'fsecurity: public source security audit vertical (v0.1.0)',
-    'fmath: public source formal verification vertical (v0.1.0)',
-    'vertical-template: public source Vertical Pack v2 template (v0.1.0)',
+    'fsecurity: v0.1.0 Linux preview release',
+    'fmath: v0.1.0 Linux preview release',
+    'vertical-template: v0.1.0 source release template',
     'freverse: M0 blueprint reverse engineering vertical',
-    'BLUEPRINT; TR: KAYNAK ÖNİZLEME',
+    'BLUEPRINT; TR: ÖNİZLEME SÜRÜMÜ',
     'https://ftooling.dev/llms.txt',
     'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
   ]) {
@@ -52,7 +52,8 @@ test('llms-full carries no stale version and no banned punctuation', () => {
 
 test('llms-full keeps source and blueprint boundaries honest', () => {
   const text = buildLlmsFull(sample)
-  assert.ok(text.includes('No GitHub release binaries, packages, or installers yet'))
-  assert.ok(text.includes('fcode is the only ftooling product with GitHub release binaries'))
+  assert.ok(text.includes('no binary assets'))
+  assert.ok(text.includes('fcode is the only cross-platform GA product'))
+  assert.ok(text.includes('v0.1.0 Linux preview release'))
   assert.ok(text.includes('Production Authenticode signing activates once the SignPath HSM release certificate is issued'))
 })

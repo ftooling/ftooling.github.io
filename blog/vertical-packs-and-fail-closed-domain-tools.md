@@ -70,7 +70,7 @@ That fixes a class of subtle bugs: two fcode sessions in different repositories 
 
 ## fsecurity: deny before the socket opens
 
-`fsecurity` is a scope-bound security audit, authorized pentest, and disclosure vertical at v0.1.0. It is public source at `github.com/ftooling/fsecurity`, AGPL-3.0-or-later, with no GitHub release binaries yet; you build it from source with Rust 1.90+.
+`fsecurity` is a scope-bound security audit, authorized pentest, and disclosure vertical at v0.1.0. The v0.1.0 GitHub release ships a Linux x86_64 tarball (`fsecurity-v0.1.0-x86_64-unknown-linux-gnu.tar.gz`) and `SHA256SUMS.txt`; build from source with Rust 1.90+ on other platforms. AGPL-3.0-or-later.
 
 Its promise is mostly negative. Everything outside an explicit `scope.toml` allowlist is denied. The Scope Guard in `fsecurity-core::scope` supports exact and wildcard domains, CIDRs, URL prefixes, methods, paths, excluded paths, a passive/active mode toggle, deep and external-tool opt-in gates, a per-target RPS limiter, a request budget, and time windows. DNS answers are pinned for SSRF validation. Cloud metadata and link-local addresses are always blocked. Loopback and private ranges require both an explicit flag and a matching CIDR or prefix.
 
@@ -114,7 +114,7 @@ The honest coverage boundary is in the CLI too. `fsecurity doctor` lists externa
 
 ## fmath: exact statuses instead of confident guessing
 
-`fmath` is a proof-carrying exact math and formal verification vertical, also v0.1.0 public source at `github.com/ftooling/fmath`, with no prebuilt release binaries yet. Its core rule is that exact computation, numerical evidence, and formal proof are different statuses. They are never collapsed into one.
+`fmath` is a proof-carrying exact math and formal verification vertical at v0.1.0. The v0.1.0 GitHub release ships Linux `fmath` and `fmath-mcp` binaries, the `fmath-plugin` bundle, and `SHA256SUMS.txt`; build from source on other platforms. AGPL-3.0-or-later. Its core rule is that exact computation, numerical evidence, and formal proof are different statuses. They are never collapsed into one.
 
 The SQLite proof ledger stores claims with exactly five statuses:
 
@@ -180,7 +180,7 @@ The pack declares `/math` and `/prove` modes, 11 schema-locked MCP tools, and fo
 
 ## Template and next vertical
 
-`vertical-template` is the reusable starting point at v0.1.0, public source at `github.com/ftooling/vertical-template` with no prebuilt binaries. It ships a `vertical-core` identity and panel contract, an `rmcp` 3.14 stdio server with `panel_snapshot` and `vertical_info`, SHA-256 schema-lock tests, a validated `fcode-plugin.toml` with five panels covering every allowed kind, and a Python hydration script with Python and Rust scaffold tests. Its defaults are Steel Slate (`#64748B`, dark ink `#94A3B8`, light ink `#475569`) with contrast tests instead of the purple defaults that were rejected during review.
+`vertical-template` is the reusable starting point at `github.com/ftooling/vertical-template`. Its v0.1.0 release is a source release with no binary assets; hydrate a new vertical with Rust 1.90+ and the checked-in Python script. It ships a `vertical-core` identity and panel contract, an `rmcp` 3.14 stdio server with `panel_snapshot` and `vertical_info`, SHA-256 schema-lock tests, a validated `fcode-plugin.toml` with five panels covering every allowed kind, and a Python hydration script with Python and Rust scaffold tests. Its defaults are Steel Slate (`#64748B`, dark ink `#94A3B8`, light ink `#475569`) with contrast tests instead of the purple defaults that were rejected during review.
 
 `freverse` (`f*ckreverse`) is the next vertical and is still at M0: an architecture blueprint for evidence-backed reverse engineering and clean-room reconstruction, Acid Lime `#84CC16`, no public repository, binary, or install command. It reuses the same Vertical Pack v2 contract when hydrated.
 
@@ -193,4 +193,4 @@ Two implementation details are worth keeping in the open:
 
 The trade-off of the host-owned model is that a vertical cannot ship bespoke visual effects or a custom widget toolkit. In exchange, the desktop and TUI render the same data, plugins cannot inject markup, payloads stay bounded, and every capability is visible in one manifest diff.
 
-Source and contracts: [fsecurity](https://github.com/ftooling/fsecurity), [fmath](https://github.com/ftooling/fmath), [vertical-template](https://github.com/ftooling/vertical-template), and the fcode host at [ftooling.dev/fcode/](https://ftooling.dev/fcode/). All three vertical repositories publish v0.1.0 source only; there are no GitHub release binaries or installers yet.
+Source and contracts: [fsecurity](https://github.com/ftooling/fsecurity), [fmath](https://github.com/ftooling/fmath), [vertical-template](https://github.com/ftooling/vertical-template), and the fcode host at [ftooling.dev/fcode/](https://ftooling.dev/fcode/). `fsecurity` and `fmath` publish Linux v0.1.0 preview artifacts with `SHA256SUMS.txt`; `vertical-template` publishes a v0.1.0 source release with no binary assets.

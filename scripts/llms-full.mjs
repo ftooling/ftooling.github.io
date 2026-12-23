@@ -45,7 +45,7 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 - Checksums: ${checksumsUrl}
 - License: AGPL-3.0-or-later
 
-fcode is the only ftooling product with GitHub release binaries and installers. fsecurity, fmath, and vertical-template publish public v0.1.0 Rust source with no GitHub release binaries yet; build from source with Rust 1.90+. freverse is an M0 architecture blueprint with no public repository, binary, or install command.
+fcode is the only cross-platform GA product, with Linux, macOS, and Windows installers and checksums. fsecurity and fmath publish Linux v0.1.0 preview release artifacts with SHA256SUMS.txt; other platforms build from source with Rust 1.90+. vertical-template publishes a v0.1.0 source release with no binary assets. freverse is an M0 architecture blueprint with no public repository, binary, or install command.
 
 ## Organization: ftooling
 
@@ -151,31 +151,31 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 
 ### fcode caveats
 
-- Only fcode has GitHub release binaries. Do not describe fsecurity, fmath, vertical-template, or freverse as released binaries.
+- Only fcode has cross-platform GA installers. fsecurity and fmath publish Linux v0.1.0 preview release artifacts with SHA256SUMS.txt; vertical-template publishes a v0.1.0 source release with no binary assets; freverse has no public artifact.
 - Benchmarks are recorded evidence with a vintage, not a live leaderboard.
 - Docs at ${SITE}/fcode/ are maintained in the fcode repository; this portal owns /, /tr/, and /blog/.
 
-## fsecurity: public source security audit vertical (v0.1.0)
+## fsecurity: v0.1.0 Linux preview release
 
-- Status: public source repository at https://github.com/ftooling/fsecurity, version 0.1.0, AGPL-3.0-or-later. No GitHub release binaries, packages, or installers yet; build from source with Rust 1.90+.
+- Status: public repository at https://github.com/ftooling/fsecurity, AGPL-3.0-or-later. The v0.1.0 GitHub release at https://github.com/ftooling/fsecurity/releases/tag/v0.1.0 ships fsecurity-v0.1.0-x86_64-unknown-linux-gnu.tar.gz and SHA256SUMS.txt (Linux x86_64 preview binaries and plugin pack). Other platforms build from source with Rust 1.90+; no macOS or Windows artifacts are published.
 - Scope: fail-closed Scope Guard with strict scope.toml allow/deny lists, DNS-pinned SSRF checks, always-blocked metadata and link-local addresses, explicit loopback/private flags plus CIDRs, per-target RPS limit, request budget, and time windows.
 - Evidence ledger: deterministic dedup key sha256(module|asset|location|title), proof hashes, redaction before storage, SQLite plus append-only evidence.jsonl, deterministic Markdown, SARIF 2.1.0, and HackerOne-style draft exports. Reports are drafts for human review and are never submitted automatically.
 - Interfaces: fsecurity CLI, 10 schema-locked MCP tools, four declarative panels (scope_guard_status, findings_table, attack_surface, report_actions), and an fcode Vertical Pack v2 manifest with /sec-audit (plan), /hack (ask), and /bounty (ask) modes.
 - Brand: Signal Amber #F59E0B (dark ink #FBB43B, light ink #B45309); audit wedge signature in the mark; playful wordmark f*cksecurity exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
 
-## fmath: public source formal verification vertical (v0.1.0)
+## fmath: v0.1.0 Linux preview release
 
-- Status: public source repository at https://github.com/ftooling/fmath, version 0.1.0, AGPL-3.0-or-later. No GitHub release binaries, packages, or installers yet; build from source with Rust 1.90+.
+- Status: public repository at https://github.com/ftooling/fmath, AGPL-3.0-or-later. The v0.1.0 GitHub release at https://github.com/ftooling/fmath/releases/tag/v0.1.0 ships Linux binaries fmath and fmath-mcp, the fmath-plugin bundle, and SHA256SUMS.txt. Other platforms build from source with Rust 1.90+; no macOS or Windows artifacts are published.
 - Scope: exact arbitrary-precision integers, rationals, and expressions, rational-function equivalence proofs with deterministic counterexamples, matrix and statistics helpers, rigorous rational interval bounds, optional Lean 4 and Z3 adapters, optional safe SymPy AST bridge, and a SQLite proof ledger.
 - Verification statuses: unverified, checked_numeric, smt_unsat, qed_formal, and refuted are stored as distinct states. qed_formal requires a stored Lean 4 attempt that passed the fail-closed gate (no sorry or admit, named theorem or lemma, #print axioms whitelist only, no compile-time execution constructs). A Z3 sat model is a counterexample or witness, not a proof.
 - Interfaces: fmath CLI, 11 schema-locked MCP tools, four declarative panels (proof_status_badge, proof_goals, claim_ledger, qed_actions), and an fcode Vertical Pack v2 manifest with /math and /prove modes.
 - Brand: Proof Cobalt #3B82F6 (dark ink #6BA3FF, light ink #1D5FD0); proof slash signature in the mark; playful wordmark f*ckmath exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
 
-## vertical-template: public source Vertical Pack v2 template (v0.1.0)
+## vertical-template: v0.1.0 source release template
 
-- Status: public source repository at https://github.com/ftooling/vertical-template, version 0.1.0, AGPL-3.0-or-later. No GitHub release binaries yet; build from source with Rust 1.90+.
+- Status: public repository at https://github.com/ftooling/vertical-template, AGPL-3.0-or-later. The v0.1.0 source release at https://github.com/ftooling/vertical-template/releases/tag/v0.1.0 has no binary assets; hydrate a new vertical with Rust 1.90+ and the checked-in Python script.
 - Scope: reusable starter for new fcode verticals with vertical-core identity and panel wire contract, rmcp 3.14 stdio server, SHA-256 schema-lock tests, validated fcode-plugin.toml v2 manifest, hydration script, and Steel Slate defaults (#64748B, dark ink #94A3B8, light ink #475569) with WCAG AA contrast checks.
 - Brand: Steel Slate #64748B; stacked template bars signature in the mark.
 
@@ -200,7 +200,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Surfaces: Obsidian Dark #090D12 (default) and Bone Light #F4F5F7. Accents: Signal Red #E5484D (ftooling, fcode), Signal Amber #F59E0B (fsecurity), Proof Cobalt #3B82F6 (fmath), Steel Slate #64748B (vertical-template), Acid Lime #84CC16 (freverse).
 - Typography: Archivo variable for display and body, IBM Plex Mono for labels, commands, and data, self-hosted with latin and latin-ext coverage for Turkish diacritics.
 - Web system contract: https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md defines the 1200px container, 64px header, 72px 1px grid with radial mask, 2/4/6/8px radii, navbar/footer alignment, and the interactive product showcase DOM contract shared with /fcode/.
-- Social cards live in the brand repository under social/: 1200x630 Open Graph cards, 1280x640 GitHub repository social previews, and announcement templates for all six slugs. Source preview, template, and blueprint cards carry their status stamp (SOURCE PREVIEW / TEMPLATE / BLUEPRINT; TR: KAYNAK ÖNİZLEME / ŞABLON / TASLAK).
+- Social cards live in the brand repository under social/: 1200x630 Open Graph cards, 1280x640 GitHub repository social previews, and announcement templates for all six slugs. Preview release, template, and blueprint cards carry their status stamp (PREVIEW RELEASE / TEMPLATE / BLUEPRINT; TR: ÖNİZLEME SÜRÜMÜ / ŞABLON / TASLAK).
 - Machine-readable index: ${SITE}/llms.txt. Social manifest: https://github.com/ftooling/brand/blob/main/social/manifest.json.
 
 ## Common questions
@@ -215,7 +215,7 @@ Q: Does fcode send telemetry?
 A: Telemetry is opt-in and disabled by default. DO_NOT_TRACK=1 or FCODE_TELEMETRY=0 disables diagnostics globally. Keys, sessions, and repository data stay on your machine.
 
 Q: Are fsecurity, fmath, and vertical-template available to install?
-A: They publish public v0.1.0 Rust source at github.com/ftooling/fsecurity, github.com/ftooling/fmath, and github.com/ftooling/vertical-template. There are no GitHub release binaries or installers yet; build from source with Rust 1.90+. freverse is an M0 architecture blueprint with no public repository or binary.
+A: They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; fmath ships Linux fmath and fmath-mcp binaries plus the plugin bundle; both include SHA256SUMS.txt and build from source with Rust 1.90+ on other platforms. vertical-template is a v0.1.0 source release with no binary assets. freverse is an M0 architecture blueprint with no public repository or binary.
 
 Q: How do I verify an fcode release?
 A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.6 artifacts are verified with SHA-256 checksums.

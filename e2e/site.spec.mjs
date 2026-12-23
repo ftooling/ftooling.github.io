@@ -350,7 +350,7 @@ test('live fcode release renders everywhere and the stale version is gone', asyn
 
   const audit = await page.evaluate(() => ({
     tags: [...document.querySelectorAll('.release-tag')].map((el) => el.textContent.trim()),
-    links: [...document.querySelectorAll('a[href*="/releases/tag/"]')].map((a) =>
+    links: [...document.querySelectorAll('a[href*="github.com/ftooling/fcode/releases/tag/"]')].map((a) =>
       a.getAttribute('href'),
     ),
     html: document.documentElement.innerHTML,
@@ -973,11 +973,11 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         `Version: ${release.version}`,
         release.htmlUrl,
         release.checksumsUrl,
-        'fsecurity: public source security audit vertical (v0.1.0)',
-        'fmath: public source formal verification vertical (v0.1.0)',
-        'vertical-template: public source Vertical Pack v2 template (v0.1.0)',
+        'fsecurity: v0.1.0 Linux preview release',
+        'fmath: v0.1.0 Linux preview release',
+        'vertical-template: v0.1.0 source release template',
         'freverse: M0 blueprint reverse engineering vertical',
-        'SOURCE PREVIEW / TEMPLATE / BLUEPRINT',
+        'PREVIEW RELEASE / TEMPLATE / BLUEPRINT',
         'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
         'brew install ftooling/tap/fcode',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
@@ -1387,13 +1387,20 @@ test('ecosystem catalog shows fcode v1.0.6 highlights and honest public source c
     'vertical-template',
     'freverse',
   ])
-  for (const slug of ['fsecurity', 'fmath', 'vertical-template']) {
+  const expectedCards = [
+    ['fsecurity', 'Preview release', 'Linux x86_64 tarball'],
+    ['fmath', 'Preview release', 'Linux fmath and fmath-mcp binaries'],
+    ['vertical-template', 'Source release', 'no binary assets'],
+  ]
+  for (const [slug, status, boundary] of expectedCards) {
     const card = page.locator(`.product-card[data-product="${slug}"]`)
-    await expect(card.locator('.status-stamp')).toContainText('Public source')
+    await expect(card.locator('.status-stamp')).toContainText(status)
     await expect(card).toContainText('v0.1.0')
-    await expect(card).toContainText('no GitHub release binaries yet')
+    await expect(card).toContainText(boundary)
     expect(await card.locator(`a[href="https://github.com/ftooling/${slug}"]`).count()).toBeGreaterThanOrEqual(1)
-    expect(await card.locator('a[href*="/releases/"]').count()).toBe(0)
+    await expect(
+      card.locator(`a[href="https://github.com/ftooling/${slug}/releases/tag/v0.1.0"]`),
+    ).toHaveCount(1)
   }
   const free = page.locator('.product-card[data-product="freverse"]')
   await expect(free.locator('.status-stamp')).toContainText('Blueprint')
@@ -1404,10 +1411,10 @@ test('ecosystem catalog shows fcode v1.0.6 highlights and honest public source c
   expect(
     await page
       .locator(
-        'a[href*="github.com/ftooling/fsecurity/releases"], a[href*="github.com/ftooling/fmath/releases"], a[href*="github.com/ftooling/vertical-template/releases"]',
+        '.vertical-grid a[href$="/releases/tag/v0.1.0"]',
       )
       .count(),
-  ).toBe(0)
+  ).toBe(3)
 
   const tiles = page.locator('.family-tile')
   await expect(tiles).toHaveCount(6)
