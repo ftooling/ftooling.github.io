@@ -6,14 +6,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BrandMark from './BrandMark.vue'
 import BrandWordmark from './BrandWordmark.vue'
 import Icon from './Icon.vue'
+import ProductShowcase from './ProductShowcase.vue'
 import { handleHomeClick } from './navigation'
 import {
   COPY,
   FOOTER_LINKS,
   INSTALL_COMMANDS,
   WORDMARKS,
-  terminalScript,
   type Locale,
+  type ProductSlug,
 } from './copy'
 import {
   formatReleaseDate,
@@ -30,8 +31,6 @@ const release = ref<ReleaseInfo>(initialRelease)
 const releaseTag = computed(() => release.value.tag)
 const releaseDate = computed(() => formatReleaseDate(release.value.publishedAt, props.locale))
 
-const terminalLines = computed(() => terminalScript(props.locale))
-
 const evidenceStats = computed(() =>
   copy.value.evidence.stats.map((stat) => {
     if (stat.id !== 'release') return stat
@@ -45,39 +44,68 @@ const evidenceStats = computed(() =>
   }),
 )
 
-const familyTiles = computed(() => [
+const familyTiles = computed<
+  Array<{
+    slug: ProductSlug
+    accentName: string
+    accentHex: string
+    role: string
+    status: string
+  }>
+>(() => [
   {
-    slug: 'ftooling' as const,
+    slug: 'ftooling',
     accentName: 'Signal Red',
     accentHex: '#E5484D',
     ...copy.value.brand.tiles.ftooling,
   },
   {
-    slug: 'fcode' as const,
+    slug: 'fcode',
     accentName: 'Signal Red',
     accentHex: '#E5484D',
     ...copy.value.brand.tiles.fcode,
   },
   {
-    slug: 'fmath' as const,
+    slug: 'fsecurity',
+    accentName: 'Signal Amber',
+    accentHex: '#F59E0B',
+    ...copy.value.brand.tiles.fsecurity,
+  },
+  {
+    slug: 'fmath',
     accentName: 'Proof Cobalt',
     accentHex: '#3B82F6',
     ...copy.value.brand.tiles.fmath,
   },
   {
-    slug: 'fsecurity' as const,
-    accentName: 'Signal Amber',
-    accentHex: '#F59E0B',
-    ...copy.value.brand.tiles.fsecurity,
+    slug: 'vertical-template',
+    accentName: 'Steel Slate',
+    accentHex: '#64748B',
+    ...copy.value.brand.tiles['vertical-template'],
+  },
+  {
+    slug: 'freverse',
+    accentName: 'Acid Lime',
+    accentHex: '#84CC16',
+    ...copy.value.brand.tiles.freverse,
   },
 ])
 
-const wordmarkLinks = computed<Record<'ftooling' | 'fcode' | 'fmath' | 'fsecurity', string>>(() => ({
+const wordmarkLinks = computed<Record<ProductSlug, string>>(() => ({
   ftooling: homeHref.value,
   fcode: FOOTER_LINKS.docs,
-  fmath: '',
-  fsecurity: '',
+  fsecurity: FOOTER_LINKS.fsecurity,
+  fmath: FOOTER_LINKS.fmath,
+  'vertical-template': FOOTER_LINKS.verticalTemplate,
+  freverse: '',
 }))
+
+function wordmarkHint(slug: ProductSlug): string {
+  if (slug === 'ftooling') return copy.value.ui.homeLabel
+  if (slug === 'fcode') return copy.value.verticals.fcode.docs
+  if (slug === 'freverse') return copy.value.ui.wordmarkHint
+  return WORDMARKS[slug].formal
+}
 
 const theme = ref<'dark' | 'light'>('dark')
 const menuOpen = ref(false)
@@ -199,7 +227,7 @@ onBeforeUnmount(() => {
         <nav class="site-nav" :aria-label="copy.ui.primaryNavLabel">
           <a href="#verticals">{{ copy.nav.verticals }}</a>
           <a href="#substrate">{{ copy.nav.substrate }}</a>
-          <a href="#principles">{{ copy.nav.principles }}</a>
+          <a href="/blog/">{{ copy.nav.blog }}</a>
           <a href="#brand">{{ copy.nav.brand }}</a>
           <a href="#faq">{{ copy.nav.faq }}</a>
           <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer">
@@ -271,6 +299,7 @@ onBeforeUnmount(() => {
           <a href="#verticals" @click="closeMenu">{{ copy.nav.verticals }}</a>
           <a href="#substrate" @click="closeMenu">{{ copy.nav.substrate }}</a>
           <a href="#principles" @click="closeMenu">{{ copy.nav.principles }}</a>
+          <a href="/blog/" @click="closeMenu">{{ copy.nav.blog }}</a>
           <a href="#brand" @click="closeMenu">{{ copy.nav.brand }}</a>
           <a href="#faq" @click="closeMenu">{{ copy.nav.faq }}</a>
           <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer" @click="closeMenu">
@@ -333,17 +362,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <figure class="terminal" :aria-label="copy.ui.terminalLabel">
-            <figcaption class="terminal-bar">
-              <span class="terminal-title">{{ copy.hero.terminalTitle }}</span>
-              <span class="terminal-meta">{{ copy.hero.terminalMeta }}</span>
-            </figcaption>
-            <pre class="terminal-body"><code><template v-for="(line, index) in terminalLines" :key="index"><span v-if="line.kind === 'cmd'" class="term-line"><span class="term-prompt" aria-hidden="true">$</span> <span class="term-cmd">{{ line.text }}</span></span><span v-else-if="line.kind === 'version'" class="term-line term-out release-tag">{{ release.tag }}</span><span v-else class="term-line term-comment">{{ line.text }}</span></template></code></pre>
-            <div class="terminal-foot">
-              <span class="terminal-foot-tag">{{ WORDMARKS.fcode.formal }} / {{ release.tag }}</span>
-              <span class="terminal-foot-meta">{{ releaseDate }}</span>
-            </div>
-          </figure>
+          <ProductShowcase :locale="locale" :version="release.version" />
         </div>
       </section>
 
@@ -406,6 +425,14 @@ onBeforeUnmount(() => {
                 <span class="status-stamp status-shipped">{{ copy.verticals.statusShipped }}</span>
               </div>
               <p class="docket-blurb">{{ copy.verticals.fcode.blurb }}</p>
+              <div class="release-highlights">
+                <p class="mono-label">{{ copy.verticals.highlightsLabel }}</p>
+                <ul class="highlight-list">
+                  <li v-for="highlight in copy.verticals.fcode.highlights" :key="highlight">
+                    {{ highlight }}
+                  </li>
+                </ul>
+              </div>
               <p class="docket-platforms mono-label">{{ copy.verticals.fcode.platforms }}</p>
               <div class="docket-actions">
                 <a class="text-link text-link-strong" :href="FOOTER_LINKS.docs">
@@ -455,46 +482,65 @@ onBeforeUnmount(() => {
             </aside>
           </article>
 
-          <div class="blueprint-grid">
-            <article class="docket docket-blueprint" data-product="fmath">
+          <div class="vertical-grid">
+            <article
+              v-for="card in copy.verticals.cards"
+              :key="card.slug"
+              class="docket product-card"
+              :class="{ 'is-blueprint': card.slug === 'freverse' }"
+              :data-product="card.slug"
+            >
               <div class="docket-head">
-                <BrandMark slug="fmath" :size="56" />
+                <BrandMark :slug="card.slug" :size="48" />
                 <div class="docket-id">
                   <BrandWordmark
-                    :formal="WORDMARKS.fmath.formal"
-                    :playful="WORDMARKS.fmath.playful"
-                    :hint="copy.ui.wordmarkHint"
+                    :formal="WORDMARKS[card.slug].formal"
+                    :playful="WORDMARKS[card.slug].playful"
+                    :hint="wordmarkHint(card.slug)"
+                    :href="wordmarkLinks[card.slug] || undefined"
                   />
-                  <p class="docket-role">{{ copy.verticals.fmath.role }}</p>
+                  <p class="docket-role">{{ card.role }}</p>
                 </div>
-                <span class="status-stamp status-blueprint">{{ copy.verticals.statusBlueprint }}</span>
+                <span
+                  class="status-stamp"
+                  :class="card.slug === 'freverse' ? 'status-blueprint' : 'status-shipped'"
+                >
+                  {{ card.status }}
+                </span>
               </div>
-              <p class="docket-blurb">{{ copy.verticals.fmath.blurb }}</p>
-              <p class="blueprint-note">{{ copy.verticals.blueprintNote }}</p>
+              <p class="docket-blurb">{{ card.blurb }}</p>
+              <div class="cap-block">
+                <p class="mono-label">{{ copy.verticals.capabilitiesLabel }}</p>
+                <ul class="cap-list">
+                  <li v-for="capability in card.capabilities" :key="capability">
+                    {{ capability }}
+                  </li>
+                </ul>
+              </div>
+              <p class="boundary-note">
+                <span class="mono-label">{{ copy.verticals.boundaryLabel }}</span>
+                {{ card.boundary }}
+              </p>
+              <div v-if="card.links.length" class="docket-links">
+                <a
+                  v-for="link in card.links"
+                  :key="link.href"
+                  class="text-link"
+                  :href="link.href"
+                  :target="link.external ? '_blank' : undefined"
+                  :rel="link.external ? 'noopener noreferrer' : undefined"
+                >
+                  {{ link.label }}
+                  <Icon :name="link.external ? 'arrow-up-right' : 'arrow-right'" />
+                  <span v-if="link.external" class="sr-only">({{ copy.ui.externalLabel }})</span>
+                </a>
+              </div>
               <div class="docket-foot mono-label">
-                <span class="swatch" style="background: #3b82f6" aria-hidden="true"></span>
-                Proof Cobalt <code>#3B82F6</code>
-              </div>
-            </article>
-
-            <article class="docket docket-blueprint" data-product="fsecurity">
-              <div class="docket-head">
-                <BrandMark slug="fsecurity" :size="56" />
-                <div class="docket-id">
-                  <BrandWordmark
-                    :formal="WORDMARKS.fsecurity.formal"
-                    :playful="WORDMARKS.fsecurity.playful"
-                    :hint="copy.ui.wordmarkHint"
-                  />
-                  <p class="docket-role">{{ copy.verticals.fsecurity.role }}</p>
-                </div>
-                <span class="status-stamp status-blueprint">{{ copy.verticals.statusBlueprint }}</span>
-              </div>
-              <p class="docket-blurb">{{ copy.verticals.fsecurity.blurb }}</p>
-              <p class="blueprint-note">{{ copy.verticals.blueprintNote }}</p>
-              <div class="docket-foot mono-label">
-                <span class="swatch" style="background: #f59e0b" aria-hidden="true"></span>
-                Signal Amber <code>#F59E0B</code>
+                <span class="product-accent">
+                  <span class="swatch" :style="{ background: card.accentHex }" aria-hidden="true"></span>
+                  {{ card.accentName }} <code>{{ card.accentHex }}</code>
+                </span>
+                <span class="product-version">{{ card.version }}</span>
               </div>
             </article>
           </div>
@@ -624,6 +670,11 @@ onBeforeUnmount(() => {
                   <Icon name="arrow-up-right" />
                   <span class="sr-only">({{ copy.ui.externalLabel }})</span>
                 </a>
+                <a class="text-link" :href="FOOTER_LINKS.webSystem" target="_blank" rel="noopener noreferrer">
+                  {{ copy.brand.webSystemLink }}
+                  <Icon name="arrow-up-right" />
+                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+                </a>
               </div>
             </div>
             <div class="brand-family">
@@ -646,7 +697,7 @@ onBeforeUnmount(() => {
               <BrandWordmark
                 :formal="WORDMARKS[tile.slug].formal"
                 :playful="WORDMARKS[tile.slug].playful"
-                :hint="tile.slug === 'ftooling' ? copy.ui.homeLabel : tile.slug === 'fcode' ? copy.verticals.fcode.docs : copy.ui.wordmarkHint"
+                :hint="wordmarkHint(tile.slug)"
                 :href="wordmarkLinks[tile.slug] || undefined"
               />
               <p class="family-role">{{ tile.role }}</p>
@@ -703,6 +754,7 @@ onBeforeUnmount(() => {
               <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">{{ copy.footer.github }}</a>
               <a :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">{{ copy.footer.releases }}</a>
               <a :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">{{ copy.footer.benchmarks }}</a>
+              <a :href="FOOTER_LINKS.blog">{{ copy.footer.blog }}</a>
             </div>
             <div class="footer-col">
               <h3 class="mono-label footer-col-title">{{ copy.footer.orgTitle }}</h3>
@@ -716,8 +768,10 @@ onBeforeUnmount(() => {
               <a :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
                 {{ copy.footer.fcodeLive }} <span class="release-tag">{{ release.tag }}</span>
               </a>
-              <span class="footer-status">{{ copy.footer.fmathStatus }}</span>
-              <span class="footer-status">{{ copy.footer.fsecurityStatus }}</span>
+              <a :href="FOOTER_LINKS.fsecurity" target="_blank" rel="noopener noreferrer">{{ copy.footer.fsecurityStatus }}</a>
+              <a :href="FOOTER_LINKS.fmath" target="_blank" rel="noopener noreferrer">{{ copy.footer.fmathStatus }}</a>
+              <a :href="FOOTER_LINKS.verticalTemplate" target="_blank" rel="noopener noreferrer">{{ copy.footer.templateStatus }}</a>
+              <span class="footer-status">{{ copy.footer.freverseStatus }}</span>
             </div>
           </nav>
         </div>

@@ -14,7 +14,8 @@
     "test:llms": "node --test scripts/llms-full.test.mjs",
     "test:e2e": "playwright test --config e2e/playwright.config.mjs",
     "release:refresh": "node scripts/fetch-release.mjs --update-fallback",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "test:blog": "node --test scripts/blog-rss.test.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "5.3.1",

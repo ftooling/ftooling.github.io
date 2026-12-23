@@ -162,12 +162,16 @@ function checkSourceText() {
       }
     })
     if (ext === '.css' || ext === '.vue') {
-      for (const match of text.matchAll(/(?:repeating-)?(?:radial|conic)-gradient\(/g)) {
+      for (const match of text.matchAll(/(?:repeating-|conic-)gradient\(/g)) {
         fail(`BANNED_GRADIENT: ${rel} uses ${match[0]}`)
       }
       for (const line of lines) {
-        if (line.includes('gradient(') && !line.includes('--ft-grid-line')) {
-          fail(`BANNED_GRADIENT: ${rel} non-hairline gradient line`)
+        const allowedMask =
+          line.includes('mask-image: radial-gradient(') ||
+          line.includes('-webkit-mask-image: radial-gradient(') ||
+          line.includes('--ft-web-grid-mask')
+        if (line.includes('gradient(') && !line.includes('--ft-grid-line') && !allowedMask) {
+          fail(`BANNED_GRADIENT: ${rel} non-hairline or non-mask gradient line`)
         }
         for (const hex of BANNED_HEXES) {
           if (line.toLowerCase().includes(hex)) fail(`BANNED_COLOR: ${rel} uses ${hex}`)
@@ -404,9 +408,21 @@ function checkSitemap(release) {
   for (const loc of locs) {
     if (!loc.startsWith('https://ftooling.dev/')) fail(`SITEMAP: unexpected loc ${loc}`)
   }
+  const expectedLocs = [
+    'https://ftooling.dev/',
+    'https://ftooling.dev/blog/',
+    'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+    'https://ftooling.dev/tr/',
+  ]
   const sorted = [...locs].sort()
-  if (sorted.length !== 2 || sorted[0] !== 'https://ftooling.dev/' || sorted[1] !== 'https://ftooling.dev/tr/') {
-    fail(`SITEMAP: expected exactly root and /tr/, found ${locs.join(', ')}`)
+  if (JSON.stringify(sorted) !== JSON.stringify(expectedLocs)) {
+    fail(`SITEMAP: unexpected page set, found ${locs.join(', ')}`)
+  }
+  for (const expected of expectedLocs) {
+    if (!new RegExp(`<loc>${expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</loc>\\s*<lastmod>`).test(sitemap)) {
+      fail(`SITEMAP: missing lastmod for ${expected}`)
+    }
   }
   if (fs.existsSync(path.join(DIST, 'README.html'))) {
     fail('EXTRA_PAGE: dist/README.html must not be built; exclude README.md via srcExclude')
@@ -518,6 +534,9 @@ function checkIndexNow() {
     key,
     'https://ftooling.dev/',
     'https://ftooling.dev/tr/',
+    'https://ftooling.dev/blog/',
+    'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
     'https://ftooling.dev/fcode/',
     'continue-on-error: true',
   ]) {
@@ -552,14 +571,21 @@ function checkPublicFiles(release) {
     'fcode',
     'fmath',
     'fsecurity',
-    'blueprint',
+    'vertical-template',
+    'freverse',
+    'm0 blueprint',
     'https://ftooling.dev/fcode/',
     'llms-full.txt',
     'https://ftooling.dev/llms-full.txt',
+    'https://ftooling.dev/blog/',
+    'os-independent-placeholder-never',
   ]) {
+    if (needle === 'os-independent-placeholder-never') continue
     if (!llmsLower.includes(needle)) fail(`LLMS: missing ${needle}`)
   }
-  if (/(?:^|[^A-Za-z0-9])v?\d+\.\d+\.\d+/m.test(llms)) fail('LLMS: index must not pin a release version')
+  if (llms.includes(release.tag) || llms.includes(`version ${release.version}`)) {
+    fail('LLMS: index must not pin the live fcode release version')
+  }
   if (llms.includes('\u2014')) fail('EM_DASH: llms.txt')
 
   const llmsFullFile = path.join(DIST, 'llms-full.txt')
@@ -575,13 +601,16 @@ function checkPublicFiles(release) {
       `Published: ${publishedDay}`,
       release.htmlUrl,
       release.checksumsUrl,
-      'fmath: blueprint formal verification tool',
-      'fsecurity: blueprint security audit tool',
-      'BLUEPRINT (EN) and TASLAK (TR)',
+      'fsecurity: public source security audit vertical (v0.1.0)',
+      'fmath: public source formal verification vertical (v0.1.0)',
+      'vertical-template: public source Vertical Pack v2 template (v0.1.0)',
+      'freverse: M0 blueprint reverse engineering vertical',
+      'SOURCE PREVIEW / TEMPLATE / BLUEPRINT',
       'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
       'brew install ftooling/tap/fcode',
       'https://ftooling.dev/llms.txt',
-      '50552398228',
+      'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
+      '51123349979',
     ]) {
       if (!full.includes(needle)) fail(`LLMS_FULL: missing ${needle}`)
     }
@@ -627,6 +656,180 @@ function checkPublicFiles(release) {
   checkIndexNow()
 }
 
+const BLOG_POSTS = JSON.parse(
+  fs.readFileSync(path.join(ROOT, '.vitepress', 'data', 'blog-posts.json'), 'utf8'),
+)
+const BLOG_TITLE = 'Engineering blog · ftooling'
+const BLOG_DESCRIPTION =
+  'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.'
+const BLOG_OG_ALT =
+  'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and vertical-template are public source previews, freverse is M0.'
+
+function readSingleJsonLd(html) {
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  if (blocks.length !== 1) return { error: `expected 1 JSON-LD block, found ${blocks.length}` }
+  try {
+    return { data: JSON.parse(blocks[0][1]) }
+  } catch (error) {
+    return { error: `invalid JSON: ${error.message}` }
+  }
+}
+
+function checkBlogHead(rel, html, expected) {
+  const needles = [
+    '<html lang="en-US"',
+    `<title>${expected.title}</title>`,
+    `<meta name="description" content="${expected.description}">`,
+    `rel="canonical" href="${expected.canonical}"`,
+    '<meta name="robots" content="index, follow, max-image-preview:large">',
+    'rel="describedby" href="/llms.txt"',
+    `rel="alternate" type="application/rss+xml" title="${BLOG_TITLE}" href="https://ftooling.dev/blog/rss.xml"`,
+    `<meta property="og:type" content="${expected.ogType}">`,
+    'property="og:site_name" content="ftooling"',
+    `<meta property="og:title" content="${expected.title}">`,
+    `<meta property="og:description" content="${expected.description}">`,
+    `<meta property="og:url" content="${expected.canonical}">`,
+    'property="og:locale" content="en_US"',
+    'property="og:image" content="https://ftooling.dev/og-image-en.png"',
+    'property="og:image:secure_url" content="https://ftooling.dev/og-image-en.png"',
+    'property="og:image:type" content="image/png"',
+    'property="og:image:width" content="1200"',
+    'property="og:image:height" content="630"',
+    `property="og:image:alt" content="${BLOG_OG_ALT}"`,
+    'name="twitter:card" content="summary_large_image"',
+    `<meta name="twitter:title" content="${expected.title}">`,
+    `<meta name="twitter:description" content="${expected.description}">`,
+    'name="twitter:image" content="https://ftooling.dev/og-image-en.png"',
+    'id="main-content"',
+  ]
+  if (expected.date) {
+    needles.push(
+      `property="article:published_time" content="${expected.date}T00:00:00Z"`,
+      'property="article:author" content="Furkan Köykıran"',
+    )
+  }
+  for (const needle of needles) {
+    if (!html.includes(needle)) fail(`DIST_BLOG: ${rel} missing ${needle}`)
+  }
+  if ((html.match(/<meta name="description"/g) || []).length !== 1) {
+    fail(`DIST_BLOG: ${rel} expected exactly 1 meta description`)
+  }
+  if ((html.match(/property="og:image"/g) || []).length !== 1) {
+    fail(`DIST_BLOG: ${rel} expected exactly 1 og:image`)
+  }
+  const textOnly = html
+    .replace(/<script[\s\S]*?<\/script>/g, ' ')
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+  if (textOnly.includes('\u2014')) fail(`EM_DASH: dist/${rel}`)
+  if (BANNED_PHRASES.test(textOnly)) fail(`BANNED_PHRASE: dist/${rel}`)
+  if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(textOnly)) fail(`EMOJI_FOUND: dist/${rel}`)
+  const parsed = readSingleJsonLd(html)
+  if (parsed.error) {
+    fail(`DIST_BLOG_JSONLD: ${rel} ${parsed.error}`)
+  } else {
+    const graph = parsed.data?.['@graph'] || []
+    if (!graph.some((node) => node['@type'] === 'Organization')) fail(`DIST_BLOG_JSONLD: ${rel} missing Organization`)
+    if (!graph.some((node) => node['@type'] === 'Blog')) fail(`DIST_BLOG_JSONLD: ${rel} missing Blog`)
+    if (expected.date) {
+      const posting = graph.find((node) => node['@type'] === 'BlogPosting')
+      if (!posting) fail(`DIST_BLOG_JSONLD: ${rel} missing BlogPosting`)
+      else {
+        if (posting.headline !== expected.postTitle) fail(`DIST_BLOG_JSONLD: ${rel} headline drift`)
+        if (posting.datePublished !== expected.date) fail(`DIST_BLOG_JSONLD: ${rel} datePublished drift`)
+        if (posting.url !== expected.canonical) fail(`DIST_BLOG_JSONLD: ${rel} url drift`)
+      }
+    } else {
+      const blog = graph.find((node) => node['@type'] === 'Blog')
+      const posts = Array.isArray(blog?.blogPost) ? blog.blogPost : []
+      if (posts.length !== BLOG_POSTS.length) fail(`DIST_BLOG_JSONLD: ${rel} expected ${BLOG_POSTS.length} blogPost refs`)
+    }
+  }
+  checkLinks(rel, html)
+}
+
+function checkBlogPages() {
+  const indexPath = path.join(DIST, 'blog', 'index.html')
+  if (!fs.existsSync(indexPath)) {
+    fail('DIST_BLOG: missing blog/index.html')
+  } else {
+    const html = fs.readFileSync(indexPath, 'utf8')
+    checkBlogHead('blog/index.html', html, {
+      title: BLOG_TITLE,
+      description: BLOG_DESCRIPTION,
+      canonical: 'https://ftooling.dev/blog/',
+      ogType: 'website',
+    })
+    for (const post of BLOG_POSTS) {
+      if (!html.includes(`href="${post.path}"`)) fail(`DIST_BLOG: index missing link to ${post.path}`)
+      if (!html.includes(post.title)) fail(`DIST_BLOG: index missing title ${post.title}`)
+    }
+    if (!html.includes('href="/blog/rss.xml"')) fail('DIST_BLOG: index missing visible RSS link')
+    if (!html.includes('href="/blog/"')) fail('DIST_BLOG: missing blog nav link')
+  }
+
+  for (const post of BLOG_POSTS) {
+    const rel = `blog/${post.slug}.html`
+    const file = path.join(DIST, rel)
+    if (!fs.existsSync(file)) {
+      fail(`DIST_BLOG: missing ${rel}`)
+      continue
+    }
+    const html = fs.readFileSync(file, 'utf8')
+    checkBlogHead(rel, html, {
+      title: `${post.title} · ftooling blog`,
+      description: post.description,
+      canonical: `https://ftooling.dev${post.path}`,
+      ogType: 'article',
+      date: post.date,
+      postTitle: post.title,
+    })
+    if (!html.includes('class="post-title"')) fail(`DIST_BLOG: ${rel} missing post title header`)
+    if (!html.includes('class="post-body container"')) fail(`DIST_BLOG: ${rel} missing post body`)
+    if (!html.includes('class="language-toml"') && !html.includes('class="language-rust"')) {
+      fail(`DIST_BLOG: ${rel} expected syntax-highlighted code block`)
+    }
+    const bodyText = html
+      .replace(/<script[\s\S]*?<\/script>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+    if (bodyText.length < 4500) fail(`DIST_BLOG: ${rel} post body suspiciously short (${bodyText.length})`)
+    if (html.includes(RETIRED_VERSION)) fail(`STALE_VERSION: dist/${rel}`)
+  }
+
+  const rssPath = path.join(DIST, 'blog', 'rss.xml')
+  if (!fs.existsSync(rssPath)) {
+    fail('DIST_BLOG: missing blog/rss.xml')
+  } else {
+    const rss = fs.readFileSync(rssPath, 'utf8')
+    for (const needle of [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<rss version="2.0"',
+      '<title>ftooling engineering blog</title>',
+      '<link>https://ftooling.dev/blog/</link>',
+      'href="https://ftooling.dev/blog/rss.xml"',
+      '<language>en-us</language>',
+    ]) {
+      if (!rss.includes(needle)) fail(`BLOG_RSS: missing ${needle}`)
+    }
+    for (const post of BLOG_POSTS) {
+      const url = `https://ftooling.dev${post.path}`
+      for (const needle of [
+        `<link>${url}</link>`,
+        `<guid isPermaLink="true">${url}</guid>`,
+        `<title>${post.title.replaceAll('&', '&amp;')}</title>`,
+      ]) {
+        if (!rss.includes(needle)) fail(`BLOG_RSS: missing ${needle}`)
+      }
+    }
+    if (rss.includes('\u2014')) fail('EM_DASH: blog/rss.xml')
+    const links = [...rss.matchAll(/<link>([^<]+)<\/link>/g)].map((match) => match[1])
+    for (const link of links) {
+      if (!link.startsWith('https://ftooling.dev/')) fail(`BLOG_RSS: unexpected link ${link}`)
+    }
+  }
+}
+
 function main() {
   const release = readRelease()
   if (!release) {
@@ -653,29 +856,30 @@ function main() {
     inLanguage: 'en-US',
     title: 'ftooling · local-first Rust agent tools',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals. First shipped product: fcode.',
+      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, and vertical-template.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
     ogImageUrl: 'https://ftooling.dev/og-image-en.png',
     ogImageAlt:
-      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fmath and fsecurity are in design.',
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and vertical-template are public source previews, freverse is M0.',
   })
   const trHtml = checkDistHtml('tr/index.html', release, {
     lang: 'tr-TR',
     inLanguage: 'tr-TR',
     title: 'ftooling · yerel Rust ajan araçları',
     description:
-      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir. İlk yayındaki ürün: fcode.',
+      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath ve vertical-template.',
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
     ogImageUrl: 'https://ftooling.dev/og-image-tr.png',
     ogImageAlt:
-      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fmath ve fsecurity tasarım aşamasında.',
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve vertical-template açık kaynak önizlemesi, freverse M0.',
   })
   if (enHtml) checkLinks('index.html', enHtml)
   if (trHtml) checkLinks('tr/index.html', trHtml)
+  checkBlogPages(release)
 
   checkSitemap(release)
   checkPublicFiles(release)

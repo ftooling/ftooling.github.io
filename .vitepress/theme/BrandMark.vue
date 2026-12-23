@@ -4,7 +4,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    slug: 'ftooling' | 'fcode' | 'fmath' | 'fsecurity'
+    slug: 'ftooling' | 'fcode' | 'fmath' | 'fsecurity' | 'vertical-template' | 'freverse'
     size?: number
   }>(),
   { size: 48 },

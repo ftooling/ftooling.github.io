@@ -25,10 +25,13 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 
 - Portal (EN): ${SITE}/
 - Portal (TR): ${SITE}/tr/
+- Engineering blog: ${SITE}/blog/
+- Blog RSS: ${SITE}/blog/rss.xml
 - fcode docs: ${SITE}/fcode/
 - llms.txt index: ${SITE}/llms.txt
 - Sitemaps: ${SITE}/sitemap.xml and ${SITE}/fcode/sitemap.xml
 - Brand repository: https://github.com/ftooling/brand
+- Web system contract: https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md
 - GitHub organization: https://github.com/ftooling
 
 ## Current fcode release
@@ -42,11 +45,11 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 - Checksums: ${checksumsUrl}
 - License: AGPL-3.0-or-later
 
-fcode is the only shipped product. fmath and fsecurity are blueprint products in design with no public binaries, repositories, packages, or install commands.
+fcode is the only ftooling product with GitHub release binaries and installers. fsecurity, fmath, and vertical-template publish public v0.1.0 Rust source with no GitHub release binaries yet; build from source with Rust 1.90+. freverse is an M0 architecture blueprint with no public repository, binary, or install command.
 
 ## Organization: ftooling
 
-ftooling is a small, stubborn Rust shop. It builds native, local-first tools where autonomous agents plan, edit, verify, and ship with evidence. The portal at ${SITE}/ is bilingual (English at /, Turkish at /tr/), static, and ships no analytics, no third-party scripts, and no trackers.
+ftooling is a small, stubborn Rust shop. It builds native, local-first tools where autonomous agents plan, edit, verify, and ship with evidence. The portal at ${SITE}/ is bilingual (English at /, Turkish at /tr/), static, and ships no analytics, no third-party scripts, and no trackers. The engineering blog at ${SITE}/blog/ is English-only and publishes code-backed architecture notes.
 
 - Parent organization: ftooling (active)
 - License: AGPL-3.0-or-later
@@ -61,11 +64,21 @@ ftooling is a small, stubborn Rust shop. It builds native, local-first tools whe
 
 fcode is a native Rust coding-agent harness: human intent in, verified software change out. One event-sourced Rust daemon sits behind a headless CLI, a Ratatui terminal UI, a Tauri v2 desktop app, MCP clients, and ACP clients.
 
+### v1.0.6 highlights
+
+- Vertical Pack manifest v2: [vertical], [[modes]], and [[ui_panels]] with strict allowlists, bounded declarative panels (256 KiB cap, 15 second timeout), host-escaped rendering in Desktop and TUI, validated #RRGGBB accent tokens, and GET /api/v1/verticals plus panel endpoints.
+- Per-session vertical and mode activation with validated system prompt injection, declared MCP bridge attachment, permission profiles capped by the session runtime_mode, and vertical slash commands in Desktop, TUI, and the API.
+- Native per-session notes in SQLite migration v5 (session_notes), CLI fcode notes list|add|delete|export, TUI /note and /notes, Desktop inspector Notes pane, and transcript export.
+- Detached daemon turns: prompts run in daemon-owned background tasks with optional async acknowledgement, turn status endpoint, and journal/SSE replay after client disconnect.
+- Workspace-wide canonical repository mutation locks keyed by git worktree root with bounded queued wait, structured workspace_lock_busy errors, cross-process advisory file locks, and crash-safe cleanup after SIGKILL.
+- MCP bridge session cwd: McpServerConfig.cwd validates an existing canonical directory, rejects NUL/control characters, rejects fcode config and data directories, and StdioTransport spawns children with current_dir set to the canonical session workspace.
+- Windows Job Object (KILL_ON_JOB_CLOSE) assignment for external MCP and plugin child process trees.
+
 ### Architecture and trust boundaries
 
-- Event-sourced journal: one daemon owns an append-only SQLite journal and is its only writer. CLI, TUI, desktop, MCP, and ACP clients replay the same history; there is no parallel client-side history.
-- Hash-verified edits: writes verify LINE#HASH anchors and fail closed on drift. Every change gets a checkpoint first.
-- Built-in /swarm: an orchestrator, planner, cross-family critic, and parallel workers run in isolated git worktrees. A logical file-lock bus fails conflicting workers on declared writes, and a critic veto stops workers.
+- Event-sourced journal: one daemon owns an append-only SQLite journal and is its only writer. CLI, TUI, desktop, MCP, and ACP clients replay the same history; there is no parallel client-side history. SQLite runs in WAL mode with synchronous=NORMAL, foreign_keys=ON, wal_autocheckpoint=1000, busy_timeout=5s, and mutable user_version migrations.
+- Hash-verified edits: writes verify LINE#HASH anchors (first 8 lowercase hex chars of SHA-256 over the line content) and fail closed on drift. Every change gets a pre-write checkpoint first.
+- Built-in /swarm: an orchestrator, planner, cross-family critic, and parallel workers run as real engine sessions. A logical file-lock bus fails conflicting workers on declared writes, and a critic veto stops workers before spawn.
 - Zero-config launch and explicit allowlists: fcode registers providers whose keys are already in the environment and probes loopback ports for local OpenAI-compatible servers. /connect searches a catalog of 330+ providers, and every provider carries an explicit model list. An unlisted model fails with ModelNotAllowed before any HTTP request is built.
 - Native runtime: one Cargo workspace with static Rust binaries. No Python, Node, LiteLLM, or Electron runtime. Building from source requires Rust 1.90+ (edition 2024).
 - Fail-closed boundaries: path policy, shell allowlist and sandbox, SSRF checks, plugin capability manifests, workspace-root canonicalization, and automation planning stop on denial instead of falling back. Model output, provider responses, repository content, MCP tool schemas, fetched web pages, plugin manifests, and natural-language automation plans are treated as untrusted.
@@ -87,13 +100,14 @@ fcode is a native Rust coding-agent harness: human intent in, verified software 
 Source: ${SITE}/fcode/benchmarks. Read the caveats before citing any number.
 
 - Method: every number was measured in one CI job from a release build of the fcode repository on GitHub-hosted runners, inside an isolated temporary HOME or USERPROFILE directory. fcode and every installable CLI competitor were measured together in the same job; unavailable tools are marked N/A and never guessed.
-- Vintage: the current ${tag} release carries the recorded benchmark evidence forward without claiming a new run. The figures were recorded on an earlier patch release of the v1.0 line (CI run 50552398228). They are not projections, and ${tag} has not re-run the suite.
-- Ubuntu warm --version median: fcode 1.10 ms; claude 10.39 ms; codex 36.83 ms; opencode 81.50 ms; aider 613.87 ms; gemini 1291.13 ms.
-- Ubuntu cold --version median: fcode 1.03 ms.
-- Ubuntu peak RSS for --version: fcode 4.1 MiB.
-- Windows warm --version median: fcode 31.27 ms.
-- Binary size: fcode 23.5 MB on Ubuntu, 17.2 MB on Windows.
-- Caveats: runner-specific numbers depend on the GitHub-hosted image, installed competitor versions (for example opencode v2.6.4 and claude 2.1.353 in that job), and measurement date. Competitor tools change; do not present these figures as universal or current for every release. Reproduce with scripts/bench-compare.sh on Ubuntu or scripts/bench-compare-windows.ps1 on Windows.
+- Vintage: the current ${tag} release carries the recorded benchmark evidence forward without claiming a new run. The figures were recorded for v1.0.5 (commit f720f8a, CI run 51123349979, 2026-12-22T17:35:56Z). They are not projections, and ${tag} has not re-run the suite.
+- Ubuntu warm --version median: fcode 1.29 ms; claude 11.70 ms; codex 41.83 ms; opencode 107.24 ms; aider 799.46 ms; gemini 1647.17 ms.
+- Ubuntu cold --version median: fcode 1.33 ms.
+- Ubuntu peak RSS for --version: fcode 4.2 MiB.
+- Windows warm --version median: fcode 15.69 ms.
+- Binary size: fcode 26.0 MB on Ubuntu, 19.5 MB on Windows.
+- Internal Ubuntu metrics: daemon idle RSS 14.7 MiB, 10 sessions 15.2 MiB; hash read 20k lines 2.14 ms; 200 atomic LINE#HASH edits 4.51 ms (44,373 edits/s); in-process MCP dispatch median 0.38 ms; SQLite WAL + sqlite-vec + FTS5 RRF (k=60) median 2.75 ms.
+- Caveats: runner-specific numbers depend on the GitHub-hosted image, installed competitor versions (for example opencode v2.6.4 and claude 2.1.355 in that job), and measurement date. Competitor tools change; do not present these figures as universal or current for every release. Reproduce with scripts/bench-compare.sh on Ubuntu or scripts/bench-compare.ps1 on Windows.
 
 ### Install and verify
 
@@ -124,7 +138,7 @@ From source (Rust 1.90+):
     cd fcode
     cargo install --path crates/fcode-daemon --locked
 
-Code signing: free code signing is provided by SignPath.io with a certificate by SignPath Foundation. Signing is pending SignPath Foundation approval; until then releases are unsigned and verified with SHA-256 checksums.
+Code signing: SignPath Foundation has approved fcode for free code signing through SignPath.io. Test-signing CI (.github/workflows/signpath-test.yml, workflow_dispatch only) is verified with a self-signed test certificate. Production Authenticode signing activates once the SignPath HSM release certificate is issued and SIGNPATH_RELEASE_ENABLED is enabled. Until then ${tag} release artifacts are unsigned and verified with SHA-256 checksums (SHA256SUMS.txt).
 
 ### Privacy and telemetry
 
@@ -137,31 +151,56 @@ Code signing: free code signing is provided by SignPath.io with a certificate by
 
 ### fcode caveats
 
-- Only fcode is shipped. Do not describe fmath or fsecurity as available.
+- Only fcode has GitHub release binaries. Do not describe fsecurity, fmath, vertical-template, or freverse as released binaries.
 - Benchmarks are recorded evidence with a vintage, not a live leaderboard.
-- Docs at ${SITE}/fcode/ are maintained in the fcode repository; this portal owns only / and /tr/.
+- Docs at ${SITE}/fcode/ are maintained in the fcode repository; this portal owns /, /tr/, and /blog/.
 
-## fmath: blueprint formal verification tool
+## fsecurity: public source security audit vertical (v0.1.0)
 
-- Status: blueprint, in design. No public binary, repository, package, version, benchmark, or install command exists.
-- Scope: Lean 4 proof states, QED checks, and spec-to-proof loops for machine-checked certainty, designed for the planned native Rust core.
-- Brand: Proof Cobalt #3B82F6; proof slash signature in the mark; playful wordmark f*ckmath exists only as a UI reveal.
+- Status: public source repository at https://github.com/ftooling/fsecurity, version 0.1.0, AGPL-3.0-or-later. No GitHub release binaries, packages, or installers yet; build from source with Rust 1.90+.
+- Scope: fail-closed Scope Guard with strict scope.toml allow/deny lists, DNS-pinned SSRF checks, always-blocked metadata and link-local addresses, explicit loopback/private flags plus CIDRs, per-target RPS limit, request budget, and time windows.
+- Evidence ledger: deterministic dedup key sha256(module|asset|location|title), proof hashes, redaction before storage, SQLite plus append-only evidence.jsonl, deterministic Markdown, SARIF 2.1.0, and HackerOne-style draft exports. Reports are drafts for human review and are never submitted automatically.
+- Interfaces: fsecurity CLI, 10 schema-locked MCP tools, four declarative panels (scope_guard_status, findings_table, attack_surface, report_actions), and an fcode Vertical Pack v2 manifest with /sec-audit (plan), /hack (ask), and /bounty (ask) modes.
+- Brand: Signal Amber #F59E0B (dark ink #FBB43B, light ink #B45309); audit wedge signature in the mark; playful wordmark f*cksecurity exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
 
-## fsecurity: blueprint security audit tool
+## fmath: public source formal verification vertical (v0.1.0)
 
-- Status: blueprint, in design. No public binary, repository, package, version, benchmark, or install command exists.
-- Scope: scoped recon, focused audit passes, and guardrails that stay inside scope, designed for the planned native Rust core. Signal Amber accent, deliberately not Matrix green.
-- Brand: Signal Amber #F59E0B; audit wedge signature in the mark; playful wordmark f*cksecurity exists only as a UI reveal.
+- Status: public source repository at https://github.com/ftooling/fmath, version 0.1.0, AGPL-3.0-or-later. No GitHub release binaries, packages, or installers yet; build from source with Rust 1.90+.
+- Scope: exact arbitrary-precision integers, rationals, and expressions, rational-function equivalence proofs with deterministic counterexamples, matrix and statistics helpers, rigorous rational interval bounds, optional Lean 4 and Z3 adapters, optional safe SymPy AST bridge, and a SQLite proof ledger.
+- Verification statuses: unverified, checked_numeric, smt_unsat, qed_formal, and refuted are stored as distinct states. qed_formal requires a stored Lean 4 attempt that passed the fail-closed gate (no sorry or admit, named theorem or lemma, #print axioms whitelist only, no compile-time execution constructs). A Z3 sat model is a counterexample or witness, not a proof.
+- Interfaces: fmath CLI, 11 schema-locked MCP tools, four declarative panels (proof_status_badge, proof_goals, claim_ledger, qed_actions), and an fcode Vertical Pack v2 manifest with /math and /prove modes.
+- Brand: Proof Cobalt #3B82F6 (dark ink #6BA3FF, light ink #1D5FD0); proof slash signature in the mark; playful wordmark f*ckmath exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
+
+## vertical-template: public source Vertical Pack v2 template (v0.1.0)
+
+- Status: public source repository at https://github.com/ftooling/vertical-template, version 0.1.0, AGPL-3.0-or-later. No GitHub release binaries yet; build from source with Rust 1.90+.
+- Scope: reusable starter for new fcode verticals with vertical-core identity and panel wire contract, rmcp 3.14 stdio server, SHA-256 schema-lock tests, validated fcode-plugin.toml v2 manifest, hydration script, and Steel Slate defaults (#64748B, dark ink #94A3B8, light ink #475569) with WCAG AA contrast checks.
+- Brand: Steel Slate #64748B; stacked template bars signature in the mark.
+
+## freverse: M0 blueprint reverse engineering vertical
+
+- Status: M0 architecture blueprint. No public repository, binary, release, or install command exists.
+- Scope (planned): evidence-backed reverse engineering and clean-room reconstruction for fcode, built on the Vertical Pack v2 contract with typed tools, read-only defaults, explicit operator approval for patching, and differential validation.
+- Brand: Acid Lime #84CC16 (dark ink #A3E635, light ink #4D7C0F); reverse chevron signature in the mark; playful wordmark f*ckreverse exists only as a UI reveal.
+- Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
+
+## Engineering blog
+
+- Index: ${SITE}/blog/
+- RSS: ${SITE}/blog/rss.xml
+- One SQLite WAL daemon and anchored edits: ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits
+- Vertical packs and fail-closed domain tools: ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools
 
 ## Brand and naming contract
 
-- Formal names: ftooling, fcode, fmath, fsecurity. Binaries, package IDs, repositories, URLs, DNS records, installers, search metadata, social cards, and alt text always use the formal spelling.
-- Playful spellings (f*cktooling, f*ckcode, f*ckmath, f*cksecurity) exist only as hover, focus-visible, or click reveals in the interface with zero layout shift. Never use variations such as a doubled c after the asterisk.
-- Surfaces: Obsidian Dark #090D12 (default) and Bone Light #F4F5F7. Accents: Signal Red #E5484D (ftooling, fcode), Proof Cobalt #3B82F6 (fmath), Signal Amber #F59E0B (fsecurity).
+- Formal names: ftooling, fcode, fsecurity, fmath, vertical-template, freverse. Binaries, package IDs, repositories, URLs, DNS records, installers, search metadata, social cards, and alt text always use the formal spelling.
+- Playful spellings (f*cktooling, f*ckcode, f*cksecurity, f*ckmath, f*ckreverse) exist only as hover, focus-visible, or click reveals in the interface with zero layout shift. vertical-template has no playful variant. Never use variations such as a doubled c after the asterisk.
+- Surfaces: Obsidian Dark #090D12 (default) and Bone Light #F4F5F7. Accents: Signal Red #E5484D (ftooling, fcode), Signal Amber #F59E0B (fsecurity), Proof Cobalt #3B82F6 (fmath), Steel Slate #64748B (vertical-template), Acid Lime #84CC16 (freverse).
 - Typography: Archivo variable for display and body, IBM Plex Mono for labels, commands, and data, self-hosted with latin and latin-ext coverage for Turkish diacritics.
-- Social cards live in the brand repository under social/: 1200x630 Open Graph cards, 1280x640 GitHub repository social previews, and announcement templates. Blueprint cards are stamped BLUEPRINT (EN) and TASLAK (TR).
+- Web system contract: https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md defines the 1200px container, 64px header, 72px 1px grid with radial mask, 2/4/6/8px radii, navbar/footer alignment, and the interactive product showcase DOM contract shared with /fcode/.
+- Social cards live in the brand repository under social/: 1200x630 Open Graph cards, 1280x640 GitHub repository social previews, and announcement templates for all six slugs. Source preview, template, and blueprint cards carry their status stamp (SOURCE PREVIEW / TEMPLATE / BLUEPRINT; TR: KAYNAK ÖNİZLEME / ŞABLON / TASLAK).
 - Machine-readable index: ${SITE}/llms.txt. Social manifest: https://github.com/ftooling/brand/blob/main/social/manifest.json.
 
 ## Common questions
@@ -175,11 +214,11 @@ A: Yes. fcode is licensed under AGPL-3.0-or-later. Source and releases are publi
 Q: Does fcode send telemetry?
 A: Telemetry is opt-in and disabled by default. DO_NOT_TRACK=1 or FCODE_TELEMETRY=0 disables diagnostics globally. Keys, sessions, and repository data stay on your machine.
 
-Q: Are fmath and fsecurity available to install?
-A: No. fmath and fsecurity are blueprint products in design. There are no public binaries, repositories, or install commands yet; fcode is the only shipped product.
+Q: Are fsecurity, fmath, and vertical-template available to install?
+A: They publish public v0.1.0 Rust source at github.com/ftooling/fsecurity, github.com/ftooling/fmath, and github.com/ftooling/vertical-template. There are no GitHub release binaries or installers yet; build from source with Rust 1.90+. freverse is an M0 architecture blueprint with no public repository or binary.
 
 Q: How do I verify an fcode release?
-A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. Code signing is pending SignPath Foundation approval.
+A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.6 artifacts are verified with SHA-256 checksums.
 
 The Turkish portal at ${SITE}/tr/ carries the same FAQ in Turkish.
 

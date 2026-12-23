@@ -9,11 +9,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildLlmsFull } from './llms-full.mjs'
+import { buildBlogRss } from './blog-rss.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
 const GENERATED = path.join(ROOT, '.vitepress', 'generated', 'release.json')
 const PUBLIC = path.join(ROOT, 'public')
+const BLOG_POSTS_FILE = path.join(ROOT, '.vitepress', 'data', 'blog-posts.json')
 
 function fail(message) {
   console.error(`[postbuild] ${message}`)
@@ -29,6 +31,19 @@ if (!/^v\d+\.\d+\.\d+/.test(release.tag)) fail(`invalid release tag: ${release.t
 fs.copyFileSync(GENERATED, path.join(DIST, 'release.json'))
 fs.writeFileSync(path.join(DIST, 'llms-full.txt'), buildLlmsFull(release))
 
+const blogPosts = JSON.parse(fs.readFileSync(BLOG_POSTS_FILE, 'utf8'))
+const rss = buildBlogRss(blogPosts)
+fs.mkdirSync(path.join(DIST, 'blog'), { recursive: true })
+fs.writeFileSync(path.join(DIST, 'blog', 'rss.xml'), rss)
+
+const blogHtmlFiles = blogPosts.map((post) => `blog/${post.slug}.html`)
+for (const rel of ['blog/index.html', ...blogHtmlFiles]) {
+  if (!fs.existsSync(path.join(DIST, rel))) {
+    const alternative = path.join(DIST, rel.replace(/\.html$/, ''), 'index.html')
+    if (!fs.existsSync(alternative)) fail(`missing built blog page ${rel}`)
+  }
+}
+
 const indexNowKeys = fs
   .readdirSync(PUBLIC)
   .filter((name) => /^[a-f0-9]{32}\.txt$/.test(name))
@@ -37,6 +52,8 @@ if (indexNowKeys.length !== 1) fail(`expected exactly one IndexNow key file, fou
 const required = [
   'index.html',
   'tr/index.html',
+  'blog/index.html',
+  'blog/rss.xml',
   '404.html',
   'robots.txt',
   'llms.txt',

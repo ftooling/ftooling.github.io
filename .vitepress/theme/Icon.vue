@@ -68,5 +68,9 @@ defineProps<{
       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
     </template>
     <path v-else-if="name === 'check'" d="M20 6 9 17l-5-5" />
+    <template v-else-if="name === 'rotate-cw'">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </template>
   </svg>
 </template>

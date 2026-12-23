@@ -5,6 +5,13 @@
 // Voice: direct, technical, evidence-first, dry humor. No hype phrases, no em-dashes.
 
 export type Locale = 'en' | 'tr'
+export type ProductSlug =
+  | 'ftooling'
+  | 'fcode'
+  | 'fsecurity'
+  | 'fmath'
+  | 'vertical-template'
+  | 'freverse'
 
 export interface WordmarkCopy {
   formal: string
@@ -42,6 +49,59 @@ export interface FaqCopy {
   items: FaqItem[]
 }
 
+export interface ShowcaseStep {
+  command: string
+  output: string[]
+  note: string
+}
+
+export interface ShowcaseShot {
+  src: string
+  alt: string
+  caption: string
+}
+
+export interface ShowcaseLink {
+  label: string
+  href: string
+  external?: boolean
+}
+
+export interface ShowcaseTab {
+  id: 'fcode' | 'fsecurity' | 'fmath'
+  label: string
+  role: string
+  status: string
+  accentName: string
+  accentHex: string
+  title: string
+  meta: string
+  summary: string
+  steps: ShowcaseStep[]
+  shotsLabel: string
+  shots: ShowcaseShot[]
+  links: ShowcaseLink[]
+}
+
+export interface ProductLink {
+  label: string
+  href: string
+  external?: boolean
+}
+
+export interface ProductCard {
+  slug: Exclude<ProductSlug, 'ftooling' | 'fcode'>
+  role: string
+  version: string
+  status: string
+  accentName: string
+  accentHex: string
+  blurb: string
+  capabilities: string[]
+  boundary: string
+  links: ProductLink[]
+}
+
 export interface PortalCopy {
   meta: {
     title: string
@@ -68,12 +128,24 @@ export interface PortalCopy {
     copyAria: string
     wordmarkHint: string
     externalLabel: string
-    terminalLabel: string
+    showcaseLabel: string
+    showcaseTabsLabel: string
+    showcaseCopy: string
+    showcaseCopied: string
+    showcaseCopyAria: string
+    showcaseReplay: string
+    showcaseReplaying: string
+    showcaseReplayAria: string
+    showcaseStepLabel: string
+    showcaseCommandLabel: string
+    showcaseShotsLabel: string
+    showcaseSourceNote: string
   }
   nav: {
     verticals: string
     substrate: string
     principles: string
+    blog: string
     brand: string
     faq: string
     docs: string
@@ -89,8 +161,12 @@ export interface PortalCopy {
     releaseLabel: string
     releaseNotes: string
     publishedPrefix: string
-    terminalTitle: string
-    terminalMeta: string
+  }
+  showcase: {
+    kicker: string
+    title: string
+    lead: string
+    tabs: ShowcaseTab[]
   }
   substrate: {
     kicker: string
@@ -108,8 +184,10 @@ export interface PortalCopy {
     accentLabel: string
     licenseLabel: string
     statusShipped: string
-    statusBlueprint: string
-    blueprintNote: string
+    highlightsLabel: string
+    capabilitiesLabel: string
+    boundaryLabel: string
+    releasesLabel: string
     fcode: {
       role: string
       blurb: string
@@ -117,15 +195,9 @@ export interface PortalCopy {
       github: string
       release: string
       platforms: string
+      highlights: string[]
     }
-    fmath: {
-      role: string
-      blurb: string
-    }
-    fsecurity: {
-      role: string
-      blurb: string
-    }
+    cards: ProductCard[]
   }
   principles: {
     kicker: string
@@ -158,7 +230,8 @@ export interface PortalCopy {
     familyNote: string
     repoLink: string
     tokensLink: string
-    tiles: Record<'ftooling' | 'fcode' | 'fmath' | 'fsecurity', { role: string; status: string }>
+    webSystemLink: string
+    tiles: Record<ProductSlug, { role: string; status: string }>
   }
   faq: FaqCopy
   footer: {
@@ -170,24 +243,29 @@ export interface PortalCopy {
     github: string
     releases: string
     benchmarks: string
+    blog: string
     brandRepo: string
     githubOrg: string
     security: string
     contact: string
     fcodeLive: string
-    fmathStatus: string
     fsecurityStatus: string
+    fmathStatus: string
+    templateStatus: string
+    freverseStatus: string
     license: string
     copyright: string
     privacyNote: string
   }
 }
 
-export const WORDMARKS: Record<'ftooling' | 'fcode' | 'fmath' | 'fsecurity', WordmarkCopy> = {
+export const WORDMARKS: Record<ProductSlug, WordmarkCopy> = {
   ftooling: { formal: 'ftooling', playful: 'f*cktooling' },
   fcode: { formal: 'fcode', playful: 'f*ckcode' },
-  fmath: { formal: 'fmath', playful: 'f*ckmath' },
   fsecurity: { formal: 'fsecurity', playful: 'f*cksecurity' },
+  fmath: { formal: 'fmath', playful: 'f*ckmath' },
+  'vertical-template': { formal: 'vertical-template', playful: 'vertical-template' },
+  freverse: { formal: 'freverse', playful: 'f*ckreverse' },
 }
 
 export const INSTALL_COMMANDS = [
@@ -208,47 +286,21 @@ export const INSTALL_COMMANDS = [
   },
 ] as const
 
-export interface TerminalLine {
-  kind: 'cmd' | 'version' | 'comment'
-  text: string
-}
-
-export function terminalScript(locale: Locale): TerminalLine[] {
-  const comments =
-    locale === 'tr'
-      ? {
-          doctor: '# ikililer, veri dizini, daemon ve sağlayıcı anahtarlarını denetle',
-          tui: '# etkileşimli Ratatui TUI (gerekirse daemon’u başlatır)',
-        }
-      : {
-          doctor: '# check binaries, data dir, daemon, and provider keys',
-          tui: '# interactive Ratatui TUI (starts the daemon if needed)',
-        }
-  const prompt =
-    locale === 'tr'
-      ? 'fcode run "Mimariyi oku, ilgili testleri çalıştır ve kanıt sun."'
-      : 'fcode run "Read the architecture, run the relevant tests, and report evidence."'
-  return [
-    { kind: 'cmd', text: 'fcode --version' },
-    { kind: 'version', text: '' },
-    { kind: 'cmd', text: 'fcode doctor' },
-    { kind: 'comment', text: comments.doctor },
-    { kind: 'cmd', text: 'fcode' },
-    { kind: 'comment', text: comments.tui },
-    { kind: 'cmd', text: prompt },
-  ]
-}
-
 export const FOOTER_LINKS = {
   docs: 'https://ftooling.dev/fcode/',
   github: 'https://github.com/ftooling/fcode',
   releases: 'https://github.com/ftooling/fcode/releases',
   benchmarks: 'https://ftooling.dev/fcode/benchmarks',
   standards: 'https://ftooling.dev/fcode/standards',
+  blog: '/blog/',
   brandRepo: 'https://github.com/ftooling/brand',
   tokens: 'https://github.com/ftooling/brand/blob/main/tokens/tokens.css',
+  webSystem: 'https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md',
   guidelines: 'https://github.com/ftooling/brand/blob/main/GUIDELINES.md',
   org: 'https://github.com/ftooling',
+  fsecurity: 'https://github.com/ftooling/fsecurity',
+  fmath: 'https://github.com/ftooling/fmath',
+  verticalTemplate: 'https://github.com/ftooling/vertical-template',
   security: 'mailto:security@ftooling.dev',
   contact: 'mailto:hello@ftooling.dev',
 } as const
@@ -257,10 +309,10 @@ export const en: PortalCopy = {
   meta: {
     title: 'ftooling · local-first Rust agent tools',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals. First shipped product: fcode.',
+      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, and vertical-template.',
     ogLocale: 'en_US',
     ogImageAlt:
-      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fmath and fsecurity are in design.',
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and vertical-template are public source previews, freverse is M0.',
   },
   ui: {
     skip: 'Skip to content',
@@ -281,12 +333,24 @@ export const en: PortalCopy = {
     copyAria: 'Copy install command',
     wordmarkHint: 'Toggle playful spelling',
     externalLabel: 'opens in a new tab',
-    terminalLabel: 'Example fcode terminal session',
+    showcaseLabel: 'Real product showcase',
+    showcaseTabsLabel: 'Choose a product surface',
+    showcaseCopy: 'Copy command',
+    showcaseCopied: 'Copied',
+    showcaseCopyAria: 'Copy showcase command',
+    showcaseReplay: 'Replay steps',
+    showcaseReplaying: 'Replaying',
+    showcaseReplayAria: 'Replay command sequence',
+    showcaseStepLabel: 'Step',
+    showcaseCommandLabel: 'Command',
+    showcaseShotsLabel: 'Real product captures',
+    showcaseSourceNote: 'Commands and extracted output lines come from real tool runs and repository files.',
   },
   nav: {
     verticals: 'Products',
     substrate: 'Architecture',
     principles: 'Principles',
+    blog: 'Blog',
     brand: 'Brand',
     faq: 'FAQ',
     docs: 'fcode docs',
@@ -302,13 +366,180 @@ export const en: PortalCopy = {
     releaseLabel: 'Latest fcode release',
     releaseNotes: 'Release notes',
     publishedPrefix: 'Published',
-    terminalTitle: 'fcode / cli',
-    terminalMeta: 'Linux / macOS',
+  },
+  showcase: {
+    kicker: 'REAL PRODUCT SHOWCASE',
+    title: 'Run the commands. Read the output.',
+    lead: 'Three products, one daemon grammar. Switch tabs, copy a command, or replay the verified sequence.',
+    tabs: [
+      {
+        id: 'fcode',
+        label: 'fcode',
+        role: 'Native Rust coding agent',
+        status: 'Shipped · {{version}}',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        title: 'fcode / cli + journal',
+        meta: 'CLI / TUI / Desktop',
+        summary:
+          'One event-sourced daemon behind the CLI, Ratatui TUI, and Tauri v2 desktop app. v1.0.6 adds Vertical Pack v2 panels, session notes, detached turns, and MCP bridge session cwd.',
+        steps: [
+          {
+            command: 'fcode --version',
+            output: ['fcode {{version}}'],
+            note: 'Static Rust binary shipped for Linux, macOS, and Windows.',
+          },
+          {
+            command: 'fcode doctor',
+            output: ['doctor: OK'],
+            note: 'Checks the data directory, daemon, credentials, and sibling binaries.',
+          },
+          {
+            command:
+              'fcode swarm "Add a small health-check endpoint and verify it with the test suite."',
+            output: [
+              'journal: RunStarted, PlanProposed, CriticReviewed, RunCompleted',
+              'workers: isolated git worktrees, critic veto before spawn',
+            ],
+            note: 'Built-in /swarm runs planner and critic as real engine sessions, not prompt tricks.',
+          },
+        ],
+        shotsLabel: 'Real fcode captures from the repository',
+        shots: [
+          {
+            src: '/demo/desktop-dark.png',
+            alt: 'fcode Tauri v2 desktop app in dark theme showing a session workspace and diff review panels.',
+            caption: 'Tauri v2 desktop: sessions, diff review, journal replay.',
+          },
+          {
+            src: '/demo/desktop-swarm.png',
+            alt: 'fcode Tauri v2 desktop app showing a native /swarm run with planner, critic, and worker status.',
+            caption: 'Native /swarm: planner, critic, and worktree workers.',
+          },
+        ],
+        links: [
+          { label: 'fcode docs', href: FOOTER_LINKS.docs, external: true },
+          { label: 'GitHub', href: FOOTER_LINKS.github, external: true },
+          { label: 'Release notes', href: FOOTER_LINKS.releases, external: true },
+        ],
+      },
+      {
+        id: 'fsecurity',
+        label: 'fsecurity',
+        role: 'Scope-bound security audit vertical',
+        status: 'Public source · v0.1.0',
+        accentName: 'Signal Amber',
+        accentHex: '#F59E0B',
+        title: 'fsecurity / /sec-audit + /hack',
+        meta: 'Scope Guard + ledger',
+        summary:
+          'Fail-closed Scope Guard, redacted evidence ledger, SARIF 2.1.0 exports, and /sec-audit plus /hack modes inside fcode. Public v0.1.0 source; build from source, no prebuilt binaries yet.',
+        steps: [
+          {
+            command: 'fsecurity scope init --path scope.toml --mode active --loopback',
+            output: [
+              'wrote scope.toml',
+              'next: edit url_prefixes/cidrs for your authorized targets',
+            ],
+            note: 'Strict allowlist: nothing is in scope until you add it.',
+          },
+          {
+            command:
+              'fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active --json',
+            output: ['"allowed": true', '"target": "local-lab"', '"resolved": ["127.0.0.1"]'],
+            note: 'Loopback requires both an explicit flag and a matching CIDR or URL prefix.',
+          },
+          {
+            command:
+              'fsecurity scope check --scope scope.toml https://example.com/ --probe active --json',
+            output: [
+              '"allowed": false',
+              '"code": "prefix_not_allowed"',
+              'URL `https://example.com/` is outside the allowlisted URL prefixes',
+            ],
+            note: 'Out-of-scope targets fail closed before any socket opens.',
+          },
+          {
+            command:
+              'fsecurity scope check --scope scope.toml http://169.254.169.254/latest/meta-data/ --probe passive --json',
+            output: [
+              '"allowed": false',
+              '"code": "metadata_endpoint"',
+              'metadata endpoint `169.254.169.254` is always blocked',
+            ],
+            note: 'Cloud metadata endpoints are blocked even in passive mode.',
+          },
+          {
+            command: 'fsecurity findings list --json',
+            output: ['"count": 0', '"ledger": ".fsecurity/ledger.sqlite"', '"ok": true'],
+            note: 'Dedup keys, proof hashes, and redaction live in SQLite plus append-only evidence.jsonl.',
+          },
+        ],
+        shotsLabel: '',
+        shots: [],
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
+          { label: 'Plugin manifest', href: `${FOOTER_LINKS.fsecurity}/blob/main/plugin/fcode-plugin.toml`, external: true },
+        ],
+      },
+      {
+        id: 'fmath',
+        label: 'fmath',
+        role: 'Proof-carrying exact math vertical',
+        status: 'Public source · v0.1.0',
+        accentName: 'Proof Cobalt',
+        accentHex: '#3B82F6',
+        title: 'fmath / /math + /prove',
+        meta: 'Exact engine + proof ledger',
+        summary:
+          'Exact rationals, rational-function equivalence, deterministic counterexamples, and a Lean 4 sorry-rejecting QED gate. /math and /prove modes inside fcode. Public v0.1.0 source; no prebuilt binaries yet.',
+        steps: [
+          {
+            command: 'fmath eval "(x + 1/6) / 2" --var x=1/3 --json',
+            output: ['"canonical": "1/4"', '"numerator": "1"', '"denominator": "4"'],
+            note: 'Exact rational arithmetic in lowest terms: 1/4, not 0.25.',
+          },
+          {
+            command: 'fmath check-equiv "(x + 1)^2" "x^2 + 2*x + 1" --json',
+            output: [
+              '"equivalent": true',
+              '"status": "equivalent"',
+              '"method": "rational_function_normalization"',
+            ],
+            note: 'Identity proven by cross-multiplying the rational functions.',
+          },
+          {
+            command: 'fmath check-equiv "(x + 1)^2" "x^2 + 2*x + 2" --json',
+            output: [
+              '"equivalent": false',
+              '"status": "not_equivalent"',
+              '"counterexample": {"x": "-3", "lhs": "4", "rhs": "5"}',
+            ],
+            note: 'A false identity is refuted with a concrete counterexample, never hand-waved.',
+          },
+          {
+            command: 'fmath panel status_ledger',
+            output: [
+              '"label": "QED formal", "value": "0"',
+              '"label": "Lean backend", "value": "unavailable"',
+              '"label": "Z3 backend", "value": "unavailable"',
+            ],
+            note: 'Backends are detected honestly; QED formal is only set after the fail-closed Lean 4 gate passes.',
+          },
+        ],
+        shotsLabel: '',
+        shots: [],
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
+          { label: 'Plugin manifest', href: `${FOOTER_LINKS.fmath}/blob/main/plugin/fcode-plugin.toml`, external: true },
+        ],
+      },
+    ],
   },
   substrate: {
     kicker: '01 / ARCHITECTURE',
-    title: 'One native engine under every product.',
-    lead: 'Every ftooling product is designed around one local Rust core: event-sourced journal, explicit approvals, artifacts that stay on your machine. fcode proves it today; fmath and fsecurity come next.',
+    title: 'One native core under every product.',
+    lead: 'Every ftooling product is built around one local Rust core: event-sourced journal, explicit approvals, artifacts that stay on your machine. fcode proves it today; fsecurity, fmath, and vertical-template extend it.',
     items: [
       {
         num: '01',
@@ -333,12 +564,12 @@ export const en: PortalCopy = {
       {
         num: '05',
         title: 'Zero runtime overhead',
-        body: 'Static Rust binaries. No Python, Node, or Electron wrappers. fcode --version starts in about 1 ms; idle daemon sits near 14 MiB.',
+        body: 'Static Rust binaries. No Python, Node, or Electron wrappers. fcode --version starts in about 1 ms; idle daemon sits near 15 MiB.',
       },
       {
         num: '06',
-        title: 'Strict security boundaries',
-        body: 'Model allowlists, capability-scoped plugins, workspace-root checks, and zero hidden provider fallbacks. Crossing a boundary asks first.',
+        title: 'Fail-closed verticals',
+        body: 'Vertical Pack v2 hosts bounded declarative panels, capability subsets, and workspace-forwarded MCP bridges. Domain tools refuse out-of-scope actions.',
       },
     ],
     footnote: 'Shipped fcode engine properties. Details live in the fcode docs and benchmark report.',
@@ -347,13 +578,15 @@ export const en: PortalCopy = {
   },
   verticals: {
     kicker: '02 / PRODUCTS',
-    title: 'Three hard verticals. One grammar.',
-    lead: 'Each product runs on the same native core with its own mark, accent, and workflow, plus a shared engine, brand, and release discipline.',
+    title: 'Four hard verticals. One grammar.',
+    lead: 'fcode ships release binaries. fsecurity, fmath, and vertical-template publish v0.1.0 source on GitHub; freverse is an M0 blueprint. Every card states its real boundary.',
     accentLabel: 'Accent',
     licenseLabel: 'License',
     statusShipped: 'Shipped',
-    statusBlueprint: 'Blueprint',
-    blueprintNote: 'In design. No public binary or repo yet.',
+    highlightsLabel: 'v1.0.6 highlights',
+    capabilitiesLabel: 'Capabilities',
+    boundaryLabel: 'Boundary',
+    releasesLabel: 'Release notes',
     fcode: {
       role: 'Native Rust coding agent',
       blurb:
@@ -362,17 +595,101 @@ export const en: PortalCopy = {
       github: 'GitHub',
       release: 'Release notes',
       platforms: 'Linux / macOS / Windows',
+      highlights: [
+        'Vertical Pack v2 + declarative UI panels: host-rendered, bounded JSON panels in Desktop and TUI.',
+        'Detached background turns: daemon-owned tasks survive window close or disconnect with SSE replay.',
+        'Per-session notes: SQLite session_notes, CLI fcode notes, TUI /note, Desktop inspector, transcript export.',
+        'MCP bridge session cwd: stdio bridges inherit the canonical session workspace, never config or data dirs.',
+        'SignPath Foundation test-signing verified. Production Authenticode activates once the HSM release certificate is issued; verify SHA256SUMS.txt today.',
+      ],
     },
-    fmath: {
-      role: 'Formal verification tool',
-      blurb:
-        'Lean 4 proof states, QED checks, and spec-to-proof loops for machine-checked certainty. Designed for the planned native core.',
-    },
-    fsecurity: {
-      role: 'Security audit tool',
-      blurb:
-        'Scoped recon, focused audit passes, and guardrails that stay inside scope. Signal Amber, not Matrix green. Designed for the planned native core.',
-    },
+    cards: [
+      {
+        slug: 'fsecurity',
+        role: 'Scope-bound security audit vertical',
+        version: 'v0.1.0',
+        status: 'Public source',
+        accentName: 'Signal Amber',
+        accentHex: '#F59E0B',
+        blurb:
+          'Fail-closed Scope Guard, redacted evidence ledger, deterministic Markdown / SARIF 2.1.0 / HackerOne exports, and /sec-audit, /hack, /bounty modes for fcode.',
+        capabilities: [
+          'Strict scope.toml allow and deny lists with DNS-pinned SSRF checks',
+          'Metadata and link-local always blocked; loopback needs explicit flags',
+          'SQLite + append-only evidence.jsonl ledger with proof hashes',
+          '10 schema-locked MCP tools and 4 declarative panels',
+        ],
+        boundary:
+          'Public source at v0.1.0. Build from source with Rust 1.90+; no GitHub release binaries yet. Reports are drafts for human review and are never submitted automatically.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
+          { label: 'Scope Guard docs', href: `${FOOTER_LINKS.fsecurity}/blob/main/docs/SCOPE_GUARD.md`, external: true },
+        ],
+      },
+      {
+        slug: 'fmath',
+        role: 'Proof-carrying exact math vertical',
+        version: 'v0.1.0',
+        status: 'Public source',
+        accentName: 'Proof Cobalt',
+        accentHex: '#3B82F6',
+        blurb:
+          'Exact rational arithmetic, rational-function equivalence with counterexamples, optional Lean 4 and Z3 gates, and a SQLite proof ledger with strict status invariants.',
+        capabilities: [
+          'Exact integers, rationals, expressions, matrices, and statistics',
+          'Lean 4 QED gate rejects sorry, admit, and unapproved axioms',
+          'Z3 SMT-LIB2 runner with bounded timeout, memory, and model extraction',
+          '11 schema-locked MCP tools and 4 declarative panels',
+        ],
+        boundary:
+          'Public source at v0.1.0. Build from source with Rust 1.90+; no GitHub release binaries yet. Lean, Z3, and SymPy are optional and detected honestly when missing.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
+          { label: 'Formal soundness', href: `${FOOTER_LINKS.fmath}/blob/main/docs/FORMAL_SOUNDNESS.md`, external: true },
+        ],
+      },
+      {
+        slug: 'vertical-template',
+        role: 'Reusable Vertical Pack v2 template',
+        version: 'v0.1.0',
+        status: 'Public source',
+        accentName: 'Steel Slate',
+        accentHex: '#64748B',
+        blurb:
+          'Starting point for new fcode verticals: Vertical Pack v2 manifest, shared panel JSON wire contract, rmcp 3.14 stdio server, and a Python hydration script.',
+        capabilities: [
+          'Validated manifest with modes, commands, MCP bridge, and 5 panels',
+          'SHA-256 schema-lock tests and panel contract enforcement',
+          'Hydration script with Python and Rust scaffold tests',
+          'Steel Slate defaults with WCAG AA contrast checks',
+        ],
+        boundary:
+          'Public source at v0.1.0. Build from source with Rust 1.90+; no GitHub release binaries yet. Use it to scaffold a new vertical pack, not as an end-user tool.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.verticalTemplate, external: true },
+          { label: 'Vertical Pack v2', href: `${FOOTER_LINKS.verticalTemplate}/blob/main/docs/VERTICAL_PACK_V2.md`, external: true },
+        ],
+      },
+      {
+        slug: 'freverse',
+        role: 'Reverse engineering vertical blueprint',
+        version: 'M0',
+        status: 'Blueprint',
+        accentName: 'Acid Lime',
+        accentHex: '#84CC16',
+        blurb:
+          'Tear software down to cited evidence, then rebuild an interoperable, validated replacement with differential checks. Built on the Vertical Pack v2 contract.',
+        capabilities: [
+          'Evidence-first binary, protocol, and artifact inspection (planned)',
+          'Clean-room reconstruction with differential verification (planned)',
+          'Typed tools, read-only defaults, explicit operator approval (planned)',
+          'Acid Lime #84CC16 accent and reverse chevron mark',
+        ],
+        boundary:
+          'M0 architecture blueprint. No public repository, binary, release, or install command yet.',
+        links: [],
+      },
+    ],
   },
   principles: {
     kicker: '03 / OPERATING RULES',
@@ -392,12 +709,12 @@ export const en: PortalCopy = {
       {
         num: '03',
         title: 'Ship when it is real.',
-        body: 'fcode ships with checksums and installers. fmath and fsecurity stay labeled blueprint until binaries exist.',
+        body: 'fcode ships with checksums and installers. fsecurity, fmath, and vertical-template ship v0.1.0 source and say so. freverse stays labeled M0 blueprint.',
       },
       {
         num: '04',
         title: 'Own the whole stack.',
-        body: 'Rust from daemon to Tauri desktop. No Python, Node, or Electron wrapper in the dependency tree.',
+        body: 'Rust from daemon to Tauri desktop and vertical tools. No Python, Node, or Electron wrapper in the runtime dependency tree.',
       },
     ],
     quote: 'For engineers who read diffs, not dashboards.',
@@ -426,16 +743,19 @@ export const en: PortalCopy = {
     kicker: '05 / NAME AND BRAND',
     title: 'Formal in code. Playful on hover.',
     p1: 'ftooling is the formal name in packages, DNS, installers, and allowlists. Hover or tap a wordmark for the f*ck spelling: roughly the sound of a release build breaking at 2 AM.',
-    p2: 'Same pact everywhere: fcode, fmath, and fsecurity stay plain in binaries, repos, URLs, installers, and search results. The playful spelling never ships in a command.',
-    familyTitle: 'Four marks, one silhouette.',
-    familyNote: 'Each product keeps the notched f silhouette plus one signature: rounded bar (fcode), proof slash (fmath), audit wedge (fsecurity).',
+    p2: 'Same pact everywhere: fcode, fsecurity, fmath, vertical-template, and freverse stay plain in binaries, repos, URLs, installers, and search results. The playful spelling never ships in a command.',
+    familyTitle: 'Six marks, one silhouette.',
+    familyNote: 'Each product keeps the notched f silhouette plus one signature: rounded bar (fcode), audit wedge (fsecurity), proof slash (fmath), stacked template bars (vertical-template), reverse chevron (freverse).',
     repoLink: 'ftooling/brand',
     tokensLink: 'Tokens and guidelines',
+    webSystemLink: 'Web system contract',
     tiles: {
       ftooling: { role: 'Parent org. Obsidian Dark and Bone Light, Signal Red', status: 'Organization' },
       fcode: { role: 'Surgical diffs, speed, compiler heat', status: 'Shipped' },
-      fmath: { role: 'Lean 4 proofs, QED clarity', status: 'Blueprint' },
-      fsecurity: { role: 'Focused audit, scope guard', status: 'Blueprint' },
+      fsecurity: { role: 'Fail-closed scope, evidence ledger', status: 'Source' },
+      fmath: { role: 'Exact rationals, Lean 4 QED gate', status: 'Source' },
+      'vertical-template': { role: 'Reusable Vertical Pack v2 scaffold', status: 'Template' },
+      freverse: { role: 'Tear down, rebuild with proof', status: 'M0 Blueprint' },
     },
   },
   faq: {
@@ -456,12 +776,12 @@ export const en: PortalCopy = {
         a: 'Telemetry is opt-in and disabled by default. DO_NOT_TRACK=1 or FCODE_TELEMETRY=0 disables diagnostics globally. Keys, sessions, and repository data stay on your machine.',
       },
       {
-        q: 'Are fmath and fsecurity available to install?',
-        a: 'No. fmath and fsecurity are blueprint products in design. There are no public binaries, repositories, or install commands yet; fcode is the only shipped product.',
+        q: 'Are fsecurity, fmath, and vertical-template available to install?',
+        a: 'They publish public v0.1.0 Rust source at github.com/ftooling/fsecurity, github.com/ftooling/fmath, and github.com/ftooling/vertical-template. There are no GitHub release binaries or installers yet; build from source with Rust 1.90+. freverse is an M0 architecture blueprint with no public repository or binary.',
       },
       {
         q: 'How do I verify an fcode release?',
-        a: 'Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. Code signing is pending SignPath Foundation approval.',
+        a: 'Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.6 artifacts are verified with SHA-256 checksums.',
       },
     ],
   },
@@ -474,13 +794,16 @@ export const en: PortalCopy = {
     github: 'fcode on GitHub',
     releases: 'Releases',
     benchmarks: 'Benchmarks',
+    blog: 'Engineering blog',
     brandRepo: 'ftooling/brand',
     githubOrg: 'GitHub org',
     security: 'Security: security@ftooling.dev',
     contact: 'Contact: hello@ftooling.dev',
     fcodeLive: 'fcode release',
-    fmathStatus: 'fmath · blueprint',
-    fsecurityStatus: 'fsecurity · blueprint',
+    fsecurityStatus: 'fsecurity · v0.1.0 source',
+    fmathStatus: 'fmath · v0.1.0 source',
+    templateStatus: 'vertical-template · v0.1.0 source',
+    freverseStatus: 'freverse · M0 blueprint',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
     privacyNote: 'No trackers. No third-party scripts.',
@@ -491,10 +814,10 @@ export const tr: PortalCopy = {
   meta: {
     title: 'ftooling · yerel Rust ajan araçları',
     description:
-      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir. İlk yayındaki ürün: fcode.',
+      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath ve vertical-template.',
     ogLocale: 'tr_TR',
     ogImageAlt:
-      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fmath ve fsecurity tasarım aşamasında.',
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve vertical-template açık kaynak önizlemesi, freverse M0.',
   },
   ui: {
     skip: 'İçeriğe geç',
@@ -515,12 +838,24 @@ export const tr: PortalCopy = {
     copyAria: 'Kurulum komutunu kopyala',
     wordmarkHint: 'Eğlenceli yazımı aç/kapat',
     externalLabel: 'yeni sekmede açılır',
-    terminalLabel: 'Örnek fcode terminal oturumu',
+    showcaseLabel: 'Gerçek ürün vitrini',
+    showcaseTabsLabel: 'Ürün yüzeyi seç',
+    showcaseCopy: 'Komutu kopyala',
+    showcaseCopied: 'Kopyalandı',
+    showcaseCopyAria: 'Vitrin komutunu kopyala',
+    showcaseReplay: 'Adımları oynat',
+    showcaseReplaying: 'Oynatılıyor',
+    showcaseReplayAria: 'Komut dizisini yeniden oynat',
+    showcaseStepLabel: 'Adım',
+    showcaseCommandLabel: 'Komut',
+    showcaseShotsLabel: 'Depodan gerçek ürün görüntüleri',
+    showcaseSourceNote: 'Komutlar ve seçilen çıktı satırları gerçek araç çalıştırmalarından ve depo dosyalarından alındı.',
   },
   nav: {
     verticals: 'Ürünler',
     substrate: 'Mimari',
     principles: 'İlkeler',
+    blog: 'Blog',
     brand: 'Marka',
     faq: 'SSS',
     docs: 'fcode dokümanları',
@@ -536,13 +871,180 @@ export const tr: PortalCopy = {
     releaseLabel: 'Güncel fcode sürümü',
     releaseNotes: 'Sürüm notları',
     publishedPrefix: 'Yayın tarihi',
-    terminalTitle: 'fcode / cli',
-    terminalMeta: 'Linux / macOS',
+  },
+  showcase: {
+    kicker: 'GERÇEK ÜRÜN VİTRİNİ',
+    title: 'Komutları çalıştır. Çıktıyı oku.',
+    lead: 'Üç ürün, tek daemon dili. Sekmeleri değiştir, komutu kopyala ya da doğrulanmış diziyi yeniden oynat.',
+    tabs: [
+      {
+        id: 'fcode',
+        label: 'fcode',
+        role: 'Yerel Rust kodlama ajanı',
+        status: 'Yayında · {{version}}',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        title: 'fcode / cli + günlük',
+        meta: 'CLI / TUI / Masaüstü',
+        summary:
+          'CLI, Ratatui TUI ve Tauri v2 masaüstü uygulamasının arkasında tek olay kaynaklı daemon. v1.0.6; Vertical Pack v2 panelleri, oturum notları, arka plan turları ve MCP köprü oturum cwd değeri ekler.',
+        steps: [
+          {
+            command: 'fcode --version',
+            output: ['fcode {{version}}'],
+            note: 'Linux, macOS ve Windows için yayınlanan statik Rust ikilisi.',
+          },
+          {
+            command: 'fcode doctor',
+            output: ['doctor: OK'],
+            note: 'Veri dizini, daemon, kimlik bilgileri ve kardeş ikilileri denetler.',
+          },
+          {
+            command:
+              'fcode swarm "Add a small health-check endpoint and verify it with the test suite."',
+            output: [
+              'journal: RunStarted, PlanProposed, CriticReviewed, RunCompleted',
+              'workers: isolated git worktrees, critic veto before spawn',
+            ],
+            note: 'Yerleşik /swarm; planlayıcı ve eleştirmeni istem hilesi değil gerçek motor oturumları olarak çalıştırır.',
+          },
+        ],
+        shotsLabel: 'Depodan gerçek fcode görüntüleri',
+        shots: [
+          {
+            src: '/demo/desktop-dark.png',
+            alt: 'fcode Tauri v2 masaüstü uygulamasının koyu temada oturum çalışma alanı ve diff inceleme panelleri.',
+            caption: 'Tauri v2 masaüstü: oturumlar, diff inceleme, günlük oynatımı.',
+          },
+          {
+            src: '/demo/desktop-swarm.png',
+            alt: 'fcode Tauri v2 masaüstü uygulamasında planlayıcı, eleştirmen ve çalışan durumlarını gösteren yerel /swarm koşusu.',
+            caption: 'Yerleşik /swarm: planlayıcı, eleştirmen ve worktree çalışanları.',
+          },
+        ],
+        links: [
+          { label: 'fcode dokümanları', href: FOOTER_LINKS.docs, external: true },
+          { label: 'GitHub', href: FOOTER_LINKS.github, external: true },
+          { label: 'Sürüm notları', href: FOOTER_LINKS.releases, external: true },
+        ],
+      },
+      {
+        id: 'fsecurity',
+        label: 'fsecurity',
+        role: 'Kapsam sınırlı güvenlik denetimi dikeyi',
+        status: 'Açık kaynak · v0.1.0',
+        accentName: 'Signal Amber',
+        accentHex: '#F59E0B',
+        title: 'fsecurity / /sec-audit + /hack',
+        meta: 'Scope Guard + kanıt defteri',
+        summary:
+          'Kapalı kalan Scope Guard, gizlenmiş kanıt defteri, SARIF 2.1.0 çıktısı ve fcode içinde /sec-audit ile /hack kipleri. v0.1.0 açık kaynak; kaynaktan derlenir, henüz hazır ikili yok.',
+        steps: [
+          {
+            command: 'fsecurity scope init --path scope.toml --mode active --loopback',
+            output: [
+              'wrote scope.toml',
+              'next: edit url_prefixes/cidrs for your authorized targets',
+            ],
+            note: 'Sıkı izin listesi: hedef ekleyene kadar hiçbir şey kapsamda değildir.',
+          },
+          {
+            command:
+              'fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active --json',
+            output: ['"allowed": true', '"target": "local-lab"', '"resolved": ["127.0.0.1"]'],
+            note: 'Loopback için açık bayrak ve eşleşen CIDR ya da URL öneki gerekir.',
+          },
+          {
+            command:
+              'fsecurity scope check --scope scope.toml https://example.com/ --probe active --json',
+            output: [
+              '"allowed": false',
+              '"code": "prefix_not_allowed"',
+              'URL `https://example.com/` is outside the allowlisted URL prefixes',
+            ],
+            note: 'Kapsam dışı hedefler daha soket açılmadan reddedilir.',
+          },
+          {
+            command:
+              'fsecurity scope check --scope scope.toml http://169.254.169.254/latest/meta-data/ --probe passive --json',
+            output: [
+              '"allowed": false',
+              '"code": "metadata_endpoint"',
+              'metadata endpoint `169.254.169.254` is always blocked',
+            ],
+            note: 'Bulut metadata uç noktaları pasif modda bile engellenir.',
+          },
+          {
+            command: 'fsecurity findings list --json',
+            output: ['"count": 0', '"ledger": ".fsecurity/ledger.sqlite"', '"ok": true'],
+            note: 'Tekilleştirme anahtarları, kanıt özetleri ve gizleme SQLite ile yalnızca ekleme yapılan evidence.jsonl dosyasındadır.',
+          },
+        ],
+        shotsLabel: '',
+        shots: [],
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
+          { label: 'Eklenti manifesti', href: `${FOOTER_LINKS.fsecurity}/blob/main/plugin/fcode-plugin.toml`, external: true },
+        ],
+      },
+      {
+        id: 'fmath',
+        label: 'fmath',
+        role: 'Kanıt taşıyan kesin matematik dikeyi',
+        status: 'Açık kaynak · v0.1.0',
+        accentName: 'Proof Cobalt',
+        accentHex: '#3B82F6',
+        title: 'fmath / /math + /prove',
+        meta: 'Kesin motor + kanıt defteri',
+        summary:
+          'Kesin rasyoneller, rasyonel fonksiyon denkliği, deterministik karşı örnekler ve sorry reddeden Lean 4 QED kapısı. fcode içinde /math ve /prove kipleri. v0.1.0 açık kaynak; henüz hazır ikili yok.',
+        steps: [
+          {
+            command: 'fmath eval "(x + 1/6) / 2" --var x=1/3 --json',
+            output: ['"canonical": "1/4"', '"numerator": "1"', '"denominator": "4"'],
+            note: 'En sade biçimde kesin rasyonel aritmetik: 0.25 değil 1/4.',
+          },
+          {
+            command: 'fmath check-equiv "(x + 1)^2" "x^2 + 2*x + 1" --json',
+            output: [
+              '"equivalent": true',
+              '"status": "equivalent"',
+              '"method": "rational_function_normalization"',
+            ],
+            note: 'Özdeşlik, rasyonel fonksiyonlar çapraz çarpılarak kanıtlanır.',
+          },
+          {
+            command: 'fmath check-equiv "(x + 1)^2" "x^2 + 2*x + 2" --json',
+            output: [
+              '"equivalent": false',
+              '"status": "not_equivalent"',
+              '"counterexample": {"x": "-3", "lhs": "4", "rhs": "5"}',
+            ],
+            note: 'Yanlış özdeşlik somut karşı örnekle çürütülür, elle geçiştirilmez.',
+          },
+          {
+            command: 'fmath panel status_ledger',
+            output: [
+              '"label": "QED formal", "value": "0"',
+              '"label": "Lean backend", "value": "unavailable"',
+              '"label": "Z3 backend", "value": "unavailable"',
+            ],
+            note: 'Arka uçlar dürüstçe algılanır; QED formal yalnızca kapalı kalan Lean 4 kapısı geçince yazılır.',
+          },
+        ],
+        shotsLabel: '',
+        shots: [],
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
+          { label: 'Eklenti manifesti', href: `${FOOTER_LINKS.fmath}/blob/main/plugin/fcode-plugin.toml`, external: true },
+        ],
+      },
+    ],
   },
   substrate: {
     kicker: '01 / MİMARİ',
     title: 'Her ürünün altında tek yerel motor.',
-    lead: 'Her ftooling ürünü tek bir yerel Rust çekirdeği için tasarlandı: olay kaynaklı günlük, açık onaylar ve makinede kalan çıktılar. fcode bunu bugün kanıtlıyor; fmath ve fsecurity sırada.',
+    lead: 'Her ftooling ürünü tek bir yerel Rust çekirdeği için tasarlandı: olay kaynaklı günlük, açık onaylar ve makinede kalan çıktılar. fcode bunu bugün kanıtlıyor; fsecurity, fmath ve vertical-template bunu genişletiyor.',
     items: [
       {
         num: '01',
@@ -567,12 +1069,12 @@ export const tr: PortalCopy = {
       {
         num: '05',
         title: 'Sıfır çalışma zamanı yükü',
-        body: 'Statik Rust ikilileri; Python, Node ya da Electron sarmalayıcısı yok. fcode --version yaklaşık 1 ms’de açılır, boştaki daemon yaklaşık 14 MiB kalır.',
+        body: 'Statik Rust ikilileri; Python, Node ya da Electron sarmalayıcısı yok. fcode --version yaklaşık 1 ms’de açılır, boştaki daemon yaklaşık 15 MiB kalır.',
       },
       {
         num: '06',
-        title: 'Kesin güvenlik sınırları',
-        body: 'Model izin listeleri, yetki kapsamlı eklentiler, çalışma alanı kökü kontrolleri ve gizli sağlayıcı yedeği yok. Bir işlem sınırı aşacaksa önce sorar.',
+        title: 'Kapalı kalan dikeyler',
+        body: 'Vertical Pack v2 sınırlı bildirimsel panelleri, yetenek alt kümelerini ve çalışma alanı aktarılan MCP köprülerini barındırır. Alan araçları kapsam dışı işlemi reddeder.',
       },
     ],
     footnote: 'Bunlar fcode motorunun yayındaki özellikleri. Ayrıntılar fcode dokümanlarında ve benchmark raporunda.',
@@ -581,13 +1083,15 @@ export const tr: PortalCopy = {
   },
   verticals: {
     kicker: '02 / ÜRÜNLER',
-    title: 'Üç zorlu alan. Tek dil.',
-    lead: 'Her ürün aynı yerel çekirdekte kendi işareti, vurgu rengi ve iş akışıyla çalışır; motor, marka ve sürüm disiplini ortak.',
+    title: 'Dört zorlu alan. Tek dil.',
+    lead: 'fcode sürüm ikilileriyle yayında. fsecurity, fmath ve vertical-template GitHub üzerinde v0.1.0 kaynağı yayınlıyor; freverse M0 taslağı. Her kart gerçek sınırını yazar.',
     accentLabel: 'Vurgu',
     licenseLabel: 'Lisans',
     statusShipped: 'Yayında',
-    statusBlueprint: 'Taslak',
-    blueprintNote: 'Tasarım aşamasında. Henüz herkese açık bir ikili ya da depo yok.',
+    highlightsLabel: 'v1.0.6 öne çıkanlar',
+    capabilitiesLabel: 'Yetenekler',
+    boundaryLabel: 'Sınır',
+    releasesLabel: 'Sürüm notları',
     fcode: {
       role: 'Yerel Rust kodlama ajanı',
       blurb:
@@ -596,17 +1100,101 @@ export const tr: PortalCopy = {
       github: 'GitHub',
       release: 'Sürüm notları',
       platforms: 'Linux / macOS / Windows',
+      highlights: [
+        'Vertical Pack v2 + bildirimsel UI panelleri: masaüstü ve TUI içinde ana makinenin çizdiği sınırlı JSON panelleri.',
+        'Arka plan turları: daemon’a ait görevler pencere kapansa ya da bağlantı kopsa da SSE oynatımıyla sürer.',
+        'Oturum notları: SQLite session_notes, CLI fcode notes, TUI /note, masaüstü denetçisi, transkript dışa aktarımı.',
+        'MCP köprü oturum cwd değeri: stdio köprüleri yapılandırma ya da veri dizinini değil oturum çalışma alanını devralır.',
+        'SignPath Foundation test imzalama doğrulandı. Üretim Authenticode imzalama HSM sürüm sertifikası çıkınca açılır; bugün SHA256SUMS.txt ile doğrula.',
+      ],
     },
-    fmath: {
-      role: 'Biçimsel doğrulama aracı',
-      blurb:
-        'Lean 4 kanıt durumları, QED kontrolleri ve makineyle doğrulanmış kesinlik için spesifikasyondan kanıta döngüler. Planlanan yerel çekirdek için tasarlandı.',
-    },
-    fsecurity: {
-      role: 'Güvenlik denetimi aracı',
-      blurb:
-        'Belirlenen kapsamda keşif, odaklı denetim turları ve sınır dışına çıkmayan koruma hatları. Matrix yeşili yerine Signal Amber. Planlanan yerel çekirdek için tasarlandı.',
-    },
+    cards: [
+      {
+        slug: 'fsecurity',
+        role: 'Kapsam sınırlı güvenlik denetimi dikeyi',
+        version: 'v0.1.0',
+        status: 'Açık kaynak',
+        accentName: 'Signal Amber',
+        accentHex: '#F59E0B',
+        blurb:
+          'Kapalı kalan Scope Guard, gizlenmiş kanıt defteri, deterministik Markdown / SARIF 2.1.0 / HackerOne çıktısı ve fcode için /sec-audit, /hack, /bounty kipleri.',
+        capabilities: [
+          'Sıkı scope.toml izin ve ret listeleri, DNS sabitli SSRF kontrolleri',
+          'Metadata ve link-local her zaman engelli; loopback açık bayrak ister',
+          'SQLite ve append-only evidence.jsonl defteri, kanıt özetleri',
+          '10 şema kilitli MCP aracı ve 4 bildirimsel panel',
+        ],
+        boundary:
+          'v0.1.0 açık kaynak. Rust 1.90+ ile kaynaktan derlenir; henüz GitHub sürüm ikilisi yok. Raporlar insan incelemesi için taslaktır, otomatik gönderilmez.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fsecurity, external: true },
+          { label: 'Scope Guard dokümanı', href: `${FOOTER_LINKS.fsecurity}/blob/main/docs/SCOPE_GUARD.md`, external: true },
+        ],
+      },
+      {
+        slug: 'fmath',
+        role: 'Kanıt taşıyan kesin matematik dikeyi',
+        version: 'v0.1.0',
+        status: 'Açık kaynak',
+        accentName: 'Proof Cobalt',
+        accentHex: '#3B82F6',
+        blurb:
+          'Kesin rasyonel aritmetik, karşı örnekli rasyonel fonksiyon denkliği, isteğe bağlı Lean 4 ve Z3 kapıları ve sıkı durum kuralları olan SQLite kanıt defteri.',
+        capabilities: [
+          'Kesin tam sayılar, rasyoneller, ifadeler, matrisler ve istatistik',
+          'Lean 4 QED kapısı sorry, admit ve onaysız aksiyomları reddeder',
+          'Z3 SMT-LIB2 koşucusu; sınırlı süre, bellek ve model çıkarımı',
+          '11 şema kilitli MCP aracı ve 4 bildirimsel panel',
+        ],
+        boundary:
+          'v0.1.0 açık kaynak. Rust 1.90+ ile kaynaktan derlenir; henüz GitHub sürüm ikilisi yok. Lean, Z3 ve SymPy isteğe bağlıdır ve eksikse dürüstçe bildirilir.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.fmath, external: true },
+          { label: 'Biçimsel sağlamlık', href: `${FOOTER_LINKS.fmath}/blob/main/docs/FORMAL_SOUNDNESS.md`, external: true },
+        ],
+      },
+      {
+        slug: 'vertical-template',
+        role: 'Yeniden kullanılabilir Vertical Pack v2 şablonu',
+        version: 'v0.1.0',
+        status: 'Açık kaynak',
+        accentName: 'Steel Slate',
+        accentHex: '#64748B',
+        blurb:
+          'Yeni fcode dikeyleri için başlangıç: Vertical Pack v2 manifesti, ortak panel JSON sözleşmesi, rmcp 3.14 stdio sunucusu ve Python kurulum betiği.',
+        capabilities: [
+          'Kipler, komutlar, MCP köprüsü ve 5 panelli doğrulanan manifest',
+          'SHA-256 şema kilidi testleri ve panel sözleşmesi denetimi',
+          'Python ve Rust iskelet testleriyle kurulum betiği',
+          'WCAG AA kontrast kontrollü Steel Slate varsayılanları',
+        ],
+        boundary:
+          'v0.1.0 açık kaynak. Rust 1.90+ ile kaynaktan derlenir; henüz GitHub sürüm ikilisi yok. Son kullanıcı aracı değil, yeni dikey paketi iskelesidir.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.verticalTemplate, external: true },
+          { label: 'Vertical Pack v2', href: `${FOOTER_LINKS.verticalTemplate}/blob/main/docs/VERTICAL_PACK_V2.md`, external: true },
+        ],
+      },
+      {
+        slug: 'freverse',
+        role: 'Tersine mühendislik dikeyi taslağı',
+        version: 'M0',
+        status: 'Taslak',
+        accentName: 'Acid Lime',
+        accentHex: '#84CC16',
+        blurb:
+          'Yazılımı atıf verilebilir kanıta indir, sonra fark denetimleriyle uyumlu ve doğrulanmış bir yenisini kur. Vertical Pack v2 sözleşmesi üzerine kurulur.',
+        capabilities: [
+          'Kanıt öncelikli ikili, protokol ve çıktı incelemesi (planlanan)',
+          'Fark doğrulamalı temiz oda yeniden kurma (planlanan)',
+          'Tipli araçlar, salt okunur varsayılan, açık operatör onayı (planlanan)',
+          'Acid Lime #84CC16 vurgu ve ters chevron işareti',
+        ],
+        boundary:
+          'M0 mimari taslağı. Henüz açık depo, ikili, sürüm ya da kurulum komutu yok.',
+        links: [],
+      },
+    ],
   },
   principles: {
     kicker: '03 / ÇALIŞMA İLKELERİ',
@@ -626,12 +1214,12 @@ export const tr: PortalCopy = {
       {
         num: '03',
         title: 'Hazır olunca yayınla',
-        body: 'fcode sağlama toplamları ve kurulum betikleriyle yayında. fmath ve fsecurity, ikilileri çıkana kadar taslak etiketiyle kalır.',
+        body: 'fcode sağlama toplamları ve kurulum betikleriyle yayında. fsecurity, fmath ve vertical-template v0.1.0 kaynağını yayınlar ve bunu açıkça söyler. freverse M0 taslağı etiketiyle kalır.',
       },
       {
         num: '04',
         title: 'Tüm katmanlar Rust',
-        body: 'Daemon’dan Tauri masaüstü uygulamasına kadar her şey Rust. Bağımlılık ağacında Python, Node ya da Electron sarmalayıcısı yok.',
+        body: 'Daemon’dan Tauri masaüstüne ve dikey araçlara kadar her şey Rust. Çalışma zamanı bağımlılık ağacında Python, Node ya da Electron sarmalayıcısı yok.',
       },
     ],
     quote: 'Pano izlemek yerine diff okuyan mühendisler için.',
@@ -660,16 +1248,19 @@ export const tr: PortalCopy = {
     kicker: '05 / İSİM VE MARKA',
     title: 'Kodda resmi, üzerine gelince eğlenceli.',
     p1: 'ftooling; paketlerde, DNS’te, kurulumlarda ve izin listelerinde resmi isim. Wordmark’a gelince ya da dokununca f*ck’li yazım çıkar: gece 02.00’de kırılan bir sürüm derlemesinin sesi.',
-    p2: 'Aynı kural her üründe geçerli. fcode, fmath ve fsecurity; ikililerde, depolarda, URL’lerde, kurulumlarda ve arama sonuçlarında hep sade kalır. Eğlenceli yazım isteğe bağlıdır, hiçbir komuta girmez.',
-    familyTitle: 'Dört işaret, tek siluet.',
-    familyNote: 'Her ürün çentikli f siluetini korur ve tek bir geometrik imza ekler: fcode için yuvarlak çubuk, fmath için eğik çizgi, fsecurity için denetim üçgeni.',
+    p2: 'Aynı kural her üründe geçerli. fcode, fsecurity, fmath, vertical-template ve freverse; ikililerde, depolarda, URL’lerde, kurulumlarda ve arama sonuçlarında hep sade kalır. Eğlenceli yazım isteğe bağlıdır, hiçbir komuta girmez.',
+    familyTitle: 'Altı işaret, tek siluet.',
+    familyNote: 'Her ürün çentikli f siluetini korur ve tek bir geometrik imza ekler: fcode için yuvarlak çubuk, fsecurity için denetim üçgeni, fmath için eğik çizgi, vertical-template için katmanlı çubuklar, freverse için ters chevron.',
     repoLink: 'ftooling/brand',
     tokensLink: 'Token’lar ve kılavuz',
+    webSystemLink: 'Web sistemi sözleşmesi',
     tiles: {
       ftooling: { role: 'Çatı kuruluş. Obsidian Dark ve Bone Light, Signal Red', status: 'Çatı kuruluş' },
       fcode: { role: 'Cerrahi diff’ler, hız, hızlı derleme', status: 'Yayında' },
-      fmath: { role: 'Lean 4 kanıtları, QED netliği', status: 'Taslak' },
-      fsecurity: { role: 'Odaklı denetim, kapsam koruması', status: 'Taslak' },
+      fsecurity: { role: 'Kapalı kalan kapsam, kanıt defteri', status: 'Kaynak' },
+      fmath: { role: 'Kesin rasyoneller, Lean 4 QED kapısı', status: 'Kaynak' },
+      'vertical-template': { role: 'Vertical Pack v2 iskelesi', status: 'Şablon' },
+      freverse: { role: 'Parçala, kanıtla yeniden kur', status: 'M0 Taslak' },
     },
   },
   faq: {
@@ -690,12 +1281,12 @@ export const tr: PortalCopy = {
         a: 'Telemetri isteğe bağlıdır ve varsayılan olarak kapalıdır. DO_NOT_TRACK=1 ya da FCODE_TELEMETRY=0 tanılarını tamamen kapatır. Anahtarlar, oturumlar ve depo verileri makinede kalır.',
       },
       {
-        q: 'fmath ve fsecurity kurulabilir mi?',
-        a: 'Hayır. fmath ve fsecurity tasarım aşamasındaki taslak ürünlerdir. Henüz herkese açık ikili, depo ya da kurulum komutu yoktur; yayındaki tek ürün fcode’tur.',
+        q: 'fsecurity, fmath ve vertical-template kurulabilir mi?',
+        a: 'github.com/ftooling/fsecurity, github.com/ftooling/fmath ve github.com/ftooling/vertical-template adreslerinde v0.1.0 Rust kaynağı herkese açık. Henüz GitHub sürüm ikilisi ya da kurulum dosyası yok; Rust 1.90+ ile kaynaktan derlenir. freverse açık depo ya da ikili olmayan M0 mimari taslağıdır.',
       },
       {
         q: 'Bir fcode sürümünü nasıl doğrularım?',
-        a: 'Arşivleri ya da kurulum dosyalarını GitHub sürüm sayfasından indir ve SHA256SUMS.txt dosyasını doğrula. Kurulum betikleri PATH’e dokunmadan önce sağlama toplamını kontrol eder. Kod imzalama SignPath Foundation onayı bekliyor.',
+        a: 'Arşivleri ya da kurulum dosyalarını GitHub sürüm sayfasından indir ve SHA256SUMS.txt dosyasını doğrula. Kurulum betikleri PATH’e dokunmadan önce sağlama toplamını kontrol eder. SignPath Foundation fcode’u onayladı ve GitHub Actions test imzalaması doğrulandı; üretim Authenticode imzalama HSM sürüm sertifikası çıkınca açılır, bu yüzden v1.0.6 dosyaları SHA-256 sağlama toplamıyla doğrulanır.',
       },
     ],
   },
@@ -708,13 +1299,16 @@ export const tr: PortalCopy = {
     github: 'GitHub’da fcode',
     releases: 'Sürümler',
     benchmarks: 'Benchmark sonuçları',
+    blog: 'Mühendislik blogu',
     brandRepo: 'ftooling/brand',
     githubOrg: 'GitHub organizasyonu',
     security: 'Güvenlik: security@ftooling.dev',
     contact: 'İletişim: hello@ftooling.dev',
     fcodeLive: 'fcode sürümü',
-    fmathStatus: 'fmath · taslak',
-    fsecurityStatus: 'fsecurity · taslak',
+    fsecurityStatus: 'fsecurity · v0.1.0 kaynak',
+    fmathStatus: 'fmath · v0.1.0 kaynak',
+    templateStatus: 'vertical-template · v0.1.0 kaynak',
+    freverseStatus: 'freverse · M0 taslak',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
     privacyNote: 'İzleyici yok. Üçüncü taraf betiği yok.',

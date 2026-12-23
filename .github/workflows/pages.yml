@@ -42,6 +42,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm test:release
           pnpm test:llms
+          pnpm test:blog
           pnpm build
           pnpm verify
       - name: Install Playwright Chromium
@@ -99,5 +100,5 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 20 \
             -X POST "https://api.indexnow.org/indexnow" \
             -H "Content-Type: application/json; charset=utf-8" \
-            --data "{\"host\":\"ftooling.dev\",\"key\":\"${INDEXNOW_KEY}\",\"keyLocation\":\"https://ftooling.dev/${INDEXNOW_KEY}.txt\",\"urlList\":[\"https://ftooling.dev/\",\"https://ftooling.dev/tr/\",\"https://ftooling.dev/fcode/\"]}" \
+            --data "{\"host\":\"ftooling.dev\",\"key\":\"${INDEXNOW_KEY}\",\"keyLocation\":\"https://ftooling.dev/${INDEXNOW_KEY}.txt\",\"urlList\":[\"https://ftooling.dev/\",\"https://ftooling.dev/tr/\",\"https://ftooling.dev/blog/\",\"https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits\",\"https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools\",\"https://ftooling.dev/fcode/\"]}" \
             -w "indexnow_http=%{http_code}\n"

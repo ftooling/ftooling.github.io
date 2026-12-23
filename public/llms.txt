@@ -1,6 +1,6 @@
 # ftooling
 
-> Local-first Rust agent tools for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal in English and Turkish.
+> Local-first Rust agent tools for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal in English and Turkish, engineering blog in English.
 
 Base URL: https://ftooling.dev/
 
@@ -8,20 +8,24 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 
 ## Products
 
-- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, 330+ providers, and built-in /swarm. Releases: https://github.com/ftooling/fcode/releases
-- [fmath](https://ftooling.dev/#verticals): Blueprint, in design. Formal verification tool for Lean 4 proof states and QED checks on the same planned native core. No public binary or repo yet.
-- [fsecurity](https://ftooling.dev/#verticals): Blueprint, in design. Security audit tool for scoped recon, focused audit passes, and scope guardrails on the same planned native core. No public binary or repo yet.
+- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, 330+ providers, built-in /swarm, and Vertical Pack v2 panels. Releases: https://github.com/ftooling/fcode/releases
+- [fsecurity](https://github.com/ftooling/fsecurity): Public source v0.1.0. Scope-bound security audit vertical for fcode: fail-closed Scope Guard, redacted evidence ledger, SARIF 2.1.0, /sec-audit, /hack, and /bounty modes. No GitHub release binaries yet; build from source.
+- [fmath](https://github.com/ftooling/fmath): Public source v0.1.0. Proof-carrying exact math vertical for fcode: exact rationals, counterexamples, Lean 4 sorry-rejecting QED gate, /math and /prove modes. No GitHub release binaries yet; build from source.
+- [vertical-template](https://github.com/ftooling/vertical-template): Public source v0.1.0. Reusable Rust Vertical Pack v2 template for fcode with locked MCP panel contract, hydration script, and Steel Slate defaults. No GitHub release binaries yet.
+- [freverse](https://ftooling.dev/#verticals): M0 blueprint. Reverse engineering and clean-room reconstruction vertical for fcode with Acid Lime accent. No public repository, binary, or install command yet.
 
-## Portal
+## Portal and blog
 
-- [Portal (EN)](https://ftooling.dev/): Architecture, products, principles, evidence, install commands, brand family, and FAQ.
+- [Portal (EN)](https://ftooling.dev/): Architecture, product showcase, products, principles, evidence, install commands, brand family, and FAQ.
 - [Portal (TR)](https://ftooling.dev/tr/): Turkish portal with the same facts, links, and live release data.
-- [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, architecture, standards, verified benchmarks with caveats, and blueprint scope.
+- [Engineering blog](https://ftooling.dev/blog/): Code-backed architecture notes and RSS at https://ftooling.dev/blog/rss.xml.
+- [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, architecture, standards, verified benchmarks with caveats, product boundaries, and brand contract.
 
 ## Brand and docs
 
 - [fcode docs](https://ftooling.dev/fcode/): Official fcode documentation maintained in the fcode repository and deployed at /fcode/.
-- [ftooling/brand](https://github.com/ftooling/brand): Four-product mark family, Obsidian Dark and Bone Light tokens, brand-copy contract, self-hosted fonts, social cards, and anti-slop guidelines.
+- [ftooling/brand](https://github.com/ftooling/brand): Six-mark family, Obsidian Dark and Bone Light tokens, brand-copy contract, self-hosted fonts, social cards, and anti-slop guidelines.
+- [Web system contract](https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md): Shared layout, 1px grid, radii, navbar/footer alignment, and product showcase contract for ftooling.dev and ftooling.dev/fcode/.
 
 ## Organization and security
 
