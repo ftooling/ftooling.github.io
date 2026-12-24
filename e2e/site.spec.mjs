@@ -121,6 +121,12 @@ async function expectNoOverflow(page, label) {
       '.mobile-nav',
       '.blog-row',
       '.post-body',
+      '.surface-grid',
+      '.surface-card',
+      '.ecosystem',
+      '.ecosystem-groups',
+      '.facts-table-wrap',
+      '.facts-definition',
     ]
     const offenders = []
     for (const el of document.querySelectorAll(selectors.join(','))) {
@@ -157,7 +163,17 @@ async function waitForScrollSettled(page) {
 }
 
 async function brokenImages(page) {
-  await page.waitForFunction(() => [...document.images].every((image) => image.complete))
+  await page.evaluate(async () => {
+    const step = Math.max(300, Math.floor(window.innerHeight * 0.8))
+    for (let y = 0; y <= document.body.scrollHeight; y += step) {
+      window.scrollTo(0, y)
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+    window.scrollTo(0, 0)
+  })
+  await page.waitForFunction(() => [...document.images].every((image) => image.complete), undefined, {
+    timeout: 15000,
+  })
   return page.evaluate(() =>
     [...document.images]
       .map((image) => ({ src: image.src, ok: image.complete && image.naturalWidth > 0 }))
@@ -614,7 +630,7 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
       href,
     )
   }
-  expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('en')
 
   await page.locator('.lang-switch a[href="/tr/"]').click()
   await page.waitForURL(`${ORIGIN}/tr/`)
@@ -637,7 +653,7 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
     'content',
     /fcode, fsecurity, fmath, freverse ve vertical-template\./,
   )
-  expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBe('tr')
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('tr')
 
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
   await page.waitForURL(`${ORIGIN}/tr/`)
@@ -646,7 +662,7 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
   await page.locator('.lang-switch a[href="/"]').click()
   await page.waitForURL(`${ORIGIN}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
-  expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBe('en')
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('en')
   await page.reload({ waitUntil: 'networkidle' })
   await expect(page).toHaveURL(`${ORIGIN}/`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
@@ -742,7 +758,7 @@ for (const viewport of VIEWPORTS) {
           ({ nextTheme, nextLocale }) => {
             try {
               localStorage.setItem('ft-theme', nextTheme)
-              localStorage.setItem('ft-locale', nextLocale)
+              localStorage.setItem('ftooling-locale', nextLocale)
             } catch {
               // Ignore storage errors.
             }
@@ -757,7 +773,7 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator('html'), label).toHaveAttribute('data-theme', theme)
         await expect(page.locator('html'), label).toHaveAttribute('lang', locale.lang)
         await expect(page.locator('h1'), label).toHaveCount(1)
-        for (const id of ['main-content', 'substrate', 'verticals', 'principles', 'evidence', 'brand', 'faq']) {
+        for (const id of ['main-content', 'surfaces', 'substrate', 'verticals', 'principles', 'evidence', 'brand', 'facts', 'faq']) {
           await expect(page.locator(`#${id}`), `${label} #${id}`).toBeVisible()
         }
         await expectNoOverflow(page, label)
@@ -816,7 +832,7 @@ test('accessible contrast, skip link, keyboard focus, and alt text in both theme
         ({ nextTheme, nextLocale }) => {
           try {
             localStorage.setItem('ft-theme', nextTheme)
-            localStorage.setItem('ft-locale', nextLocale)
+            localStorage.setItem('ftooling-locale', nextLocale)
           } catch {
             // Ignore storage errors.
           }
@@ -881,8 +897,8 @@ test('hero fcode CTAs force a full document navigation instead of VitePress SPA 
   browser,
 }) => {
   const locales = [
-    { path: '/', label: 'Explore fcode' },
-    { path: '/tr/', label: 'fcode’u incele' },
+    { path: '/', label: 'Explore fcode', href: 'https://ftooling.dev/fcode/', locale: 'en' },
+    { path: '/tr/', label: 'fcode’u incele', href: 'https://ftooling.dev/fcode/tr/', locale: 'tr' },
   ]
   for (const locale of locales) {
     const context = await browser.newContext()
@@ -904,15 +920,15 @@ test('hero fcode CTAs force a full document navigation instead of VitePress SPA 
     await page.goto(`${ORIGIN}${locale.path}`, { waitUntil: 'networkidle' })
     const cta = page.locator('.hero-actions a.btn-primary')
     await expect(cta).toHaveText(new RegExp(locale.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
-    await expect(cta).toHaveAttribute('href', 'https://ftooling.dev/fcode/')
+    await expect(cta).toHaveAttribute('href', locale.href)
     await expect(cta).toHaveAttribute('target', '_self')
     await page.evaluate(() => {
       window.__ftPortalMarker = 'same-document'
     })
-    await Promise.all([page.waitForURL('https://ftooling.dev/fcode/'), cta.click()])
+    await Promise.all([page.waitForURL(locale.href), cta.click()])
     await page.waitForLoadState('load')
     expect(context.pages(), 'CTA stays in the same tab').toHaveLength(1)
-    expect(documentRequests, 'full document request to /fcode/').toBe(1)
+    expect(documentRequests, `full document request to ${locale.href}`).toBe(1)
     await expect(page.locator('[data-fcode-docs="live"]')).toBeVisible()
     expect(await page.locator('body').innerText()).not.toContain('404 Page Not Found')
     expect(
@@ -929,14 +945,31 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
   request,
 }) => {
   const tracker = trackPage(page)
-  for (const pathname of ['/', '/tr/']) {
+  for (const pathname of ['/', '/tr/', '/blog/', '/tr/blog/']) {
     const response = await request.get(`${ORIGIN}${pathname}`)
     expect(response.status(), `${pathname} status`).toBe(200)
     const html = await response.text()
     expect(html).not.toContain(OLD_VERSION)
-    expect(html).toContain('https://ftooling.dev/fcode/')
-    expect(html).toContain('https://ftooling.dev/fcode/benchmarks')
-    expect(html).toContain('https://ftooling.dev/fcode/standards')
+    const isTr = pathname.startsWith('/tr/')
+    const fcodeBase = isTr ? 'https://ftooling.dev/fcode/tr/' : 'https://ftooling.dev/fcode/'
+    if (pathname === '/' || pathname === '/tr/') {
+      expect(html).toContain(fcodeBase)
+      expect(html).toContain(`${fcodeBase}benchmarks`)
+      expect(html).toContain(`${fcodeBase}standards`)
+      expect(html).toContain(`${fcodeBase}security`)
+    }
+    const fcodeAnchors = [...html.matchAll(/<a\b[^>]*href="(https:\/\/ftooling\.dev\/fcode[^"]*)"[^>]*>/g)]
+    for (const match of fcodeAnchors) {
+      const tag = match[0]
+      const href = match[1]
+      expect(tag, `${pathname} ${href} target`).toContain('target="_self"')
+      if (isTr) {
+        expect(href, `TR fcode link on ${pathname}`).toMatch(/^https:\/\/ftooling\.dev\/fcode\/tr(\/|#|$)/)
+      } else {
+        expect(href, `EN fcode link on ${pathname}`).not.toMatch(/\/fcode\/tr(\/|#|$)/)
+        expect(href, `EN fcode link on ${pathname}`).toMatch(/^https:\/\/ftooling\.dev\/fcode(\/|#|$)/)
+      }
+    }
 
     const internal = new Set()
     const assets = new Set()
@@ -947,11 +980,6 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
       }
       expect(value.startsWith('http://'), `insecure link ${value}`).toBe(false)
       if (value.startsWith('https://')) {
-        if (value.startsWith('https://ftooling.dev/fcode')) {
-          expect(value, `fcode link on ${pathname}`).toMatch(
-            /^https:\/\/ftooling\.dev\/fcode(\/|#|$)/,
-          )
-        }
         continue
       }
       const resolved = new URL(value, `${ORIGIN}${pathname}`).href
@@ -984,7 +1012,9 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'User-agent: OAI-SearchBot',
         'User-agent: ChatGPT-User',
         'User-agent: PerplexityBot',
+        'User-agent: Perplexity-User',
         'User-agent: Claude-SearchBot',
+        'User-agent: Claude-User',
         'User-agent: Applebot',
         'User-agent: Yandex',
         'Sitemap: https://ftooling.dev/sitemap.xml',
@@ -996,9 +1026,15 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
       [
         '<loc>https://ftooling.dev/</loc>',
         '<loc>https://ftooling.dev/tr/</loc>',
+        '<loc>https://ftooling.dev/blog/</loc>',
+        '<loc>https://ftooling.dev/tr/blog/</loc>',
+        '<loc>https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits</loc>',
+        '<loc>https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools</loc>',
         '<lastmod>',
-        'hreflang="tr-TR"',
-        'hreflang="en-US"',
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml"',
+        'hreflang="tr"',
+        'hreflang="en"',
+        'hreflang="x-default"',
       ],
     ],
     [
@@ -1013,8 +1049,14 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'github.com/ftooling/freverse',
         'static-only and fail-closed',
         'https://ftooling.dev/fcode/',
+        'https://ftooling.dev/fcode/tr/',
         'https://ftooling.dev/llms-full.txt',
         'https://ftooling.dev/blog/',
+        'https://ftooling.dev/blog/rss.xml',
+        'https://ftooling.dev/tr/blog/',
+        'https://ftooling.dev/tr/blog/rss.xml',
+        'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+        'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       ],
     ],
     [
@@ -1033,6 +1075,12 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
         'brew install ftooling/tap/fcode',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+        'https://ftooling.dev/blog/rss.xml',
+        'https://ftooling.dev/tr/blog/',
+        'https://ftooling.dev/tr/blog/rss.xml',
+        'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+        'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
+        'https://ftooling.dev/fcode/tr/',
       ],
     ],
     ['site.webmanifest', ['"name": "ftooling"', '#090d12', 'icon-192.png', 'icon-512.png']],
@@ -1063,8 +1111,22 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/tr/',
+        'https://ftooling.dev/tr/blog/',
+        'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+        'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       ])
       expect(body).not.toContain('README')
+      const urlBlocks = [...body.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1])
+      for (const block of urlBlocks) {
+        expect(block).toContain('hreflang="en"')
+        expect(block).toContain('hreflang="tr"')
+        expect(block).toContain('hreflang="x-default"')
+        const en = block.match(/hreflang="en" href="([^"]+)"/)?.[1]
+        const tr = block.match(/hreflang="tr" href="([^"]+)"/)?.[1]
+        const xDefault = block.match(/hreflang="x-default" href="([^"]+)"/)?.[1]
+        expect(tr?.startsWith('https://ftooling.dev/tr/')).toBe(true)
+        expect(xDefault).toBe(en)
+      }
     }
     if (file === 'llms-full.txt') {
       expect(body).not.toContain(OLD_VERSION)
@@ -1091,7 +1153,8 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
     )
   expect(fcodeAnchors.length).toBeGreaterThan(0)
   for (const link of fcodeAnchors) {
-    expect(link.target, `fcode link ${link.href} must set target to bypass the SPA router`).toBeTruthy()
+    expect(link.target, `fcode link ${link.href} must use target="_self"`).toBe('_self')
+    expect(link.href).not.toContain('/fcode/tr/')
   }
   await expect(page.locator('.hero-actions a.btn-primary')).toHaveAttribute('target', '_self')
   await expectNoOverflow(page, 'link audit page')
@@ -1530,29 +1593,83 @@ test('ecosystem catalog shows fcode v1.0.6 highlights and honest public product 
   expectClean(tracker)
 })
 
-const BLOG_POSTS = [
-  {
-    slug: 'one-sqlite-wal-daemon-and-anchored-edits',
-    title: 'One SQLite WAL daemon and anchored edits',
-    needles: ['UNIQUE(session_id, seq)', 'LINE#HASH', 'SIGKILL', '46,269 edits/s', '51396888809'],
-  },
-  {
-    slug: 'vertical-packs-and-fail-closed-domain-tools',
-    title: 'Vertical packs and fail-closed domain tools',
-    needles: [
-      'scope_guard_status',
-      'metadata_endpoint',
-      'sorryAx',
-      'rational_function_normalization',
-      'mode_capability_missing',
-      'goblin',
-      'freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz',
-      'dynamic_disabled',
-    ],
-  },
-]
+const BLOG_POSTS = {
+  en: [
+    {
+      slug: 'one-sqlite-wal-daemon-and-anchored-edits',
+      path: '/blog/one-sqlite-wal-daemon-and-anchored-edits',
+      title: 'One SQLite WAL daemon and anchored edits',
+      needles: ['UNIQUE(session_id, seq)', 'LINE#HASH', 'SIGKILL', '46,269 edits/s', '51396888809'],
+    },
+    {
+      slug: 'vertical-packs-and-fail-closed-domain-tools',
+      path: '/blog/vertical-packs-and-fail-closed-domain-tools',
+      title: 'Vertical packs and fail-closed domain tools',
+      needles: [
+        'scope_guard_status',
+        'metadata_endpoint',
+        'sorryAx',
+        'rational_function_normalization',
+        'mode_capability_missing',
+        'goblin',
+        'freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz',
+        'dynamic_disabled',
+      ],
+    },
+  ],
+  tr: [
+    {
+      slug: 'one-sqlite-wal-daemon-and-anchored-edits',
+      path: '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+      title: 'Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler',
+      needles: ['UNIQUE(session_id, seq)', 'LINE#HASH', 'SIGKILL', '46,269 edits/s', '51396888809'],
+    },
+    {
+      slug: 'vertical-packs-and-fail-closed-domain-tools',
+      path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
+      title: 'Vertical Pack’ler ve kapalı kalan alan araçları',
+      needles: [
+        'scope_guard_status',
+        'metadata_endpoint',
+        'sorryAx',
+        'rational_function_normalization',
+        'mode_capability_missing',
+        'goblin',
+        'freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz',
+        'dynamic_disabled',
+      ],
+    },
+  ],
+}
 
-test('blog index, posts, RSS feed, sitemap, and article metadata are live and clean', async ({
+const BLOG_COPY = {
+  en: {
+    index: '/blog/',
+    rss: '/blog/rss.xml',
+    rssTitle: 'ftooling engineering blog',
+    rssLanguage: 'en-us',
+    h1: 'Notes from a small Rust shop.',
+    pageTitle: 'Engineering blog · ftooling',
+    ogLocale: 'en_US',
+    altLocale: 'tr_TR',
+    ogImage: 'https://ftooling.dev/og-image-en.png',
+    rssLabel: 'RSS feed',
+  },
+  tr: {
+    index: '/tr/blog/',
+    rss: '/tr/blog/rss.xml',
+    rssTitle: 'ftooling mühendislik blogu',
+    rssLanguage: 'tr-tr',
+    h1: 'Küçük bir Rust ekibinden notlar.',
+    pageTitle: 'Mühendislik blogu · ftooling',
+    ogLocale: 'tr_TR',
+    altLocale: 'en_US',
+    ogImage: 'https://ftooling.dev/og-image-tr.png',
+    rssLabel: 'RSS akışı',
+  },
+}
+
+test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are live and clean', async ({
   page,
   request,
   browser,
@@ -1561,144 +1678,449 @@ test('blog index, posts, RSS feed, sitemap, and article metadata are live and cl
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
   await expect(page.locator('.site-nav a[href="/blog/"]')).toBeVisible()
 
-  await page.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
-  await expect(page.locator('h1')).toHaveCount(1)
-  await expect(page.locator('h1')).toContainText('Notes from a small Rust shop.')
-  await expect(page.locator('.blog-row')).toHaveCount(2)
-  for (const post of BLOG_POSTS) {
-    await expect(page.locator(`.blog-row a[href="/blog/${post.slug}"]`)).toHaveCount(1)
-  }
-  await expect(page.locator('.rss-link')).toHaveAttribute('href', '/blog/rss.xml')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ftooling.dev/blog/')
-  await expect(page.locator('link[type="application/rss+xml"]')).toHaveAttribute(
-    'href',
-    'https://ftooling.dev/blog/rss.xml',
-  )
-  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website')
-  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
-    'content',
-    'Engineering blog · ftooling',
-  )
-  await expectNoOverflow(page, 'blog index')
-  expect(
-    await contrastFor(page, [
-      '.blog-row-main p',
-      '.blog-row-meta time',
-      '.blog-tags .mono-label',
-      '.blog-hero .section-lead',
-      '.footer-tagline',
-    ]),
-  ).toEqual([])
-  await page.locator('.theme-toggle').click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
-    'rgb(244, 245, 247)',
-  )
-  await page.locator('.theme-toggle').click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  expectClean(tracker)
-
-  for (const post of BLOG_POSTS) {
-    const pathname = `/blog/${post.slug}`
-    const response = await request.get(`${ORIGIN}${pathname}`)
-    expect(response.status(), pathname).toBe(200)
-    await page.goto(`${ORIGIN}${pathname}`, { waitUntil: 'networkidle' })
+  for (const locale of ['en', 'tr']) {
+    const copy = BLOG_COPY[locale]
+    const posts = BLOG_POSTS[locale]
+    const isTr = locale === 'tr'
+    const lang = isTr ? 'tr-TR' : 'en-US'
+    await page.goto(`${ORIGIN}${copy.index}`, { waitUntil: 'networkidle' })
     await expect(page.locator('h1')).toHaveCount(1)
-    await expect(page.locator('.post-title')).toHaveText(post.title)
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+    await expect(page.locator('h1')).toContainText(copy.h1)
+    await expect(page.locator('.blog-row')).toHaveCount(2)
+    for (const post of posts) {
+      await expect(page.locator(`.blog-row a[href="${post.path}"]`)).toHaveCount(1)
+    }
+    await expect(page.locator('.rss-link')).toHaveAttribute('href', copy.rss)
+    await expect(page.locator('.rss-link')).toContainText(copy.rssLabel)
+    await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    await expect(page).toHaveTitle(copy.pageTitle)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
-      `https://ftooling.dev/blog/${post.slug}`,
+      `https://ftooling.dev${copy.index}`,
     )
-    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
-    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
-      'content',
-      `${post.title} · ftooling blog`,
-    )
-    await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute(
-      'content',
-      '2026-12-23T00:00:00Z',
-    )
-    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
-      'content',
-      'summary_large_image',
-    )
-    const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
-    const posting = ld['@graph'].find((node) => node['@type'] === 'BlogPosting')
-    expect(posting?.headline).toBe(post.title)
-    expect(posting?.datePublished).toBe('2026-12-23')
-    expect(posting?.url).toBe(`https://ftooling.dev${pathname}`)
-    expect(
-      await page
-        .locator('.post-body .language-toml, .post-body .language-rust, .post-body .language-bash')
-        .count(),
-    ).toBeGreaterThan(0)
-    const text = await page.locator('.post-body').innerText()
-    for (const needle of post.needles) expect(text, `${post.slug} missing ${needle}`).toContain(needle)
-    expect(text).not.toContain('\u2014')
-    if (post.slug === 'vertical-packs-and-fail-closed-domain-tools') {
-      await expect(
-        page.locator('.post-body a[href="https://ftooling.dev/fcode/"]'),
-      ).toHaveAttribute('target', '_self')
+    for (const [hreflang, href] of [
+      ['en', 'https://ftooling.dev/blog/'],
+      ['tr', 'https://ftooling.dev/tr/blog/'],
+      ['x-default', 'https://ftooling.dev/blog/'],
+    ]) {
+      await expect(page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`)).toHaveAttribute(
+        'href',
+        href,
+      )
     }
-    await expect(page.locator('.post-foot a[href="/blog/"]')).toBeVisible()
-    await expectNoOverflow(page, `post ${post.slug}`)
+    await expect(page.locator('link[type="application/rss+xml"]')).toHaveAttribute(
+      'href',
+      `https://ftooling.dev${copy.rss}`,
+    )
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website')
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', copy.pageTitle)
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', copy.ogLocale)
+    await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
+      'content',
+      copy.altLocale,
+    )
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', copy.ogImage)
+    const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+    const blog = ld['@graph'].find((node) => node['@type'] === 'Blog')
+    expect(blog?.inLanguage).toBe(lang)
+    expect(blog?.url).toBe(`https://ftooling.dev${copy.index}`)
+    expect(blog?.blogPost).toHaveLength(2)
+    for (const ref of blog.blogPost) expect(ref.inLanguage).toBe(lang)
+    await expectNoOverflow(page, `${locale} blog index`)
     expect(
       await contrastFor(page, [
-        '.post-dek',
-        '.post-meta span',
-        '.post-body p',
-        '.post-body h2',
-        '.post-body li',
-        '.post-body th',
-        '.post-body a',
+        '.blog-row-main p',
+        '.blog-row-meta time',
+        '.blog-tags .mono-label',
+        '.blog-hero .section-lead',
+        '.footer-tagline',
       ]),
     ).toEqual([])
-    expectClean(tracker)
-  }
+    await page.locator('.theme-toggle').click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(
+      'rgb(244, 245, 247)',
+    )
+    await page.locator('.theme-toggle').click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 
-  const rss = await request.get(`${ORIGIN}/blog/rss.xml`)
-  expect(rss.status()).toBe(200)
-  expect(rss.headers()['content-type']).toContain('xml')
-  const rssBody = await rss.text()
-  for (const needle of [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<rss version="2.0"',
-    '<link>https://ftooling.dev/blog/</link>',
-    'href="https://ftooling.dev/blog/rss.xml"',
-    '<language>en-us</language>',
-  ]) {
-    expect(rssBody, `rss missing ${needle}`).toContain(needle)
+    for (const post of posts) {
+      const response = await request.get(`${ORIGIN}${post.path}`)
+      expect(response.status(), post.path).toBe(200)
+      await page.goto(`${ORIGIN}${post.path}`, { waitUntil: 'networkidle' })
+      await expect(page.locator('h1')).toHaveCount(1)
+      await expect(page.locator('.post-title')).toHaveText(post.title)
+      await expect(page.locator('html')).toHaveAttribute('lang', lang)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        `https://ftooling.dev${post.path}`,
+      )
+      const enPath = `/blog/${post.slug}`
+      const trPath = `/tr/blog/${post.slug}`
+      for (const [hreflang, href] of [
+        ['en', `https://ftooling.dev${enPath}`],
+        ['tr', `https://ftooling.dev${trPath}`],
+        ['x-default', `https://ftooling.dev${enPath}`],
+      ]) {
+        await expect(page.locator(`link[rel="alternate"][hreflang="${hreflang}"]`)).toHaveAttribute(
+          'href',
+          href,
+        )
+      }
+      await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+        'content',
+        `${post.title} · ftooling blog`,
+      )
+      await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', copy.ogLocale)
+      await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
+        'content',
+        copy.altLocale,
+      )
+      await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute(
+        'content',
+        '2026-12-23T00:00:00Z',
+      )
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+        'content',
+        'summary_large_image',
+      )
+      const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+      const posting = ld['@graph'].find((node) => node['@type'] === 'BlogPosting')
+      expect(posting?.headline).toBe(post.title)
+      expect(posting?.datePublished).toBe('2026-12-23')
+      expect(posting?.url).toBe(`https://ftooling.dev${post.path}`)
+      expect(posting?.inLanguage).toBe(lang)
+      expect(posting?.image).toBe(copy.ogImage)
+      expect(posting?.isPartOf?.['@id']).toBe(`https://ftooling.dev${copy.index}#blog`)
+      expect(await page.locator('.post-body div[class*="language-"]').count()).toBeGreaterThan(0)
+      const text = await page.locator('.post-body').innerText()
+      for (const needle of post.needles) expect(text, `${post.slug} missing ${needle}`).toContain(needle)
+      expect(text).not.toContain('\u2014')
+      const fcodeHref = isTr ? 'https://ftooling.dev/fcode/tr/' : 'https://ftooling.dev/fcode/'
+      const fcodeLinks = page.locator('.post-body a[href^="https://ftooling.dev/fcode"]')
+      const fcodeCount = await fcodeLinks.count()
+      if (post.slug === 'vertical-packs-and-fail-closed-domain-tools') {
+        expect(fcodeCount).toBe(1)
+        await expect(fcodeLinks.first()).toHaveAttribute('href', fcodeHref)
+      }
+      for (let index = 0; index < fcodeCount; index += 1) {
+        const href = await fcodeLinks.nth(index).getAttribute('href')
+        if (isTr) expect(href.startsWith('https://ftooling.dev/fcode/tr/')).toBe(true)
+        else expect(href.includes('/fcode/tr/')).toBe(false)
+        await expect(fcodeLinks.nth(index)).toHaveAttribute('target', '_self')
+      }
+      await expect(page.locator('.post-foot a').first()).toHaveAttribute('href', copy.index)
+      const counter = isTr ? enPath : trPath
+      await expect(page.locator(`.header-controls .lang-switch a[href="${counter}"]`)).toHaveCount(1)
+      await expectNoOverflow(page, `post ${post.slug} ${locale}`)
+      expect(
+        await contrastFor(page, [
+          '.post-dek',
+          '.post-meta span',
+          '.post-body p',
+          '.post-body h2',
+          '.post-body li',
+          '.post-body th',
+          '.post-body a',
+        ]),
+      ).toEqual([])
+    }
+
+    const rss = await request.get(`${ORIGIN}${copy.rss}`)
+    expect(rss.status()).toBe(200)
+    expect(rss.headers()['content-type']).toContain('xml')
+    const rssBody = await rss.text()
+    for (const needle of [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<rss version="2.0"',
+      `<title>${copy.rssTitle}</title>`,
+      `<link>https://ftooling.dev${copy.index}</link>`,
+      `href="https://ftooling.dev${copy.rss}"`,
+      `<language>${copy.rssLanguage}</language>`,
+    ]) {
+      expect(rssBody, `${copy.rss} missing ${needle}`).toContain(needle)
+    }
+    for (const post of posts) {
+      const url = `https://ftooling.dev${post.path}`
+      expect(rssBody).toContain(`<link>${url}</link>`)
+      expect(rssBody).toContain(`<guid isPermaLink="true">${url}</guid>`)
+      expect(rssBody).toContain(`<title>${post.title.replaceAll('&', '&amp;')}</title>`)
+    }
+    expect(rssBody).not.toContain('\u2014')
   }
-  for (const post of BLOG_POSTS) {
-    const url = `https://ftooling.dev/blog/${post.slug}`
-    expect(rssBody).toContain(`<link>${url}</link>`)
-    expect(rssBody).toContain(`<guid isPermaLink="true">${url}</guid>`)
-    expect(rssBody).toContain(`<title>${post.title}</title>`)
-  }
-  expect(rssBody).not.toContain('\u2014')
 
   const sitemap = await (await request.get(`${ORIGIN}/sitemap.xml`)).text()
   for (const loc of [
     'https://ftooling.dev/blog/',
     'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
     'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+    'https://ftooling.dev/tr/blog/',
+    'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
   ]) {
     expect(sitemap).toContain(`<loc>${loc}</loc>`)
+  }
+  const sitemapBlocks = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1])
+  for (const block of sitemapBlocks) {
+    expect(block).toContain('xhtml:link rel="alternate" hreflang="en"')
+    expect(block).toContain('xhtml:link rel="alternate" hreflang="tr"')
+    expect(block).toContain('xhtml:link rel="alternate" hreflang="x-default"')
   }
 
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const mobilePage = await mobileContext.newPage()
-  for (const pathname of ['/blog/', '/blog/one-sqlite-wal-daemon-and-anchored-edits']) {
+  for (const pathname of [
+    '/blog/',
+    '/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    '/tr/blog/',
+    '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+  ]) {
     await mobilePage.goto(`${ORIGIN}${pathname}`, { waitUntil: 'networkidle' })
     await expect(mobilePage.locator('h1')).toHaveCount(1)
     await expectNoOverflow(mobilePage, `mobile blog ${pathname}`)
   }
-  await mobilePage.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
+  await mobilePage.goto(`${ORIGIN}/tr/blog/`, { waitUntil: 'networkidle' })
   await mobilePage.locator('.menu-toggle').click()
   await expect(mobilePage.locator('#mobile-menu')).toBeVisible()
-  await expectNoOverflow(mobilePage, 'mobile blog menu')
+  await expectNoOverflow(mobilePage, 'mobile TR blog menu')
   await mobileContext.close()
+  expectClean(tracker)
 })
 
+test('blog EN/TR switcher preserves the page, syncs ftooling-locale, and never redirects explicit URLs', async ({
+  page,
+}) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('en')
+  await page.locator('.header-controls .lang-switch a[href="/tr/blog/"]').click()
+  await page.waitForURL(`${ORIGIN}/tr/blog/`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr-TR')
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('tr')
+
+  await page.goto(`${ORIGIN}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits`, {
+    waitUntil: 'networkidle',
+  })
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('tr')
+  const enPost = page.locator(
+    '.header-controls .lang-switch a[href="/blog/one-sqlite-wal-daemon-and-anchored-edits"]',
+  )
+  await expect(enPost).toHaveCount(1)
+  await enPost.click()
+  await page.waitForURL(`${ORIGIN}/blog/one-sqlite-wal-daemon-and-anchored-edits`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('en')
+
+  await page.goto(`${ORIGIN}/tr/blog/`, { waitUntil: 'networkidle' })
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('tr')
+  await page.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
+  await expect(page).toHaveURL(`${ORIGIN}/blog/`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('en')
+
+  await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('tr')
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  await page.waitForURL(`${ORIGIN}/tr/`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'tr-TR')
+  expectClean(tracker)
+})
+
+test('hover surface cards activate real captures on hover and focus, with reduced-motion and Save-Data stills', async ({
+  page,
+  browser,
+}) => {
+  const tracker = trackPage(page)
+  const videoRequests = []
+  page.on('request', (request) => {
+    if (/tui-welcome\.(webm|mp4)/.test(request.url())) videoRequests.push(request.url())
+  })
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const cards = page.locator('[data-surface-card]')
+  await expect(cards).toHaveCount(4)
+  expect(await cards.evaluateAll((els) => els.map((el) => el.getAttribute('data-surface-card')))).toEqual([
+    'desktop',
+    'terminal',
+    'swarm',
+    'verticals',
+  ])
+  for (const id of ['desktop', 'terminal', 'swarm', 'verticals']) {
+    const card = page.locator(`[data-surface-card="${id}"]`)
+    await expect(card).toHaveAttribute('data-surface-active', 'false')
+    await expect(card).toHaveAttribute('data-surface-frame', '0')
+    await expect(card.locator('.surface-media')).toHaveAttribute('aria-label', /Preview the/)
+  }
+  expect(videoRequests, 'terminal video must not load before hover or focus').toEqual([])
+  const terminalVideo = page.locator('[data-surface-card="terminal"] video')
+  const videoProps = await terminalVideo.evaluate((video) => ({
+    muted: video.muted,
+    loop: video.loop,
+    playsInline: video.playsInline,
+    preload: video.preload,
+    paused: video.paused,
+  }))
+  expect(videoProps).toEqual({ muted: true, loop: true, playsInline: true, preload: 'none', paused: true })
+
+  const desktop = page.locator('[data-surface-card="desktop"]')
+  await desktop.hover()
+  await expect(desktop).toHaveAttribute('data-surface-active', 'true')
+  await expect(desktop).toHaveAttribute('data-surface-frame', '1', { timeout: 3000 })
+  await page.mouse.move(8, 8)
+  await expect(desktop).toHaveAttribute('data-surface-active', 'false')
+  await expect(desktop).toHaveAttribute('data-surface-frame', '0')
+
+  const terminal = page.locator('[data-surface-card="terminal"]')
+  await terminal.locator('.surface-media').focus()
+  await expect(terminal).toHaveAttribute('data-surface-active', 'true')
+  await page.waitForFunction(
+    () => {
+      const video = document.querySelector('[data-surface-card="terminal"] video')
+      return Boolean(video && video.readyState >= 2 && !video.paused)
+    },
+    undefined,
+    { timeout: 10000 },
+  )
+  await expect(terminalVideo).toHaveClass(/is-ready/)
+  await expect(terminal.locator('.surface-still')).toHaveClass(/is-hidden/)
+  expect(videoRequests.length).toBeGreaterThan(0)
+  await page.locator('.hero-actions a.btn-primary').focus()
+  await expect(terminal).toHaveAttribute('data-surface-active', 'false')
+  await expect(terminalVideo).not.toHaveClass(/is-ready/)
+
+  for (const id of ['desktop', 'terminal']) {
+    const card = page.locator(`[data-surface-card="${id}"]`)
+    await card.scrollIntoViewIfNeeded()
+    await expect(card).toHaveAttribute('data-surface-active', 'false')
+  }
+  expect(await brokenImages(page), 'surface card images').toEqual([])
+
+  const reducedContext = await browser.newContext({ reducedMotion: 'reduce' })
+  const reducedPage = await reducedContext.newPage()
+  await reducedPage.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const reducedDesktop = reducedPage.locator('[data-surface-card="desktop"]')
+  await reducedDesktop.hover()
+  await reducedPage.waitForTimeout(1900)
+  await expect(reducedDesktop).toHaveAttribute('data-surface-frame', '0')
+  const reducedTerminal = reducedPage.locator('[data-surface-card="terminal"]')
+  await reducedTerminal.locator('.surface-media').focus()
+  await reducedPage.waitForTimeout(500)
+  expect(
+    await reducedTerminal.locator('video').evaluate((video) => ({ paused: video.paused, time: video.currentTime })),
+  ).toEqual({ paused: true, time: 0 })
+  await reducedPage.mouse.move(8, 8)
+  await expect(reducedDesktop).toHaveAttribute('data-surface-active', 'false')
+  await reducedContext.close()
+
+  const saveDataContext = await browser.newContext()
+  await saveDataContext.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true })
+  })
+  const saveDataPage = await saveDataContext.newPage()
+  await saveDataPage.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const saveDataDesktop = saveDataPage.locator('[data-surface-card="desktop"]')
+  await saveDataDesktop.hover()
+  await saveDataPage.waitForTimeout(1900)
+  await expect(saveDataDesktop).toHaveAttribute('data-surface-frame', '0')
+  await saveDataContext.close()
+  expectClean(tracker)
+})
+
+test('ecosystem logo strip is honest, monochrome, bilingual, and fully self-hosted', async ({ page }) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const eco = page.locator('[data-ecosystem]')
+  await expect(eco).toBeVisible()
+  const logos = eco.locator('.ecosystem-item')
+  await expect(logos).toHaveCount(15)
+  expect(await logos.evaluateAll((els) => els.map((el) => el.getAttribute('data-logo')))).toEqual([
+    'rust',
+    'sqlite',
+    'tauri',
+    'ratatui',
+    'mcp',
+    'acp',
+    'lean4',
+    'z3',
+    'github',
+    'cloudflare',
+    'signpath',
+    'openai',
+    'anthropic',
+    'gemini',
+    'ollama',
+  ])
+  await expect(eco).toContainText('Built on open standards and native Rust. Connects to 330+ model providers.')
+  await expect(eco).toContainText('SignPath Foundation approved fcode for free open source code signing.')
+  await expect(eco).toContainText('Selectable via /connect')
+  const ecoText = (await eco.innerText()).toLowerCase()
+  expect(ecoText).not.toContain('trusted by')
+  expect(ecoText).not.toContain('sponsored by')
+  expect(await eco.locator('img').count()).toBe(0)
+  expect(await eco.locator('svg.logo-mark').count()).toBe(15)
+  expect(await eco.locator('svg.logo-mark').first().evaluate((el) => el.getAttribute('fill'))).toBe(
+    'currentColor',
+  )
+  const before = await logos.first().evaluate((el) => getComputedStyle(el).color)
+  await logos.first().hover()
+  await page.waitForTimeout(260)
+  const after = await logos.first().evaluate((el) => getComputedStyle(el).color)
+  expect(after).not.toBe(before)
+
+  await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
+  const trEco = page.locator('[data-ecosystem]')
+  await expect(trEco.locator('.ecosystem-item')).toHaveCount(15)
+  await expect(trEco).toContainText(
+    'Açık standartlar ve yerel Rust üzerine kurulu. 330+ model sağlayıcısına bağlanır.',
+  )
+  await expect(trEco).toContainText('SignPath Foundation, fcode’u ücretsiz açık kaynak kod imzalama için onayladı.')
+  await expect(trEco).toContainText('/connect ile seçilir')
+  const trEcoText = (await trEco.innerText()).toLowerCase()
+  expect(trEcoText).not.toContain('trusted by')
+  expect(trEcoText).not.toContain('sponsored by')
+  expectClean(tracker)
+})
+
+test('fact sheet exposes direct definitions, live release version, and localized fcode links', async ({
+  page,
+}) => {
+  const tracker = trackPage(page)
+  for (const item of [
+    {
+      path: '/',
+      title: 'The stack in one verifiable table.',
+      fcodeLabel: 'Shipped',
+      docs: 'https://ftooling.dev/fcode/',
+      benchmarks: 'https://ftooling.dev/fcode/benchmarks',
+      security: 'https://ftooling.dev/fcode/security',
+    },
+    {
+      path: '/tr/',
+      title: 'Ürün ailesi tek doğrulanabilir tabloda.',
+      fcodeLabel: 'Yayında',
+      docs: 'https://ftooling.dev/fcode/tr/',
+      benchmarks: 'https://ftooling.dev/fcode/tr/benchmarks',
+      security: 'https://ftooling.dev/fcode/tr/security',
+    },
+  ]) {
+    await page.goto(`${ORIGIN}${item.path}`, { waitUntil: 'networkidle' })
+    const facts = page.locator('#facts')
+    await expect(facts).toBeVisible()
+    await expect(facts.locator('.section-title')).toHaveText(item.title)
+    await expect(facts.locator('.facts-table tbody tr')).toHaveCount(5)
+    const fcodeRow = facts.locator('tr[data-fact-product="fcode"]')
+    await expect(fcodeRow).toContainText(`${item.fcodeLabel} · ${release.tag}`)
+    await expect(facts.locator('.facts-definition-text')).toContainText(release.tag)
+    const sourceLinks = facts.locator('.facts-sources a')
+    await expect(sourceLinks.nth(0)).toHaveAttribute('href', item.docs)
+    await expect(sourceLinks.nth(0)).toHaveAttribute('target', '_self')
+    await expect(sourceLinks.nth(1)).toHaveAttribute('href', item.benchmarks)
+    await expect(sourceLinks.nth(1)).toHaveAttribute('target', '_self')
+    await expect(sourceLinks.nth(2)).toHaveAttribute('href', item.security)
+    await expect(sourceLinks.nth(2)).toHaveAttribute('target', '_self')
+    await expect(sourceLinks.nth(3)).toHaveAttribute('href', '/llms-full.txt')
+    await expect(facts).not.toContainText('{{version}}')
+    await expectNoOverflow(page, `${item.path} facts`)
+    expectClean(tracker)
+  }
+})

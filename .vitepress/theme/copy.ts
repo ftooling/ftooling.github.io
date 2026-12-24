@@ -83,6 +83,104 @@ export interface ShowcaseTab {
   links: ShowcaseLink[]
 }
 
+export interface SurfaceFrame {
+  src: string
+  label: string
+  alt: string
+}
+
+export interface SurfaceCardCopy {
+  id: 'desktop' | 'terminal' | 'swarm' | 'verticals'
+  name: string
+  role: string
+  meta: string
+  accentName: string
+  accentHex: string
+  summary: string
+  kind: 'frames' | 'video'
+  frames: SurfaceFrame[]
+  video?: {
+    webm: string
+    mp4: string
+    still: string
+    label: string
+    alt: string
+  }
+  linkLabel: string
+}
+
+export interface SurfacesCopy {
+  kicker: string
+  title: string
+  lead: string
+  hint: string
+  cards: SurfaceCardCopy[]
+}
+
+export interface EcosystemLogo {
+  id:
+    | 'rust'
+    | 'sqlite'
+    | 'tauri'
+    | 'ratatui'
+    | 'mcp'
+    | 'acp'
+    | 'lean4'
+    | 'z3'
+    | 'github'
+    | 'cloudflare'
+    | 'signpath'
+    | 'openai'
+    | 'anthropic'
+    | 'gemini'
+    | 'ollama'
+  name: string
+}
+
+export interface EcosystemCopy {
+  kicker: string
+  label: string
+  micro: string
+  coreTitle: string
+  infraTitle: string
+  providersTitle: string
+  providersNote: string
+  signpathNote: string
+  core: EcosystemLogo[]
+  infra: EcosystemLogo[]
+  providers: EcosystemLogo[]
+}
+
+export interface FactRow {
+  product: string
+  status: string
+  interfaces: string
+  boundary: string
+}
+
+export interface FactsCopy {
+  kicker: string
+  title: string
+  lead: string
+  definition: string
+  columns: [string, string, string, string]
+  rows: FactRow[]
+  sourcesLabel: string
+  sourceLabels: {
+    docs: string
+    benchmarks: string
+    security: string
+    llms: string
+  }
+}
+
+export function fcodeHref(locale: Locale, path = ''): string {
+  const clean = path.replace(/^\/+/, '')
+  return locale === 'tr'
+    ? `https://ftooling.dev/fcode/tr/${clean}`
+    : `https://ftooling.dev/fcode/${clean}`
+}
+
 export interface ProductLink {
   label: string
   href: string
@@ -140,6 +238,9 @@ export interface PortalCopy {
     showcaseCommandLabel: string
     showcaseShotsLabel: string
     showcaseSourceNote: string
+    surfacePreviewAria: string
+    surfaceHint: string
+    surfaceFrameLabel: string
   }
   nav: {
     verticals: string
@@ -168,6 +269,9 @@ export interface PortalCopy {
     lead: string
     tabs: ShowcaseTab[]
   }
+  surfaces: SurfacesCopy
+  ecosystem: EcosystemCopy
+  facts: FactsCopy
   substrate: {
     kicker: string
     title: string
@@ -346,6 +450,9 @@ export const en: PortalCopy = {
     showcaseCommandLabel: 'Command',
     showcaseShotsLabel: 'Real product captures',
     showcaseSourceNote: 'Commands and extracted output lines come from real tool runs and repository files.',
+    surfacePreviewAria: 'Preview the {{name}} surface',
+    surfaceHint: 'Hover or focus to preview',
+    surfaceFrameLabel: 'Frame',
   },
   nav: {
     verticals: 'Products',
@@ -424,7 +531,7 @@ export const en: PortalCopy = {
           },
         ],
         links: [
-          { label: 'fcode docs', href: FOOTER_LINKS.docs, external: true },
+          { label: 'fcode docs', href: fcodeHref('en'), external: false },
           { label: 'GitHub', href: FOOTER_LINKS.github, external: true },
           { label: 'Release notes', href: FOOTER_LINKS.releases, external: true },
         ],
@@ -586,6 +693,197 @@ export const en: PortalCopy = {
         ],
       },
     ],
+  },
+  surfaces: {
+    kicker: 'REAL SURFACES / HOVER TO PREVIEW',
+    title: 'One daemon. Four surfaces. Real captures.',
+    lead: 'Rest on any frame for a crisp still from v1.0.6. Hover or focus to play the real capture or step through real product screens. No mockups, no stock art, no autoplay audio.',
+    hint: 'Hover or focus to preview. Reduced-motion and Save-Data keep the still.',
+    cards: [
+      {
+        id: 'desktop',
+        name: 'Desktop',
+        role: 'Tauri v2 desktop app',
+        meta: 'Linux / macOS / Windows',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        summary: 'Sessions, checks matrix, per-session notes, MCP presets, and automations in one native window.',
+        kind: 'frames',
+        frames: [
+          {
+            src: '/demo/card/desktop-sessions.webp',
+            label: 'Sessions + checks matrix',
+            alt: 'fcode Tauri v2 desktop app in dark theme showing a session workspace and checks matrix.',
+          },
+          {
+            src: '/demo/card/desktop-notes.webp',
+            label: 'Per-session notes',
+            alt: 'fcode desktop inspector showing the Notes pane with saved per-session notes.',
+          },
+          {
+            src: '/demo/card/desktop-mcp.webp',
+            label: 'MCP tools + presets',
+            alt: 'fcode desktop MCP page listing connected tools, native presets, and stdio servers.',
+          },
+          {
+            src: '/demo/card/desktop-automations.webp',
+            label: 'Automations',
+            alt: 'fcode desktop Automations page with active routines and starter plans.',
+          },
+        ],
+        linkLabel: 'Open fcode docs',
+      },
+      {
+        id: 'terminal',
+        name: 'Terminal',
+        role: 'Ratatui TUI',
+        meta: 'CLI + TUI',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        summary: 'A full-screen Ratatui client over the same daemon loop. The capture plays only after you point at it.',
+        kind: 'video',
+        frames: [
+          {
+            src: '/demo/card/tui-welcome.webp',
+            label: 'Welcome capture',
+            alt: 'fcode Ratatui terminal UI welcome screen showing version 1.0.6 and a session prompt.',
+          },
+        ],
+        video: {
+          webm: '/demo/tui-welcome.webm',
+          mp4: '/demo/tui-welcome.mp4',
+          still: '/demo/card/tui-welcome.webp',
+          label: 'fcode Ratatui TUI welcome capture, 15 seconds',
+          alt: 'Recorded fcode Ratatui terminal UI welcome screen from v1.0.6.',
+        },
+        linkLabel: 'Open fcode docs',
+      },
+      {
+        id: 'swarm',
+        name: 'Swarm',
+        role: 'Built-in /swarm',
+        meta: 'planner / critic / worktrees',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        summary: 'Mission Control shows the orchestrator, planner, critic, worktree workers, messages, and file locks.',
+        kind: 'frames',
+        frames: [
+          {
+            src: '/demo/card/swarm-mission.webp',
+            label: 'Mission Control',
+            alt: 'fcode desktop showing a native /swarm run with planner, critic, and worker status in Mission Control.',
+          },
+          {
+            src: '/demo/card/swarm-agents.webp',
+            label: 'Agents + file locks close-up',
+            alt: 'Close-up of the fcode Mission Control panel showing agents, active workers, and file locks.',
+          },
+        ],
+        linkLabel: 'Open fcode docs',
+      },
+      {
+        id: 'verticals',
+        name: 'Verticals',
+        role: 'Vertical Pack v2 panels',
+        meta: 'fsecurity / fmath / freverse',
+        accentName: 'Signal Amber',
+        accentHex: '#F59E0B',
+        summary: 'Host-rendered declarative panels: topbar status ledger, sidebar, workbench table, and inspector.',
+        kind: 'frames',
+        frames: [
+          {
+            src: '/demo/card/verticals-pack.webp',
+            label: 'Vertical Pack v2 workbench',
+            alt: 'fcode desktop showing a Vertical Pack workbench with declarative release status, details, and checks panels.',
+          },
+          {
+            src: '/demo/card/verticals-status.webp',
+            label: 'Release Status close-up',
+            alt: 'Close-up of the fcode Release Status status ledger panel with tests, review threads, and workspace locks.',
+          },
+        ],
+        linkLabel: 'Open fcode docs',
+      },
+    ],
+  },
+  ecosystem: {
+    kicker: 'ECOSYSTEM',
+    label: 'Built on & works with',
+    micro: 'Built on open standards and native Rust. Connects to 330+ model providers.',
+    coreTitle: 'Core & standards',
+    infraTitle: 'Infrastructure & code signing',
+    providersTitle: 'Supported providers',
+    providersNote: 'Selectable via /connect; no provider is enabled by default.',
+    signpathNote:
+      'SignPath Foundation approved fcode for free open source code signing. Test signing is verified; production Authenticode activates once the HSM release certificate is issued.',
+    core: [
+      { id: 'rust', name: 'Rust' },
+      { id: 'sqlite', name: 'SQLite' },
+      { id: 'tauri', name: 'Tauri' },
+      { id: 'ratatui', name: 'Ratatui' },
+      { id: 'mcp', name: 'MCP' },
+      { id: 'acp', name: 'ACP' },
+      { id: 'lean4', name: 'Lean 4' },
+      { id: 'z3', name: 'Z3' },
+    ],
+    infra: [
+      { id: 'github', name: 'GitHub' },
+      { id: 'cloudflare', name: 'Cloudflare' },
+      { id: 'signpath', name: 'SignPath Foundation' },
+    ],
+    providers: [
+      { id: 'openai', name: 'OpenAI' },
+      { id: 'anthropic', name: 'Anthropic' },
+      { id: 'gemini', name: 'Google Gemini / Vertex AI' },
+      { id: 'ollama', name: 'Ollama' },
+    ],
+  },
+  facts: {
+    kicker: '07 / AT A GLANCE',
+    title: 'The stack in one verifiable table.',
+    lead: 'A direct definition and the real boundary of every product, with links to the source files and release checksums that back it.',
+    definition:
+      'ftooling is a Rust software organization that builds local-first tools for autonomous coding agents. Its shipped product is fcode {{version}}, a native Rust coding agent under AGPL-3.0-or-later with CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, and built-in /swarm behind one event-sourced SQLite daemon. fsecurity, fmath, and freverse publish v0.1.0 Linux preview releases with SHA256SUMS.txt; vertical-template is a v0.1.0 source template.',
+    columns: ['Product', 'Status', 'Interfaces / standards', 'Boundary'],
+    rows: [
+      {
+        product: 'fcode',
+        status: 'Shipped · {{version}}',
+        interfaces: 'CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, /swarm',
+        boundary: 'Linux, macOS, Windows installers; AGPL-3.0-or-later; no Python, Node, or Electron runtime',
+      },
+      {
+        product: 'fsecurity',
+        status: 'Preview release · v0.1.0',
+        interfaces: 'CLI, 10 MCP tools, 4 panels, /sec-audit, /hack, /bounty',
+        boundary: 'Linux x86_64 tarball + SHA256SUMS.txt; build from source elsewhere',
+      },
+      {
+        product: 'fmath',
+        status: 'Preview release · v0.1.0',
+        interfaces: 'CLI, 11 MCP tools, 4 panels, /math, /prove',
+        boundary: 'Linux fmath + fmath-mcp + plugin bundle; Lean 4, Z3, and SymPy optional',
+      },
+      {
+        product: 'freverse',
+        status: 'Preview release · v0.1.0',
+        interfaces: 'CLI, 10 MCP tools, 4 panels, /reverse, /decompile',
+        boundary: 'Linux x86_64 tarball; M0 is static-only and fail-closed',
+      },
+      {
+        product: 'vertical-template',
+        status: 'Source release · v0.1.0',
+        interfaces: 'Vertical Pack v2 template, rmcp 3.14 stdio server, 5 panels',
+        boundary: 'Source only, no binary assets; Rust 1.90+',
+      },
+    ],
+    sourcesLabel: 'Verify every row',
+    sourceLabels: {
+      docs: 'fcode docs',
+      benchmarks: 'Benchmarks',
+      security: 'Security',
+      llms: 'llms-full.txt',
+    },
   },
   substrate: {
     kicker: '01 / ARCHITECTURE',
@@ -908,6 +1206,9 @@ export const tr: PortalCopy = {
     showcaseCommandLabel: 'Komut',
     showcaseShotsLabel: 'Depodan gerçek ürün görüntüleri',
     showcaseSourceNote: 'Komutlar ve seçilen çıktı satırları gerçek araç çalıştırmalarından ve depo dosyalarından alındı.',
+    surfacePreviewAria: '{{name}} yüzeyini önizle',
+    surfaceHint: 'Önizlemek için üzerine gelin ya da odaklanın',
+    surfaceFrameLabel: 'Kare',
   },
   nav: {
     verticals: 'Ürünler',
@@ -986,7 +1287,7 @@ export const tr: PortalCopy = {
           },
         ],
         links: [
-          { label: 'fcode dokümanları', href: FOOTER_LINKS.docs, external: true },
+          { label: 'fcode dokümanları', href: fcodeHref('tr'), external: false },
           { label: 'GitHub', href: FOOTER_LINKS.github, external: true },
           { label: 'Sürüm notları', href: FOOTER_LINKS.releases, external: true },
         ],
@@ -1148,6 +1449,197 @@ export const tr: PortalCopy = {
         ],
       },
     ],
+  },
+  surfaces: {
+    kicker: 'GERÇEK YÜZEYLER / ÖNİZLEMEK İÇİN ÜZERİNE GELİN',
+    title: 'Tek daemon. Dört yüzey. Gerçek kayıtlar.',
+    lead: 'Herhangi bir karede v1.0.6’dan keskin bir durağan görüntü sizi karşılar. Üzerine gelince ya da odaklanınca gerçek kayıt oynar veya gerçek ürün ekranları adım adım geçilir. Sahte arayüz yok, stok görsel yok, otomatik ses yok.',
+    hint: 'Önizlemek için üzerine gelin ya da odaklanın. Hareketi azaltma ve Save-Data ayarları durağan görüntüyü korur.',
+    cards: [
+      {
+        id: 'desktop',
+        name: 'Desktop',
+        role: 'Tauri v2 masaüstü uygulaması',
+        meta: 'Linux / macOS / Windows',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        summary: 'Oturumlar, denetim matrisi, oturum başına notlar, MCP ön ayarları ve otomasyonlar tek yerel pencerede.',
+        kind: 'frames',
+        frames: [
+          {
+            src: '/demo/card/desktop-sessions.webp',
+            label: 'Oturumlar + denetim matrisi',
+            alt: 'fcode Tauri v2 masaüstü uygulaması koyu temada bir oturum çalışma alanı ve denetim matrisi gösteriyor.',
+          },
+          {
+            src: '/demo/card/desktop-notes.webp',
+            label: 'Oturum başına notlar',
+            alt: 'fcode masaüstü denetçisi kaydedilmiş oturum notlarıyla Notes panelini gösteriyor.',
+          },
+          {
+            src: '/demo/card/desktop-mcp.webp',
+            label: 'MCP araçları + ön ayarlar',
+            alt: 'fcode masaüstü MCP sayfası bağlı araçları, yerel ön ayarları ve stdio sunucularını listeliyor.',
+          },
+          {
+            src: '/demo/card/desktop-automations.webp',
+            label: 'Otomasyonlar',
+            alt: 'fcode masaüstü Automations sayfası etkin rutinleri ve başlangıç planlarını gösteriyor.',
+          },
+        ],
+        linkLabel: 'fcode dokümanlarını aç',
+      },
+      {
+        id: 'terminal',
+        name: 'Terminal',
+        role: 'Ratatui TUI',
+        meta: 'CLI + TUI',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        summary: 'Aynı daemon döngüsü üzerinde tam ekran bir Ratatui istemcisi. Kayıt yalnızca siz işaret ettikten sonra oynar.',
+        kind: 'video',
+        frames: [
+          {
+            src: '/demo/card/tui-welcome.webp',
+            label: 'Karşılama kaydı',
+            alt: 'fcode Ratatui terminal arayüzü karşılama ekranı 1.0.6 sürümünü ve oturum istemini gösteriyor.',
+          },
+        ],
+        video: {
+          webm: '/demo/tui-welcome.webm',
+          mp4: '/demo/tui-welcome.mp4',
+          still: '/demo/card/tui-welcome.webp',
+          label: 'fcode Ratatui TUI karşılama kaydı, 15 saniye',
+          alt: 'fcode Ratatui terminal arayüzü karşılama ekranının v1.0.6 kaydı.',
+        },
+        linkLabel: 'fcode dokümanlarını aç',
+      },
+      {
+        id: 'swarm',
+        name: 'Swarm',
+        role: 'Yerleşik /swarm',
+        meta: 'planlayıcı / eleştirmen / worktree',
+        accentName: 'Signal Red',
+        accentHex: '#E5484D',
+        summary: 'Görev Kontrolü orkestratörü, planlayıcıyı, eleştirmeni, worktree çalışanlarını, mesajları ve dosya kilitlerini gösterir.',
+        kind: 'frames',
+        frames: [
+          {
+            src: '/demo/card/swarm-mission.webp',
+            label: 'Görev Kontrolü',
+            alt: 'fcode masaüstü Görev Kontrolü içinde planlayıcı, eleştirmen ve çalışan durumlarıyla yerel /swarm koşusunu gösteriyor.',
+          },
+          {
+            src: '/demo/card/swarm-agents.webp',
+            label: 'Ajanlar + dosya kilitleri yakın plan',
+            alt: 'fcode Görev Kontrolü panelinin ajanları, etkin çalışanları ve dosya kilitlerini gösteren yakın plan.',
+          },
+        ],
+        linkLabel: 'fcode dokümanlarını aç',
+      },
+      {
+        id: 'verticals',
+        name: 'Verticals',
+        role: 'Vertical Pack v2 panelleri',
+        meta: 'fsecurity / fmath / freverse',
+        accentName: 'Signal Amber',
+        accentHex: '#F59E0B',
+        summary: 'Ana makinenin çizdiği bildirimsel paneller: üst çubuk durum defteri, kenar çubuğu, çalışma tezgahı tablosu ve denetçi.',
+        kind: 'frames',
+        frames: [
+          {
+            src: '/demo/card/verticals-pack.webp',
+            label: 'Vertical Pack v2 çalışma tezgahı',
+            alt: 'fcode masaüstü bildirimsel sürüm durumu, ayrıntı ve denetim panelleriyle bir Vertical Pack çalışma tezgahı gösteriyor.',
+          },
+          {
+            src: '/demo/card/verticals-status.webp',
+            label: 'Sürüm Durumu yakın plan',
+            alt: 'fcode Release Status durum defteri panelinin testler, inceleme dizileri ve çalışma alanı kilitleriyle yakın planı.',
+          },
+        ],
+        linkLabel: 'fcode dokümanlarını aç',
+      },
+    ],
+  },
+  ecosystem: {
+    kicker: 'EKOSİSTEM',
+    label: 'Üzerine kurulu ve birlikte çalıştığı',
+    micro: 'Açık standartlar ve yerel Rust üzerine kurulu. 330+ model sağlayıcısına bağlanır.',
+    coreTitle: 'Çekirdek ve standartlar',
+    infraTitle: 'Altyapı ve kod imzalama',
+    providersTitle: 'Desteklenen sağlayıcılar',
+    providersNote: '/connect ile seçilir; hiçbir sağlayıcı varsayılan olarak açık değildir.',
+    signpathNote:
+      'SignPath Foundation, fcode’u ücretsiz açık kaynak kod imzalama için onayladı. Test imzalama doğrulandı; üretim Authenticode imzalama HSM sürüm sertifikası çıkınca etkinleşir.',
+    core: [
+      { id: 'rust', name: 'Rust' },
+      { id: 'sqlite', name: 'SQLite' },
+      { id: 'tauri', name: 'Tauri' },
+      { id: 'ratatui', name: 'Ratatui' },
+      { id: 'mcp', name: 'MCP' },
+      { id: 'acp', name: 'ACP' },
+      { id: 'lean4', name: 'Lean 4' },
+      { id: 'z3', name: 'Z3' },
+    ],
+    infra: [
+      { id: 'github', name: 'GitHub' },
+      { id: 'cloudflare', name: 'Cloudflare' },
+      { id: 'signpath', name: 'SignPath Foundation' },
+    ],
+    providers: [
+      { id: 'openai', name: 'OpenAI' },
+      { id: 'anthropic', name: 'Anthropic' },
+      { id: 'gemini', name: 'Google Gemini / Vertex AI' },
+      { id: 'ollama', name: 'Ollama' },
+    ],
+  },
+  facts: {
+    kicker: '07 / TEK BAKIŞTA',
+    title: 'Ürün ailesi tek doğrulanabilir tabloda.',
+    lead: 'Doğrudan bir tanım ve her ürünün gerçek sınırı; arkasındaki kaynak dosyalara ve sürüm sağlama toplamlarına bağlantılarla.',
+    definition:
+      'ftooling, otonom kodlama ajanları için yerel öncelikli araçlar geliştiren bir Rust yazılım kuruluşudur. Yayındaki ürünü, AGPL-3.0-or-later lisanslı yerel Rust kodlama ajanı fcode {{version}}; CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP ve yerleşik /swarm tek bir olay kaynaklı SQLite daemon’u üzerinde çalışır. fsecurity, fmath ve freverse SHA256SUMS.txt ile v0.1.0 Linux önizleme sürümleri yayınlar; vertical-template v0.1.0 kaynak şablonudur.',
+    columns: ['Ürün', 'Durum', 'Arayüzler / standartlar', 'Sınır'],
+    rows: [
+      {
+        product: 'fcode',
+        status: 'Yayında · {{version}}',
+        interfaces: 'CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP, /swarm',
+        boundary: 'Linux, macOS, Windows kurulum dosyaları; AGPL-3.0-or-later; Python, Node ya da Electron çalışma zamanı yok',
+      },
+      {
+        product: 'fsecurity',
+        status: 'Önizleme sürümü · v0.1.0',
+        interfaces: 'CLI, 10 MCP aracı, 4 panel, /sec-audit, /hack, /bounty',
+        boundary: 'Linux x86_64 arşivi + SHA256SUMS.txt; diğer platformlarda kaynaktan derleme',
+      },
+      {
+        product: 'fmath',
+        status: 'Önizleme sürümü · v0.1.0',
+        interfaces: 'CLI, 11 MCP aracı, 4 panel, /math, /prove',
+        boundary: 'Linux fmath + fmath-mcp + eklenti paketi; Lean 4, Z3 ve SymPy isteğe bağlı',
+      },
+      {
+        product: 'freverse',
+        status: 'Önizleme sürümü · v0.1.0',
+        interfaces: 'CLI, 10 MCP aracı, 4 panel, /reverse, /decompile',
+        boundary: 'Linux x86_64 arşivi; M0 yalnızca statik ve kapalı kalır',
+      },
+      {
+        product: 'vertical-template',
+        status: 'Kaynak sürümü · v0.1.0',
+        interfaces: 'Vertical Pack v2 şablonu, rmcp 3.14 stdio sunucusu, 5 panel',
+        boundary: 'Yalnızca kaynak, ikili dosya yok; Rust 1.90+',
+      },
+    ],
+    sourcesLabel: 'Her satırı doğrula',
+    sourceLabels: {
+      docs: 'fcode dokümanları',
+      benchmarks: 'Benchmark sonuçları',
+      security: 'Güvenlik',
+      llms: 'llms-full.txt',
+    },
   },
   substrate: {
     kicker: '01 / MİMARİ',

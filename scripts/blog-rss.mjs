@@ -1,12 +1,34 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Furkan Köykıran
 
-// Builds the static /blog/rss.xml feed from .vitepress/data/blog-posts.json.
+// Builds the static blog RSS feeds (/blog/rss.xml and /tr/blog/rss.xml)
+// from .vitepress/data/blog-posts.json.
 
 export const SITE = 'https://ftooling.dev'
-export const FEED_TITLE = 'ftooling engineering blog'
-export const FEED_DESCRIPTION =
-  'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.'
+
+export const FEEDS = {
+  en: {
+    feedPath: '/blog/rss.xml',
+    homePath: '/blog/',
+    title: 'ftooling engineering blog',
+    description:
+      'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
+    language: 'en-us',
+    pathPattern: /^\/blog\/[a-z0-9-]+$/,
+  },
+  tr: {
+    feedPath: '/tr/blog/rss.xml',
+    homePath: '/tr/blog/',
+    title: 'ftooling mühendislik blogu',
+    description:
+      'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için kapalı kalan alan dikeyleri.',
+    language: 'tr-tr',
+    pathPattern: /^\/tr\/blog\/[a-z0-9-]+$/,
+  },
+}
+
+export const FEED_TITLE = FEEDS.en.title
+export const FEED_DESCRIPTION = FEEDS.en.description
 
 export function escapeXml(value) {
   return String(value)
@@ -23,13 +45,15 @@ export function rfc822(date) {
   return parsed.toUTCString()
 }
 
-export function buildBlogRss(posts) {
+export function buildBlogRss(posts, locale = 'en') {
+  const feed = FEEDS[locale]
+  if (!feed) throw new Error(`unknown feed locale: ${locale}`)
   if (!Array.isArray(posts) || posts.length === 0) throw new Error('blog posts are required')
   const ordered = [...posts].sort((left, right) => right.date.localeCompare(left.date))
   const lastBuild = rfc822(ordered[0].date)
   const items = ordered
     .map((post) => {
-      if (!/^\/blog\/[a-z0-9-]+$/.test(post.path)) throw new Error(`invalid post path: ${post.path}`)
+      if (!feed.pathPattern.test(post.path)) throw new Error(`invalid post path: ${post.path}`)
       const url = `${SITE}${post.path}`
       const categories = (post.tags || [])
         .map((tag) => `      <category>${escapeXml(tag)}</category>`)
@@ -52,11 +76,11 @@ export function buildBlogRss(posts) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${escapeXml(FEED_TITLE)}</title>
-    <link>${SITE}/blog/</link>
-    <atom:link href="${SITE}/blog/rss.xml" rel="self" type="application/rss+xml" />
-    <description>${escapeXml(FEED_DESCRIPTION)}</description>
-    <language>en-us</language>
+    <title>${escapeXml(feed.title)}</title>
+    <link>${SITE}${feed.homePath}</link>
+    <atom:link href="${SITE}${feed.feedPath}" rel="self" type="application/rss+xml" />
+    <description>${escapeXml(feed.description)}</description>
+    <language>${feed.language}</language>
     <lastBuildDate>${lastBuild}</lastBuildDate>
     <generator>ftooling.dev static build</generator>
 ${items}

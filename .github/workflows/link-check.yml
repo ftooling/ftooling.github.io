@@ -1,0 +1,54 @@
+name: Link check
+
+on:
+  pull_request:
+  schedule:
+    # Weekly Monday check of the built site and repository markdown.
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: link-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: Lychee link check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.15.0 --activate
+      - name: Build site
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Check internal links offline
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress --offline --root-dir .vitepress/dist --fallback-extensions html
+            '.vitepress/dist/**/*.html' 'README.md' 'blog/*.md' 'tr/blog/*.md'
+          fail: true
+      - name: Check external links online
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          # Same-origin links are verified offline above and by scripts/verify-site.mjs;
+          # this pass checks external destinations so PRs never depend on a fresh deploy.
+          args: >-
+            --no-progress --root-dir .vitepress/dist --fallback-extensions html
+            --max-retries 2 --retry-wait-time 2 --accept '200..=204,301,302,429'
+            --exclude '^https://ftooling\.dev'
+            '.vitepress/dist/**/*.html' 'README.md' 'blog/*.md' 'tr/blog/*.md'
+          fail: true

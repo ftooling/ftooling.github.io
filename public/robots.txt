@@ -19,7 +19,13 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
+User-agent: Perplexity-User
+Allow: /
+
 User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
 Allow: /
 
 User-agent: Applebot
@@ -27,6 +33,9 @@ Allow: /
 
 User-agent: Yandex
 Allow: /
+
+# Machine-readable index: https://ftooling.dev/llms.txt
+# Full reference: https://ftooling.dev/llms-full.txt
 
 Sitemap: https://ftooling.dev/sitemap.xml
 Sitemap: https://ftooling.dev/fcode/sitemap.xml

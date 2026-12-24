@@ -24,19 +24,30 @@ interface BlogPostMeta {
   tags: string[]
 }
 
+type BlogLocale = 'en' | 'tr'
+
 const release = JSON.parse(
   readFileSync(new URL('./generated/release.json', import.meta.url), 'utf8'),
 ) as ReleaseMeta
 const BLOG_POSTS = JSON.parse(
   readFileSync(new URL('./data/blog-posts.json', import.meta.url), 'utf8'),
-) as BlogPostMeta[]
+) as Record<BlogLocale, BlogPostMeta[]>
 
 const SITE = 'https://ftooling.dev'
 const GITHUB = 'https://github.com/ftooling'
 const repoUrl = 'https://github.com/ftooling/fcode'
-const BLOG_TITLE = 'Engineering blog · ftooling'
-const BLOG_DESCRIPTION =
-  'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.'
+const BLOG_TITLE: Record<BlogLocale, string> = {
+  en: 'Engineering blog · ftooling',
+  tr: 'Mühendislik blogu · ftooling',
+}
+const BLOG_DESCRIPTION: Record<BlogLocale, string> = {
+  en: 'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
+  tr: 'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için kapalı kalan alan dikeyleri.',
+}
+const BLOG_INDEX: Record<BlogLocale, string> = {
+  en: '/blog/',
+  tr: '/tr/blog/',
+}
 
 const SOFTWARE_DESCRIPTION = {
   en: 'Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, and built-in /swarm.',
@@ -145,26 +156,44 @@ function buildStructuredData(locale: 'en' | 'tr') {
   }
 }
 
-function buildBlogStructuredData(post: BlogPostMeta | null) {
+function blogAlternates(locale: BlogLocale, post: BlogPostMeta | null) {
+  const enPath = post ? `/blog/${post.slug}` : '/blog/'
+  const trPath = post ? `/tr/blog/${post.slug}` : '/tr/blog/'
+  return {
+    canonical: `${SITE}${locale === 'tr' ? trPath : enPath}`,
+    en: `${SITE}${enPath}`,
+    tr: `${SITE}${trPath}`,
+    xDefault: `${SITE}${enPath}`,
+  }
+}
+
+function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) {
+  const isTr = locale === 'tr'
+  const lang = isTr ? 'tr-TR' : 'en-US'
+  const indexUrl = `${SITE}${BLOG_INDEX[locale]}`
+  const blogId = `${indexUrl}#blog`
+  const posts = BLOG_POSTS[locale]
+  const alternates = blogAlternates(locale, post)
   const blogNode = {
     '@type': 'Blog',
-    '@id': `${SITE}/blog/#blog`,
-    name: BLOG_TITLE,
-    url: `${SITE}/blog/`,
-    description: BLOG_DESCRIPTION,
-    inLanguage: 'en-US',
+    '@id': blogId,
+    name: BLOG_TITLE[locale],
+    url: indexUrl,
+    description: BLOG_DESCRIPTION[locale],
+    inLanguage: lang,
     publisher: { '@id': `${SITE}/#organization` },
-    blogPost: BLOG_POSTS.map((item) => ({
+    blogPost: posts.map((item) => ({
       '@type': 'BlogPosting',
       '@id': `${SITE}${item.path}#article`,
       headline: item.title,
       url: `${SITE}${item.path}`,
       datePublished: item.date,
+      inLanguage: lang,
     })),
   }
   const graph: Record<string, unknown>[] = [
     organizationNode(),
-    websiteNode(COPY.en.meta.description, 'en-US'),
+    websiteNode(COPY[locale].meta.description, lang),
     blogNode,
   ]
   if (post) {
@@ -175,10 +204,10 @@ function buildBlogStructuredData(post: BlogPostMeta | null) {
       description: post.description,
       datePublished: post.date,
       dateModified: post.date,
-      inLanguage: 'en-US',
-      url: `${SITE}${post.path}`,
-      mainEntityOfPage: `${SITE}${post.path}`,
-      image: `${SITE}/og-image-en.png`,
+      inLanguage: lang,
+      url: alternates.canonical,
+      mainEntityOfPage: alternates.canonical,
+      image: `${SITE}/og-image-${locale}.png`,
       keywords: post.tags.join(', '),
       author: {
         '@type': 'Person',
@@ -186,40 +215,51 @@ function buildBlogStructuredData(post: BlogPostMeta | null) {
         url: 'https://github.com/furkankoykiran',
       },
       publisher: { '@id': `${SITE}/#organization` },
-      isPartOf: { '@id': `${SITE}/blog/#blog` },
+      isPartOf: { '@id': blogId },
     })
   }
   return { '@context': 'https://schema.org', '@graph': graph }
 }
 
 function buildBlogHead(relativePath: string): HeadConfig[] {
-  const isIndex = relativePath === 'blog/index.md'
-  const slug = relativePath.replace(/^blog\//, '').replace(/\.md$/, '')
-  const post = isIndex ? null : (BLOG_POSTS.find((item) => item.slug === slug) ?? null)
-  const canonical = post ? `${SITE}${post.path}` : `${SITE}/blog/`
-  const title = post ? `${post.title} · ftooling blog` : BLOG_TITLE
-  const description = post ? post.description : BLOG_DESCRIPTION
-  const ogImage = `${SITE}/og-image-en.png`
-  const ogAlt = COPY.en.meta.ogImageAlt
+  const isTr = relativePath.startsWith('tr/blog/')
+  const locale: BlogLocale = isTr ? 'tr' : 'en'
+  const localPath = isTr ? relativePath.replace(/^tr\/blog\//, 'blog/') : relativePath
+  const isIndex = localPath === 'blog/index.md'
+  const slug = localPath.replace(/^blog\//, '').replace(/\.md$/, '')
+  const post = isIndex ? null : (BLOG_POSTS[locale].find((item) => item.slug === slug) ?? null)
+  if (!isIndex && !post) {
+    throw new Error(`missing blog metadata for ${relativePath} (${locale})`)
+  }
+  const alternates = blogAlternates(locale, post)
+  const title = post ? `${post.title} · ftooling blog` : BLOG_TITLE[locale]
+  const description = post ? post.description : BLOG_DESCRIPTION[locale]
+  const ogImage = `${SITE}/og-image-${locale}.png`
+  const ogAlt = COPY[locale].meta.ogImageAlt
+  const rssHref = isTr ? `${SITE}/tr/blog/rss.xml` : `${SITE}/blog/rss.xml`
   const head: HeadConfig[] = [
     ['meta', { name: 'robots', content: 'index, follow, max-image-preview:large' }],
-    ['link', { rel: 'canonical', href: canonical }],
+    ['link', { rel: 'canonical', href: alternates.canonical }],
+    ['link', { rel: 'alternate', hreflang: 'en', href: alternates.en }],
+    ['link', { rel: 'alternate', hreflang: 'tr', href: alternates.tr }],
+    ['link', { rel: 'alternate', hreflang: 'x-default', href: alternates.xDefault }],
     ['link', { rel: 'describedby', href: '/llms.txt' }],
     [
       'link',
       {
         rel: 'alternate',
         type: 'application/rss+xml',
-        title: BLOG_TITLE,
-        href: `${SITE}/blog/rss.xml`,
+        title: BLOG_TITLE[locale],
+        href: rssHref,
       },
     ],
     ['meta', { property: 'og:type', content: post ? 'article' : 'website' }],
     ['meta', { property: 'og:site_name', content: 'ftooling' }],
     ['meta', { property: 'og:title', content: title }],
     ['meta', { property: 'og:description', content: description }],
-    ['meta', { property: 'og:url', content: canonical }],
-    ['meta', { property: 'og:locale', content: 'en_US' }],
+    ['meta', { property: 'og:url', content: alternates.canonical }],
+    ['meta', { property: 'og:locale', content: COPY[locale].meta.ogLocale }],
+    ['meta', { property: 'og:locale:alternate', content: isTr ? 'en_US' : 'tr_TR' }],
     ['meta', { property: 'og:image', content: ogImage }],
     ['meta', { property: 'og:image:secure_url', content: ogImage }],
     ['meta', { property: 'og:image:type', content: 'image/png' }],
@@ -232,6 +272,18 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
     ['meta', { name: 'twitter:image', content: ogImage }],
     ['meta', { name: 'twitter:image:alt', content: ogAlt }],
   ]
+  if (isTr) {
+    head.push([
+      'link',
+      {
+        rel: 'preload',
+        href: '/fonts/archivo-latin-ext-wght-normal.woff2',
+        as: 'font',
+        type: 'font/woff2',
+        crossorigin: '',
+      },
+    ])
+  }
   if (post) {
     head.push(
       ['meta', { property: 'article:published_time', content: `${post.date}T00:00:00Z` }],
@@ -244,14 +296,19 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
   head.push([
     'script',
     { type: 'application/ld+json' },
-    JSON.stringify(buildBlogStructuredData(post)),
+    JSON.stringify(buildBlogStructuredData(locale, post)),
   ])
   return head
 }
 
 const themeInit = `(function(){try{var t=localStorage.getItem('ft-theme');if(t!=='light'){t='dark';}var r=document.documentElement;r.setAttribute('data-theme',t);r.classList.toggle('dark',t==='dark');r.style.colorScheme=t;}catch(e){var d=document.documentElement;d.setAttribute('data-theme','dark');d.classList.add('dark');}})();`
 
-const localeMemory = `(function(){try{if(location.pathname==='/'&&localStorage.getItem('ft-locale')==='tr'){location.replace('/tr/'+location.search+location.hash);}}catch(e){}})();`
+// Shared cross-site locale contract with ftooling.dev/fcode/:
+// localStorage key "ftooling-locale" holds "en" or "tr". Visiting a /tr/* URL
+// remembers Turkish; visiting an EN portal or blog URL remembers English. Only
+// the bare root "/" honors a stored Turkish preference; explicit URLs (including
+// bookmarks and crawlers) are never redirected away.
+const localeMemory = `(function(){try{var k='ftooling-locale',p=location.pathname;var s=localStorage.getItem(k);if(p==='/'&&s==='tr'){location.replace('/tr/'+location.search+location.hash);return;}if(p==='/tr'||p.indexOf('/tr/')===0){localStorage.setItem(k,'tr');}else if(p==='/'||p.indexOf('/blog/')===0){localStorage.setItem(k,'en');}}catch(e){}})();`
 
 export default defineConfig({
   title: 'ftooling',
@@ -274,29 +331,20 @@ export default defineConfig({
     tr: {
       label: 'Türkçe',
       lang: 'tr-TR',
-      link: '/tr/',
       title: 'ftooling',
       description: COPY.tr.meta.description,
     },
   },
-  sitemap: {
-    hostname: `${SITE}/`,
-    transformItems(items) {
-      const now = new Date().toISOString()
-      return items.map((item) => ({
-        ...item,
-        lastmod: item.lastmod || now,
-      }))
-    },
-  },
   transformPageData(pageData) {
     const rel = pageData.relativePath
-    if (rel === 'blog/index.md') {
-      pageData.title = BLOG_TITLE
-      pageData.description = BLOG_DESCRIPTION
-    } else if (rel.startsWith('blog/')) {
-      const slug = rel.replace(/^blog\//, '').replace(/\.md$/, '')
-      const post = BLOG_POSTS.find((item) => item.slug === slug)
+    if (rel === 'blog/index.md' || rel === 'tr/blog/index.md') {
+      const locale: BlogLocale = rel.startsWith('tr/') ? 'tr' : 'en'
+      pageData.title = BLOG_TITLE[locale]
+      pageData.description = BLOG_DESCRIPTION[locale]
+    } else if (rel.startsWith('blog/') || rel.startsWith('tr/blog/')) {
+      const locale: BlogLocale = rel.startsWith('tr/') ? 'tr' : 'en'
+      const slug = rel.replace(/^(?:tr\/)?blog\//, '').replace(/\.md$/, '')
+      const post = BLOG_POSTS[locale].find((item) => item.slug === slug)
       if (post) {
         pageData.title = `${post.title} · ftooling blog`
         pageData.description = post.description
@@ -344,7 +392,7 @@ export default defineConfig({
     if (rel === '404.md') {
       return [['meta', { name: 'robots', content: 'noindex, follow' }]]
     }
-    if (rel.startsWith('blog/')) {
+    if (rel.startsWith('blog/') || rel.startsWith('tr/blog/')) {
       return buildBlogHead(rel)
     }
     const isTr = rel.startsWith('tr/')

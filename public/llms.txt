@@ -1,6 +1,6 @@
 # ftooling
 
-> Local-first Rust agent tools for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal in English and Turkish, engineering blog in English.
+> Local-first Rust agent tools for hard technical verticals. Native binaries, explicit boundaries, opt-in telemetry. Portal and engineering blog in English and Turkish.
 
 Base URL: https://ftooling.dev/
 
@@ -16,16 +16,28 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 
 ## Portal and blog
 
-- [Portal (EN)](https://ftooling.dev/): Architecture, product showcase, products, principles, evidence, install commands, brand family, and FAQ.
+- [Portal (EN)](https://ftooling.dev/): Architecture, hover-preview product surfaces, honest ecosystem strip, product showcase, products, principles, evidence, install commands, brand family, fact sheet, and FAQ.
 - [Portal (TR)](https://ftooling.dev/tr/): Turkish portal with the same facts, links, and live release data.
-- [Engineering blog](https://ftooling.dev/blog/): Code-backed architecture notes and RSS at https://ftooling.dev/blog/rss.xml.
-- [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, architecture, standards, verified benchmarks with caveats, product boundaries, and brand contract.
+- [Engineering blog (EN)](https://ftooling.dev/blog/): Code-backed architecture notes and RSS at https://ftooling.dev/blog/rss.xml.
+- [Engineering blog (TR)](https://ftooling.dev/tr/blog/): Turkish editions of every engineering post and RSS at https://ftooling.dev/tr/blog/rss.xml.
+- [One SQLite WAL daemon and anchored edits (EN)](https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits)
+- [Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler (TR)](https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits)
+- [Vertical packs and fail-closed domain tools (EN)](https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools)
+- [Vertical Pack’ler ve kapalı kalan alan araçları (TR)](https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools)
+- [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, architecture, standards, verified benchmarks with caveats, product boundaries, bilingual blog links, and brand contract.
 
 ## Brand and docs
 
-- [fcode docs](https://ftooling.dev/fcode/): Official fcode documentation maintained in the fcode repository and deployed at /fcode/.
+- [fcode docs (EN)](https://ftooling.dev/fcode/): Official fcode documentation maintained in the fcode repository and deployed at /fcode/.
+- [fcode docs (TR)](https://ftooling.dev/fcode/tr/): Turkish fcode documentation at /fcode/tr/.
+- [fcode benchmarks](https://ftooling.dev/fcode/benchmarks): Reproducible paired same-runner benchmark report and caveats.
+- [fcode benchmarks (TR)](https://ftooling.dev/fcode/tr/benchmarks): Turkish benchmark report.
+- [fcode security](https://ftooling.dev/fcode/security): Security model, trust boundaries, and reporting.
+- [fcode privacy](https://ftooling.dev/fcode/privacy): Privacy and opt-in telemetry statement.
+- [fcode standards](https://ftooling.dev/fcode/standards): Open standards and wire protocols used by fcode.
+- [fcode standards (TR)](https://ftooling.dev/fcode/tr/standards): Turkish open standards reference.
 - [ftooling/brand](https://github.com/ftooling/brand): Six-mark family, Obsidian Dark and Bone Light tokens, brand-copy contract, self-hosted fonts, social cards, and anti-slop guidelines.
-- [Web system contract](https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md): Shared layout, 1px grid, radii, navbar/footer alignment, and product showcase contract for ftooling.dev and ftooling.dev/fcode/.
+- [Web system contract](https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md): Shared layout, 1px grid, radii, navbar/footer alignment, product showcase, hover surface cards, ecosystem logo strip, and cross-site locale contract for ftooling.dev and ftooling.dev/fcode/.
 
 ## Organization and security
 

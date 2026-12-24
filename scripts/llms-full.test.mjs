@@ -38,6 +38,16 @@ test('llms-full injects live release fields', () => {
     'https://github.com/ftooling/freverse/releases/tag/v0.1.0',
     'https://ftooling.dev/llms.txt',
     'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    'https://ftooling.dev/blog/rss.xml',
+    'https://ftooling.dev/tr/blog/',
+    'https://ftooling.dev/tr/blog/rss.xml',
+    'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
+    'https://ftooling.dev/fcode/tr/',
+    'https://ftooling.dev/fcode/security',
+    'https://ftooling.dev/fcode/tr/benchmarks',
+    'https://ftooling.dev/fcode/tr/standards',
+    'ftooling-locale',
   ]) {
     assert.ok(text.includes(needle), `missing ${needle}`)
   }

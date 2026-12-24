@@ -5,14 +5,17 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BrandMark from './BrandMark.vue'
 import BrandWordmark from './BrandWordmark.vue'
+import EcosystemStrip from './EcosystemStrip.vue'
 import Icon from './Icon.vue'
 import ProductShowcase from './ProductShowcase.vue'
+import SurfaceCards from './SurfaceCards.vue'
 import { handleHomeClick } from './navigation'
 import {
   COPY,
   FOOTER_LINKS,
   INSTALL_COMMANDS,
   WORDMARKS,
+  fcodeHref,
   type Locale,
   type ProductSlug,
 } from './copy'
@@ -27,9 +30,26 @@ const props = defineProps<{ locale: Locale }>()
 
 const copy = computed(() => COPY[props.locale])
 const homeHref = computed(() => (props.locale === 'tr' ? '/tr/' : '/'))
+const docsHref = computed(() => fcodeHref(props.locale))
+const benchmarksHref = computed(() => fcodeHref(props.locale, 'benchmarks'))
+const standardsHref = computed(() => fcodeHref(props.locale, 'standards'))
+const securityHref = computed(() => fcodeHref(props.locale, 'security'))
+const blogHref = computed(() => (props.locale === 'tr' ? '/tr/blog/' : '/blog/'))
 const release = ref<ReleaseInfo>(initialRelease)
 const releaseTag = computed(() => release.value.tag)
 const releaseDate = computed(() => formatReleaseDate(release.value.publishedAt, props.locale))
+
+function displayFact(text: string): string {
+  return text.replaceAll('{{version}}', releaseTag.value)
+}
+
+const factsDefinition = computed(() => displayFact(copy.value.facts.definition))
+const factsRows = computed(() =>
+  copy.value.facts.rows.map((row) => ({
+    ...row,
+    status: displayFact(row.status),
+  })),
+)
 
 const evidenceStats = computed(() =>
   copy.value.evidence.stats.map((stat) => {
@@ -93,7 +113,7 @@ const familyTiles = computed<
 
 const wordmarkLinks = computed<Record<ProductSlug, string>>(() => ({
   ftooling: homeHref.value,
-  fcode: FOOTER_LINKS.docs,
+  fcode: docsHref.value,
   fsecurity: FOOTER_LINKS.fsecurity,
   fmath: FOOTER_LINKS.fmath,
   'vertical-template': FOOTER_LINKS.verticalTemplate,
@@ -141,7 +161,7 @@ function toggleTheme(): void {
 
 function rememberLocale(next: Locale): void {
   try {
-    localStorage.setItem('ft-locale', next)
+    localStorage.setItem('ftooling-locale', next)
   } catch {
     // URL remains the source of truth if storage is unavailable.
   }
@@ -226,13 +246,12 @@ onBeforeUnmount(() => {
         <nav class="site-nav" :aria-label="copy.ui.primaryNavLabel">
           <a href="#verticals">{{ copy.nav.verticals }}</a>
           <a href="#substrate">{{ copy.nav.substrate }}</a>
-          <a href="/blog/">{{ copy.nav.blog }}</a>
+          <a :href="blogHref">{{ copy.nav.blog }}</a>
           <a href="#brand">{{ copy.nav.brand }}</a>
           <a href="#faq">{{ copy.nav.faq }}</a>
-          <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer">
+          <a :href="docsHref" target="_self">
             {{ copy.nav.docs }}
-            <Icon name="arrow-up-right" />
-            <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            <Icon name="arrow-right" />
           </a>
         </nav>
 
@@ -298,12 +317,11 @@ onBeforeUnmount(() => {
           <a href="#verticals" @click="closeMenu">{{ copy.nav.verticals }}</a>
           <a href="#substrate" @click="closeMenu">{{ copy.nav.substrate }}</a>
           <a href="#principles" @click="closeMenu">{{ copy.nav.principles }}</a>
-          <a href="/blog/" @click="closeMenu">{{ copy.nav.blog }}</a>
+          <a :href="blogHref" @click="closeMenu">{{ copy.nav.blog }}</a>
           <a href="#brand" @click="closeMenu">{{ copy.nav.brand }}</a>
           <a href="#faq" @click="closeMenu">{{ copy.nav.faq }}</a>
-          <a :href="FOOTER_LINKS.docs" target="_blank" rel="noopener noreferrer" @click="closeMenu">
-            {{ copy.nav.docs }} <Icon name="arrow-up-right" />
-            <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+          <a :href="docsHref" target="_self" @click="closeMenu">
+            {{ copy.nav.docs }} <Icon name="arrow-right" />
           </a>
           <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer" @click="closeMenu">
             <Icon name="github" /> {{ copy.nav.github }}
@@ -325,7 +343,7 @@ onBeforeUnmount(() => {
             </h1>
             <p class="hero-lead">{{ copy.hero.lead }}</p>
             <div class="hero-actions">
-              <a class="btn btn-primary" :href="FOOTER_LINKS.docs" target="_self">
+              <a class="btn btn-primary" :href="docsHref" target="_self">
                 {{ copy.hero.primary }}
                 <Icon name="arrow-right" />
               </a>
@@ -365,6 +383,21 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
+      <!-- Real product surfaces: hover to preview -->
+      <section id="surfaces" class="section surfaces-section" aria-labelledby="surfaces-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.surfaces.kicker }}</p>
+            <h2 id="surfaces-title" class="section-title">{{ copy.surfaces.title }}</h2>
+            <p class="section-lead">{{ copy.surfaces.lead }}</p>
+          </header>
+
+          <SurfaceCards :locale="locale" />
+
+          <EcosystemStrip :locale="locale" />
+        </div>
+      </section>
+
       <!-- Substrate -->
       <section id="substrate" class="section" aria-labelledby="substrate-title">
         <div class="container">
@@ -384,16 +417,14 @@ onBeforeUnmount(() => {
 
           <p class="section-note">
             {{ copy.substrate.footnote }}
-            <a class="text-link" :href="FOOTER_LINKS.standards" target="_blank" rel="noopener noreferrer">
+            <a class="text-link" :href="standardsHref" target="_self">
               {{ copy.substrate.standards }}
-              <Icon name="arrow-up-right" />
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+              <Icon name="arrow-right" />
             </a>
             <span class="note-sep" aria-hidden="true">/</span>
-            <a class="text-link" :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">
+            <a class="text-link" :href="benchmarksHref" target="_self">
               {{ copy.substrate.benchmarks }}
-              <Icon name="arrow-up-right" />
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+              <Icon name="arrow-right" />
             </a>
           </p>
         </div>
@@ -435,7 +466,7 @@ onBeforeUnmount(() => {
               </div>
               <p class="docket-platforms mono-label">{{ copy.verticals.fcode.platforms }}</p>
               <div class="docket-actions">
-                <a class="text-link text-link-strong" :href="FOOTER_LINKS.docs" target="_self">
+                <a class="text-link text-link-strong" :href="docsHref" target="_self">
                   {{ copy.verticals.fcode.docs }}
                   <Icon name="arrow-right" />
                 </a>
@@ -597,15 +628,13 @@ onBeforeUnmount(() => {
               <Icon name="arrow-up-right" />
               <span class="sr-only">({{ copy.ui.externalLabel }})</span>
             </a>
-            <a class="text-link" :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">
+            <a class="text-link" :href="benchmarksHref" target="_self">
               {{ copy.evidence.benchmarks }}
-              <Icon name="arrow-up-right" />
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+              <Icon name="arrow-right" />
             </a>
-            <a class="text-link" :href="FOOTER_LINKS.standards" target="_blank" rel="noopener noreferrer">
+            <a class="text-link" :href="standardsHref" target="_self">
               {{ copy.evidence.standards }}
-              <Icon name="arrow-up-right" />
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+              <Icon name="arrow-right" />
             </a>
             <a class="text-link" :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">
               {{ copy.evidence.allReleases }}
@@ -707,6 +736,59 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
+      <!-- AIO / GEO fact table -->
+      <section id="facts" class="section facts-section" aria-labelledby="facts-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.facts.kicker }}</p>
+            <h2 id="facts-title" class="section-title">{{ copy.facts.title }}</h2>
+            <p class="section-lead">{{ copy.facts.lead }}</p>
+          </header>
+
+          <div class="facts-definition">
+            <p class="facts-definition-text">{{ factsDefinition }}</p>
+            <div class="facts-sources">
+              <span class="mono-label">{{ copy.facts.sourcesLabel }}</span>
+              <a class="text-link" :href="docsHref" target="_self">
+                {{ copy.facts.sourceLabels.docs }}
+                <Icon name="arrow-right" />
+              </a>
+              <a class="text-link" :href="benchmarksHref" target="_self">
+                {{ copy.facts.sourceLabels.benchmarks }}
+                <Icon name="arrow-right" />
+              </a>
+              <a class="text-link" :href="securityHref" target="_self">
+                {{ copy.facts.sourceLabels.security }}
+                <Icon name="arrow-right" />
+              </a>
+              <a class="text-link" href="/llms-full.txt" target="_self">
+                {{ copy.facts.sourceLabels.llms }}
+                <Icon name="arrow-right" />
+              </a>
+            </div>
+          </div>
+
+          <div class="facts-table-wrap">
+            <table class="facts-table">
+              <caption class="sr-only">{{ copy.facts.title }}</caption>
+              <thead>
+                <tr>
+                  <th v-for="column in copy.facts.columns" :key="column" scope="col">{{ column }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in factsRows" :key="row.product" :data-fact-product="row.product">
+                  <th scope="row">{{ row.product }}</th>
+                  <td>{{ row.status }}</td>
+                  <td>{{ row.interfaces }}</td>
+                  <td>{{ row.boundary }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- FAQ -->
       <section id="faq" class="section" aria-labelledby="faq-title">
         <div class="container">
@@ -747,11 +829,11 @@ onBeforeUnmount(() => {
           <nav class="footer-cols" :aria-label="copy.ui.footerNavLabel">
             <div class="footer-col">
               <h3 class="mono-label footer-col-title">{{ copy.footer.productsTitle }}</h3>
-              <a :href="FOOTER_LINKS.docs" target="_self">{{ copy.footer.docs }}</a>
+              <a :href="docsHref" target="_self">{{ copy.footer.docs }}</a>
               <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">{{ copy.footer.github }}</a>
               <a :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">{{ copy.footer.releases }}</a>
-              <a :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">{{ copy.footer.benchmarks }}</a>
-              <a :href="FOOTER_LINKS.blog">{{ copy.footer.blog }}</a>
+              <a :href="benchmarksHref" target="_self">{{ copy.footer.benchmarks }}</a>
+              <a :href="blogHref">{{ copy.footer.blog }}</a>
             </div>
             <div class="footer-col">
               <h3 class="mono-label footer-col-title">{{ copy.footer.orgTitle }}</h3>

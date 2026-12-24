@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { buildBlogRss, escapeXml, rfc822 } from './blog-rss.mjs'
+import { FEEDS, buildBlogRss, escapeXml, rfc822 } from './blog-rss.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const posts = JSON.parse(
@@ -22,18 +22,38 @@ test('rfc822 formats UTC dates and rejects invalid input', () => {
   assert.throws(() => rfc822('not-a-date'), /invalid post date/)
 })
 
-test('buildBlogRss renders channel metadata and every post', () => {
-  const xml = buildBlogRss(posts)
-  assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<rss version="2\.0"/)
-  assert.ok(xml.includes('<link>https://ftooling.dev/blog/</link>'))
-  assert.ok(xml.includes('href="https://ftooling.dev/blog/rss.xml"'))
-  assert.ok(xml.includes('Wed, 23 Dec 2026 00:00:00 GMT'))
-  for (const post of posts) {
-    const url = `https://ftooling.dev${post.path}`
-    assert.ok(xml.includes(`<link>${url}</link>`))
-    assert.ok(xml.includes(`<guid isPermaLink="true">${url}</guid>`))
-    assert.ok(xml.includes(`<title>${escapeXml(post.title)}</title>`))
-    for (const tag of post.tags) assert.ok(xml.includes(`<category>${tag}</category>`))
-  }
-  assert.equal(xml.includes('\u2014'), false)
+test('EN and TR post sets keep the same slugs and order', () => {
+  assert.deepEqual(
+    posts.en.map((post) => post.slug),
+    posts.tr.map((post) => post.slug),
+  )
+  assert.equal(posts.en.length, 2)
+})
+
+for (const [locale, feed] of Object.entries(FEEDS)) {
+  test(`buildBlogRss renders the ${locale} channel metadata and every post`, () => {
+    const localePosts = posts[locale]
+    const xml = buildBlogRss(localePosts, locale)
+    assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<rss version="2\.0"/)
+    assert.ok(xml.includes(`<title>${escapeXml(feed.title)}</title>`))
+    assert.ok(xml.includes(`<link>https://ftooling.dev${feed.homePath}</link>`))
+    assert.ok(xml.includes(`href="https://ftooling.dev${feed.feedPath}"`))
+    assert.ok(xml.includes(`<language>${feed.language}</language>`))
+    assert.ok(xml.includes('Wed, 23 Dec 2026 00:00:00 GMT'))
+    for (const post of localePosts) {
+      assert.ok(post.path.startsWith(`${feed.homePath}`))
+      const url = `https://ftooling.dev${post.path}`
+      assert.ok(xml.includes(`<link>${url}</link>`))
+      assert.ok(xml.includes(`<guid isPermaLink="true">${url}</guid>`))
+      assert.ok(xml.includes(`<title>${escapeXml(post.title)}</title>`))
+      for (const tag of post.tags) assert.ok(xml.includes(`<category>${escapeXml(tag)}</category>`))
+    }
+    assert.equal(xml.includes('\u2014'), false)
+  })
+}
+
+test('buildBlogRss rejects unknown locales and cross-locale paths', () => {
+  assert.throws(() => buildBlogRss(posts.en, 'de'), /unknown feed locale/)
+  assert.throws(() => buildBlogRss(posts.tr, 'en'), /invalid post path/)
+  assert.throws(() => buildBlogRss([], 'tr'), /blog posts are required/)
 })

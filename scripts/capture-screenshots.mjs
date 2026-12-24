@@ -75,7 +75,7 @@ try {
           ({ nextTheme, nextLocale }) => {
             try {
               localStorage.setItem('ft-theme', nextTheme)
-              localStorage.setItem('ft-locale', nextLocale)
+              localStorage.setItem('ftooling-locale', nextLocale)
             } catch {
               // Ignore storage errors.
             }

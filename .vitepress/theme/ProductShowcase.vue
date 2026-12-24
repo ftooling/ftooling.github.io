@@ -262,7 +262,7 @@ onBeforeUnmount(() => {
             :key="link.href"
             class="text-link"
             :href="link.href"
-            :target="link.external ? '_blank' : undefined"
+            :target="link.external ? '_blank' : '_self'"
             :rel="link.external ? 'noopener noreferrer' : undefined"
           >
             {{ link.label }}

@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Furkan Köykıran
 
-// Post-build step: publish release.json alongside the static site and verify
-// the output shape expected by deploy and E2E.
+// Post-build step: publish release.json, bilingual RSS feeds, sitemap.xml with
+// hreflang alternates, and the generated llms-full.txt, then verify the output
+// shape expected by deploy and E2E.
 
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildLlmsFull } from './llms-full.mjs'
 import { buildBlogRss } from './blog-rss.mjs'
+import { buildSitemap } from './sitemap.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -32,12 +34,29 @@ fs.copyFileSync(GENERATED, path.join(DIST, 'release.json'))
 fs.writeFileSync(path.join(DIST, 'llms-full.txt'), buildLlmsFull(release))
 
 const blogPosts = JSON.parse(fs.readFileSync(BLOG_POSTS_FILE, 'utf8'))
-const rss = buildBlogRss(blogPosts)
-fs.mkdirSync(path.join(DIST, 'blog'), { recursive: true })
-fs.writeFileSync(path.join(DIST, 'blog', 'rss.xml'), rss)
+for (const locale of ['en', 'tr']) {
+  if (!Array.isArray(blogPosts[locale]) || blogPosts[locale].length === 0) {
+    fail(`blog-posts.json missing ${locale} posts`)
+  }
+}
+fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(blogPosts))
 
-const blogHtmlFiles = blogPosts.map((post) => `blog/${post.slug}.html`)
-for (const rel of ['blog/index.html', ...blogHtmlFiles]) {
+const feeds = [
+  { locale: 'en', file: path.join(DIST, 'blog', 'rss.xml') },
+  { locale: 'tr', file: path.join(DIST, 'tr', 'blog', 'rss.xml') },
+]
+for (const feed of feeds) {
+  fs.mkdirSync(path.dirname(feed.file), { recursive: true })
+  fs.writeFileSync(feed.file, buildBlogRss(blogPosts[feed.locale], feed.locale))
+}
+
+const blogHtmlFiles = [
+  'blog/index.html',
+  'tr/blog/index.html',
+  ...blogPosts.en.map((post) => `blog/${post.slug}.html`),
+  ...blogPosts.tr.map((post) => `tr/blog/${post.slug}.html`),
+]
+for (const rel of blogHtmlFiles) {
   if (!fs.existsSync(path.join(DIST, rel))) {
     const alternative = path.join(DIST, rel.replace(/\.html$/, ''), 'index.html')
     if (!fs.existsSync(alternative)) fail(`missing built blog page ${rel}`)
@@ -53,7 +72,9 @@ const required = [
   'index.html',
   'tr/index.html',
   'blog/index.html',
+  'tr/blog/index.html',
   'blog/rss.xml',
+  'tr/blog/rss.xml',
   '404.html',
   'robots.txt',
   'llms.txt',
@@ -71,6 +92,17 @@ const required = [
   'icon-512.png',
   'marks/fcode-mark-on-dark.svg',
   'fonts/archivo-latin-wght-normal.woff2',
+  'demo/tui-welcome.mp4',
+  'demo/tui-welcome.webm',
+  'demo/card/tui-welcome.webp',
+  'demo/card/desktop-sessions.webp',
+  'demo/card/desktop-notes.webp',
+  'demo/card/desktop-mcp.webp',
+  'demo/card/desktop-automations.webp',
+  'demo/card/swarm-mission.webp',
+  'demo/card/swarm-agents.webp',
+  'demo/card/verticals-pack.webp',
+  'demo/card/verticals-status.webp',
 ]
 for (const rel of required) {
   if (!fs.existsSync(path.join(DIST, rel))) fail(`missing dist/${rel}`)
@@ -79,10 +111,14 @@ for (const rel of required) {
 const sitemap = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8')
 if (!sitemap.includes('<loc>https://ftooling.dev/</loc>')) fail('sitemap missing EN root')
 if (!sitemap.includes('<loc>https://ftooling.dev/tr/</loc>')) fail('sitemap missing TR root')
+if (!sitemap.includes('<loc>https://ftooling.dev/tr/blog/</loc>')) fail('sitemap missing TR blog')
+if (!sitemap.includes('hreflang="x-default"')) fail('sitemap missing x-default alternates')
 if (!sitemap.includes('<lastmod>')) fail('sitemap missing lastmod')
 
 const llmsFull = fs.readFileSync(path.join(DIST, 'llms-full.txt'), 'utf8')
 if (!llmsFull.includes(`Tag: ${release.tag}`)) fail('llms-full.txt missing live release tag')
 if (llmsFull.includes('\u2014')) fail('llms-full.txt contains an em-dash')
 
-console.log(`[postbuild] dist ready, release ${release.tag} (${release.source}), llms-full ${llmsFull.length} bytes`)
+console.log(
+  `[postbuild] dist ready, release ${release.tag} (${release.source}), bilingual blog + sitemap, llms-full ${llmsFull.length} bytes`,
+)

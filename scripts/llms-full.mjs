@@ -25,9 +25,15 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 
 - Portal (EN): ${SITE}/
 - Portal (TR): ${SITE}/tr/
-- Engineering blog: ${SITE}/blog/
-- Blog RSS: ${SITE}/blog/rss.xml
-- fcode docs: ${SITE}/fcode/
+- Engineering blog (EN): ${SITE}/blog/
+- Engineering blog (TR): ${SITE}/tr/blog/
+- Blog RSS (EN): ${SITE}/blog/rss.xml
+- Blog RSS (TR): ${SITE}/tr/blog/rss.xml
+- fcode docs (EN): ${SITE}/fcode/
+- fcode docs (TR): ${SITE}/fcode/tr/
+- fcode benchmarks: ${SITE}/fcode/benchmarks (TR: ${SITE}/fcode/tr/benchmarks)
+- fcode security: ${SITE}/fcode/security
+- fcode standards: ${SITE}/fcode/standards (TR: ${SITE}/fcode/tr/standards)
 - llms.txt index: ${SITE}/llms.txt
 - Sitemaps: ${SITE}/sitemap.xml and ${SITE}/fcode/sitemap.xml
 - Brand repository: https://github.com/ftooling/brand
@@ -49,7 +55,7 @@ fcode is the only cross-platform GA product, with Linux, macOS, and Windows inst
 
 ## Organization: ftooling
 
-ftooling is a small, stubborn Rust shop. It builds native, local-first tools where autonomous agents plan, edit, verify, and ship with evidence. The portal at ${SITE}/ is bilingual (English at /, Turkish at /tr/), static, and ships no analytics, no third-party scripts, and no trackers. The engineering blog at ${SITE}/blog/ is English-only and publishes code-backed architecture notes.
+ftooling is a small, stubborn Rust shop. It builds native, local-first tools where autonomous agents plan, edit, verify, and ship with evidence. The portal at ${SITE}/ is bilingual (English at /, Turkish at /tr/), static, and ships no analytics, no third-party scripts, and no trackers. The engineering blog is bilingual too: English at ${SITE}/blog/ and Turkish at ${SITE}/tr/blog/, with a bidirectional EN/TR switcher and a shared locale preference key (ftooling-locale). Product links from Turkish pages point at ${SITE}/fcode/tr/ and English pages point at ${SITE}/fcode/.
 
 - Parent organization: ftooling (active)
 - License: AGPL-3.0-or-later
@@ -154,7 +160,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 
 - Only fcode has cross-platform GA installers. fsecurity, fmath, and freverse publish Linux v0.1.0 preview release artifacts with SHA256SUMS.txt; vertical-template publishes a v0.1.0 source release with no binary assets.
 - Benchmarks are recorded evidence with a vintage, not a live leaderboard.
-- Docs at ${SITE}/fcode/ are maintained in the fcode repository; this portal owns /, /tr/, and /blog/.
+- Docs at ${SITE}/fcode/ (TR: ${SITE}/fcode/tr/) are maintained in the fcode repository; this portal owns /, /tr/, /blog/, and /tr/blog/.
 
 ## fsecurity: v0.1.0 Linux preview release
 
@@ -189,12 +195,16 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Brand: Acid Lime #84CC16 (dark ink #A3E635, light ink #4D7C0F); reverse chevron signature in the mark; playful wordmark f*ckreverse exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
 
-## Engineering blog
+## Engineering blog (EN and TR)
 
-- Index: ${SITE}/blog/
-- RSS: ${SITE}/blog/rss.xml
-- One SQLite WAL daemon and anchored edits: ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits
-- Vertical packs and fail-closed domain tools: ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools
+- Index (EN): ${SITE}/blog/
+- Index (TR): ${SITE}/tr/blog/
+- RSS (EN): ${SITE}/blog/rss.xml
+- RSS (TR): ${SITE}/tr/blog/rss.xml
+- One SQLite WAL daemon and anchored edits (EN): ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits
+- Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler (TR): ${SITE}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits
+- Vertical packs and fail-closed domain tools (EN): ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools
+- Vertical Pack’ler ve kapalı kalan alan araçları (TR): ${SITE}/tr/blog/vertical-packs-and-fail-closed-domain-tools
 
 ## Brand and naming contract
 
@@ -223,7 +233,7 @@ A: They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; 
 Q: How do I verify an fcode release?
 A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.6 artifacts are verified with SHA-256 checksums.
 
-The Turkish portal at ${SITE}/tr/ carries the same FAQ in Turkish.
+The Turkish portal at ${SITE}/tr/ carries the same FAQ in Turkish, and the Turkish engineering blog at ${SITE}/tr/blog/ carries every post with the same benchmark numbers, code, and boundaries as the English edition.
 
 ## Security and contact
 
