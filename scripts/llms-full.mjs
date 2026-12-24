@@ -45,7 +45,7 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 - Checksums: ${checksumsUrl}
 - License: AGPL-3.0-or-later
 
-fcode is the only cross-platform GA product, with Linux, macOS, and Windows installers and checksums. fsecurity and fmath publish Linux v0.1.0 preview release artifacts with SHA256SUMS.txt; other platforms build from source with Rust 1.90+. vertical-template publishes a v0.1.0 source release with no binary assets. freverse is an M0 architecture blueprint with no public repository, binary, or install command.
+fcode is the only cross-platform GA product, with Linux, macOS, and Windows installers and checksums. fsecurity, fmath, and freverse publish Linux v0.1.0 preview release artifacts with SHA256SUMS.txt; other platforms build from source with Rust 1.90+. vertical-template publishes a v0.1.0 source release with no binary assets. freverse v0.1.0 is static-only and fail-closed: artifacts are parsed as bytes and never executed, debugged, or emulated.
 
 ## Organization: ftooling
 
@@ -99,15 +99,16 @@ fcode is a native Rust coding-agent harness: human intent in, verified software 
 
 Source: ${SITE}/fcode/benchmarks. Read the caveats before citing any number.
 
-- Method: every number was measured in one CI job from a release build of the fcode repository on GitHub-hosted runners, inside an isolated temporary HOME or USERPROFILE directory. fcode and every installable CLI competitor were measured together in the same job; unavailable tools are marked N/A and never guessed.
-- Vintage: the current ${tag} release carries the recorded benchmark evidence forward without claiming a new run. The figures were recorded for v1.0.5 (commit f720f8a, CI run 51123349979, 2026-12-22T17:35:56Z). They are not projections, and ${tag} has not re-run the suite.
-- Ubuntu warm --version median: fcode 1.29 ms; claude 11.70 ms; codex 41.83 ms; opencode 107.24 ms; aider 799.46 ms; gemini 1647.17 ms.
+- Method: every number was measured in one CI job from a release build of the fcode repository on GitHub-hosted Ubuntu and Windows runners, inside an isolated temporary HOME or USERPROFILE directory. fcode and every installable CLI competitor were measured together in the same job; unavailable tools are marked N/A and never guessed.
+- Vintage: the figures were recorded for v1.0.6 (commit e1b15f2, CI run 51396888809, 2026-12-23T17:46:35Z, schema 1) in https://github.com/ftooling/fcode/actions/runs/51396888809. They are paired same-runner measurements, not projections or a universal leaderboard.
+- Ubuntu warm --version median: fcode 1.27 ms; claude 11.66 ms; codex 42.10 ms; opencode 105.09 ms; aider 823.50 ms; gemini 1665.54 ms.
 - Ubuntu cold --version median: fcode 1.33 ms.
-- Ubuntu peak RSS for --version: fcode 4.2 MiB.
-- Windows warm --version median: fcode 15.69 ms.
-- Binary size: fcode 26.0 MB on Ubuntu, 19.5 MB on Windows.
-- Internal Ubuntu metrics: daemon idle RSS 14.7 MiB, 10 sessions 15.2 MiB; hash read 20k lines 2.14 ms; 200 atomic LINE#HASH edits 4.51 ms (44,373 edits/s); in-process MCP dispatch median 0.38 ms; SQLite WAL + sqlite-vec + FTS5 RRF (k=60) median 2.75 ms.
-- Caveats: runner-specific numbers depend on the GitHub-hosted image, installed competitor versions (for example opencode v2.6.4 and claude 2.1.355 in that job), and measurement date. Competitor tools change; do not present these figures as universal or current for every release. Reproduce with scripts/bench-compare.sh on Ubuntu or scripts/bench-compare.ps1 on Windows.
+- Ubuntu peak RSS for --version: fcode 4.1 MiB.
+- Windows warm --version median: fcode 30.92 ms.
+- Binary size: fcode 26.6 MB on Ubuntu, 19.8 MB on Windows.
+- Internal Ubuntu metrics: daemon idle RSS 15.1 MiB, 10 sessions 16.1 MiB; hash read 20k lines 2.00 ms; 200 atomic LINE#HASH edits 4.32 ms (46,269 edits/s); repo search median 38.90 ms; in-process MCP dispatch median 0.42 ms; SQLite WAL + sqlite-vec + FTS5 RRF (k=60) median 2.72 ms.
+- Internal Windows metrics: hash read 2.05 ms; 200 atomic LINE#HASH edits 6.61 ms (30,276 edits/s); repo search median 1.75 ms.
+- Caveats: runner-specific numbers depend on the GitHub-hosted image, installed competitor versions (for example opencode v2.6.4, claude 2.1.357, codex-cli 0.180.0, gemini 0.74.1, aider 0.86.2 in this run), and measurement date. Competitor tools change; do not present these figures as universal or current for every release. Reproduce with scripts/bench-compare.sh benchmarks/results.json on Ubuntu or scripts/bench-compare-windows.ps1 on Windows.
 
 ### Install and verify
 
@@ -151,7 +152,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 
 ### fcode caveats
 
-- Only fcode has cross-platform GA installers. fsecurity and fmath publish Linux v0.1.0 preview release artifacts with SHA256SUMS.txt; vertical-template publishes a v0.1.0 source release with no binary assets; freverse has no public artifact.
+- Only fcode has cross-platform GA installers. fsecurity, fmath, and freverse publish Linux v0.1.0 preview release artifacts with SHA256SUMS.txt; vertical-template publishes a v0.1.0 source release with no binary assets.
 - Benchmarks are recorded evidence with a vintage, not a live leaderboard.
 - Docs at ${SITE}/fcode/ are maintained in the fcode repository; this portal owns /, /tr/, and /blog/.
 
@@ -179,10 +180,12 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Scope: reusable starter for new fcode verticals with vertical-core identity and panel wire contract, rmcp 3.14 stdio server, SHA-256 schema-lock tests, validated fcode-plugin.toml v2 manifest, hydration script, and Steel Slate defaults (#64748B, dark ink #94A3B8, light ink #475569) with WCAG AA contrast checks.
 - Brand: Steel Slate #64748B; stacked template bars signature in the mark.
 
-## freverse: M0 blueprint reverse engineering vertical
+## freverse: v0.1.0 Linux preview release
 
-- Status: M0 architecture blueprint. No public repository, binary, release, or install command exists.
-- Scope (planned): evidence-backed reverse engineering and clean-room reconstruction for fcode, built on the Vertical Pack v2 contract with typed tools, read-only defaults, explicit operator approval for patching, and differential validation.
+- Status: public repository at https://github.com/ftooling/freverse, AGPL-3.0-or-later. The v0.1.0 GitHub release at https://github.com/ftooling/freverse/releases/tag/v0.1.0 ships freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz (freverse, freverse-mcp, plugin pack, README, LICENSE, CHANGELOG) and SHA256SUMS.txt. Other platforms build from source with Rust 1.90+; no macOS or Windows artifacts are published.
+- Scope: static-first binary analysis for ELF32/64, PE32/PE32+, and Mach-O 32/64 plus the first slice of universal binaries using pure-Rust goblin 0.10.7, with section entropy and packing suspicion, bounded imports/exports/symbols, honest NX/PIE/RELRO/stack-canary evidence, bounded ASCII/UTF-16LE strings, and a SQLite evidence ledger (.freverse/ledger.sqlite) for targets, notes, and hypotheses.
+- Boundary: M0 is static-only and fail-closed. Analyzed artifacts are parsed as bytes and never executed, debugged, or emulated; dynamic execution is disabled and any dynamic request fails closed with dynamic_disabled. External tools (objdump, readelf, nm, strings, radare2/rizin, Ghidra probe) are reported honestly when absent.
+- Interfaces: freverse CLI, 10 schema-locked MCP tools, four declarative panels (binary_status, sections_entropy, findings_notes, reverse_actions), and an fcode Vertical Pack v2 manifest with /reverse (plan) and /decompile (ask) modes.
 - Brand: Acid Lime #84CC16 (dark ink #A3E635, light ink #4D7C0F); reverse chevron signature in the mark; playful wordmark f*ckreverse exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
 
@@ -200,7 +203,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Surfaces: Obsidian Dark #090D12 (default) and Bone Light #F4F5F7. Accents: Signal Red #E5484D (ftooling, fcode), Signal Amber #F59E0B (fsecurity), Proof Cobalt #3B82F6 (fmath), Steel Slate #64748B (vertical-template), Acid Lime #84CC16 (freverse).
 - Typography: Archivo variable for display and body, IBM Plex Mono for labels, commands, and data, self-hosted with latin and latin-ext coverage for Turkish diacritics.
 - Web system contract: https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md defines the 1200px container, 64px header, 72px 1px grid with radial mask, 2/4/6/8px radii, navbar/footer alignment, and the interactive product showcase DOM contract shared with /fcode/.
-- Social cards live in the brand repository under social/: 1200x630 Open Graph cards, 1280x640 GitHub repository social previews, and announcement templates for all six slugs. Preview release, template, and blueprint cards carry their status stamp (PREVIEW RELEASE / TEMPLATE / BLUEPRINT; TR: ÖNİZLEME SÜRÜMÜ / ŞABLON / TASLAK).
+- Social cards live in the brand repository under social/: 1200x630 Open Graph cards, 1280x640 GitHub repository social previews, and announcement templates for all six slugs. Preview release and template cards carry their status stamp (PREVIEW RELEASE / TEMPLATE; TR: ÖNİZLEME SÜRÜMÜ / ŞABLON); blueprint labels remain defined in the brand contract for future pre-release blueprints.
 - Machine-readable index: ${SITE}/llms.txt. Social manifest: https://github.com/ftooling/brand/blob/main/social/manifest.json.
 
 ## Common questions
@@ -214,8 +217,8 @@ A: Yes. fcode is licensed under AGPL-3.0-or-later. Source and releases are publi
 Q: Does fcode send telemetry?
 A: Telemetry is opt-in and disabled by default. DO_NOT_TRACK=1 or FCODE_TELEMETRY=0 disables diagnostics globally. Keys, sessions, and repository data stay on your machine.
 
-Q: Are fsecurity, fmath, and vertical-template available to install?
-A: They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; fmath ships Linux fmath and fmath-mcp binaries plus the plugin bundle; both include SHA256SUMS.txt and build from source with Rust 1.90+ on other platforms. vertical-template is a v0.1.0 source release with no binary assets. freverse is an M0 architecture blueprint with no public repository or binary.
+Q: Are fsecurity, fmath, freverse, and vertical-template available to install?
+A: They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; fmath ships Linux fmath and fmath-mcp binaries plus the plugin bundle; freverse ships a Linux x86_64 tarball with freverse, freverse-mcp, and the plugin pack, static-only and fail-closed. All three include SHA256SUMS.txt and build from source with Rust 1.90+ on other platforms. vertical-template is a v0.1.0 source release with no binary assets.
 
 Q: How do I verify an fcode release?
 A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.6 artifacts are verified with SHA-256 checksums.

@@ -33,8 +33,9 @@ test('llms-full injects live release fields', () => {
     'fsecurity: v0.1.0 Linux preview release',
     'fmath: v0.1.0 Linux preview release',
     'vertical-template: v0.1.0 source release template',
-    'freverse: M0 blueprint reverse engineering vertical',
-    'BLUEPRINT; TR: ÖNİZLEME SÜRÜMÜ',
+    'freverse: v0.1.0 Linux preview release',
+    'PREVIEW RELEASE / TEMPLATE; TR: ÖNİZLEME SÜRÜMÜ / ŞABLON',
+    'https://github.com/ftooling/freverse/releases/tag/v0.1.0',
     'https://ftooling.dev/llms.txt',
     'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
   ]) {
@@ -47,13 +48,17 @@ test('llms-full carries no stale version and no banned punctuation', () => {
   assert.equal(text.includes(RETIRED), false)
   assert.equal(text.includes('\u2014'), false)
   assert.match(text, /7\/7 \(100\.0%\)/)
-  assert.match(text, /51123349979/)
+  assert.match(text, /51396888809/)
+  assert.equal(text.includes('has not re-run the suite'), false)
+  assert.equal(text.includes(['v1', '0', '5'].join('.')), false)
 })
 
-test('llms-full keeps source and blueprint boundaries honest', () => {
+test('llms-full keeps source and preview boundaries honest', () => {
   const text = buildLlmsFull(sample)
   assert.ok(text.includes('no binary assets'))
   assert.ok(text.includes('fcode is the only cross-platform GA product'))
   assert.ok(text.includes('v0.1.0 Linux preview release'))
+  assert.ok(text.includes('static-only and fail-closed'))
+  assert.ok(text.includes('dynamic_disabled'))
   assert.ok(text.includes('Production Authenticode signing activates once the SignPath HSM release certificate is issued'))
 })

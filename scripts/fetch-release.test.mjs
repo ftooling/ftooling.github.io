@@ -53,7 +53,7 @@ function writeFallback(overrides = {}) {
 
 test('tag normalization accepts v-prefixed and bare semver, rejects garbage', () => {
   assert.equal(normalizeTag('v1.0.4'), 'v1.0.4')
-  assert.equal(normalizeTag('1.0.5'), 'v1.0.5')
+  assert.equal(normalizeTag('1.0.6'), 'v1.0.6')
   assert.equal(normalizeTag('v2.0.0-rc.1'), 'v2.0.0-rc.1')
   assert.equal(normalizeTag('latest'), null)
   assert.equal(normalizeTag('v1.0'), null)

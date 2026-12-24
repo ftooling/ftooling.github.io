@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
           <nav class="footer-cols" aria-label="Footer navigation">
             <div class="footer-col">
               <h3 class="mono-label footer-col-title">Products</h3>
-              <a :href="FOOTER_LINKS.docs">fcode docs</a>
+              <a :href="FOOTER_LINKS.docs" target="_self">fcode docs</a>
               <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">fcode on GitHub</a>
               <a :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">Releases</a>
               <a :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">Benchmarks</a>
@@ -232,10 +232,10 @@ onBeforeUnmount(() => {
               <a :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
                 fcode release <span class="release-tag">{{ release.tag }}</span>
               </a>
-              <a :href="FOOTER_LINKS.fsecurity" target="_blank" rel="noopener noreferrer">fsecurity · v0.1.0 source</a>
-              <a :href="FOOTER_LINKS.fmath" target="_blank" rel="noopener noreferrer">fmath · v0.1.0 source</a>
-              <a :href="FOOTER_LINKS.verticalTemplate" target="_blank" rel="noopener noreferrer">vertical-template · v0.1.0 source</a>
-              <span class="footer-status">freverse · M0 blueprint</span>
+              <a :href="FOOTER_LINKS.fsecurity" target="_blank" rel="noopener noreferrer">fsecurity · v0.1.0 preview</a>
+              <a :href="FOOTER_LINKS.fmath" target="_blank" rel="noopener noreferrer">fmath · v0.1.0 preview</a>
+              <a :href="FOOTER_LINKS.verticalTemplate" target="_blank" rel="noopener noreferrer">vertical-template · v0.1.0 source release</a>
+              <a :href="FOOTER_LINKS.freverse" target="_blank" rel="noopener noreferrer">freverse · v0.1.0 preview</a>
             </div>
           </nav>
         </div>

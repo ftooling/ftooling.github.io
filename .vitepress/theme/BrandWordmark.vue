@@ -11,8 +11,9 @@ const props = withDefaults(
     playful: string
     hint?: string
     href?: string
+    target?: string
   }>(),
-  { hint: '', href: '' },
+  { hint: '', href: '', target: '' },
 )
 
 const revealed = ref(false)
@@ -32,6 +33,7 @@ function onLinkClick(event: MouseEvent): void {
     v-if="href"
     class="brand-wordmark"
     :href="href"
+    :target="target || undefined"
     :aria-label="formal"
     :title="hint || undefined"
     @click="onLinkClick"

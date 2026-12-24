@@ -108,34 +108,35 @@ That test is the part of the design I trust most. Lock recovery claims are cheap
 
 ## What the CI measurements say
 
-The committed `benchmarks/results.json` records the v1.0.5 run (schema 1, generated `2026-12-22T17:35:56Z`, commit `f720f8a`, workflow run [51123349979](https://github.com/ftooling/fcode/actions/runs/51123349979)) on GitHub-hosted Ubuntu and Windows runners. v1.0.6 carries this evidence forward without claiming a new run. Treat the numbers as a paired same-runner snapshot, not a universal leaderboard.
+The committed `benchmarks/results.json` records the v1.0.6 run (schema 1, generated `2026-12-23T17:46:35Z`, commit `e1b15f2`, workflow run [51396888809](https://github.com/ftooling/fcode/actions/runs/51396888809)) on GitHub-hosted Ubuntu and Windows runners. Treat the numbers as a paired same-runner snapshot, not a universal leaderboard.
 
 Selected medians from the Ubuntu runner (`hyperfine 2.0.0`, `rustc 1.100.1`):
 
 | Measurement | Value |
 | :--- | ---: |
-| `fcode --version` warm median | 1.29 ms |
+| `fcode --version` warm median | 1.27 ms |
 | `fcode --version` cold median (5 runs, no warmup) | 1.33 ms |
-| `fcode --version` peak RSS | 4.2 MiB |
-| `opencode --version` warm median | 107.24 ms |
-| `claude --version` warm median | 11.70 ms |
-| `codex --version` warm median | 41.83 ms |
-| `aider --version` warm median | 799.46 ms |
-| `gemini --version` warm median | 1647.17 ms |
+| `fcode --version` peak RSS | 4.1 MiB |
+| `opencode --version` warm median | 105.09 ms |
+| `claude --version` warm median | 11.66 ms |
+| `codex --version` warm median | 42.10 ms |
+| `aider --version` warm median | 823.50 ms |
+| `gemini --version` warm median | 1665.54 ms |
 
 Internal micro-benchmarks from the same job:
 
 | Metric | Value |
 | :--- | ---: |
-| Daemon idle RSS | 15,040 KiB (14.7 MiB) |
-| Daemon RSS with 10 sessions | 15,572 KiB (15.2 MiB) |
-| Hash read, 20k lines | 2.14 ms |
-| 200 atomic LINE#HASH edits | 4.51 ms |
-| Hash edit throughput | 44,373 edits/s |
-| In-process MCP dispatch median | 0.38 ms |
-| SQLite WAL + sqlite-vec + FTS5 RRF (`k=60`) median | 2.75 ms |
+| Daemon idle RSS | 15,496 KiB (15.1 MiB) |
+| Daemon RSS with 10 sessions | 16,456 KiB (16.1 MiB) |
+| Hash read, 20k lines | 2.00 ms |
+| 200 atomic LINE#HASH edits | 4.32 ms |
+| Hash edit throughput | 46,269 edits/s |
+| Repo search median | 38.90 ms |
+| In-process MCP dispatch median | 0.42 ms |
+| SQLite WAL + sqlite-vec + FTS5 RRF (`k=60`) median | 2.72 ms |
 
-Caveats that belong with those numbers: runners are shared GitHub-hosted VMs, competitor versions change (`opencode v2.6.4`, `claude 2.1.355`, `codex-cli 0.179.0`, `gemini 0.74.1`, `aider 0.86.2` in this run), and the micro-benchmarks measure the named code paths without model inference. A cold start on a developer laptop with a cold page cache will not match a warm CI median. Reproduce the CLI comparison with `scripts/bench-compare.sh benchmarks/results.json` on Ubuntu or `scripts/bench-compare.ps1` on Windows.
+Caveats that belong with those numbers: runners are shared GitHub-hosted VMs, competitor versions change (`opencode v2.6.4`, `claude 2.1.357`, `codex-cli 0.180.0`, `gemini 0.74.1`, `aider 0.86.2` in this run), and the micro-benchmarks measure the named code paths without model inference. A cold start on a developer laptop with a cold page cache will not match a warm CI median. The Windows runner measured `fcode --version` at 30.92 ms warm; internal Windows micro-benchmarks measured 2.05 ms hash read and 30,276 edits/s. Reproduce the CLI comparison with `scripts/bench-compare.sh benchmarks/results.json` on Ubuntu or `scripts/bench-compare-windows.ps1` on Windows.
 
 ## Boundaries we keep
 

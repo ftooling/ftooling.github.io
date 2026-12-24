@@ -68,7 +68,7 @@ export interface ShowcaseLink {
 }
 
 export interface ShowcaseTab {
-  id: 'fcode' | 'fsecurity' | 'fmath'
+  id: 'fcode' | 'fsecurity' | 'fmath' | 'freverse'
   label: string
   role: string
   status: string
@@ -300,6 +300,7 @@ export const FOOTER_LINKS = {
   org: 'https://github.com/ftooling',
   fsecurity: 'https://github.com/ftooling/fsecurity',
   fmath: 'https://github.com/ftooling/fmath',
+  freverse: 'https://github.com/ftooling/freverse',
   verticalTemplate: 'https://github.com/ftooling/vertical-template',
   security: 'mailto:security@ftooling.dev',
   contact: 'mailto:hello@ftooling.dev',
@@ -309,10 +310,10 @@ export const en: PortalCopy = {
   meta: {
     title: 'ftooling · local-first Rust agent tools',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, and vertical-template.',
+      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, freverse, and vertical-template.',
     ogLocale: 'en_US',
     ogImageAlt:
-      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity and fmath ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template, freverse is M0.',
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and freverse ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template.',
   },
   ui: {
     skip: 'Skip to content',
@@ -370,7 +371,7 @@ export const en: PortalCopy = {
   showcase: {
     kicker: 'REAL PRODUCT SHOWCASE',
     title: 'Run the commands. Read the output.',
-    lead: 'Three products, one daemon grammar. Switch tabs, copy a command, or replay the verified sequence.',
+    lead: 'Four product surfaces, one daemon grammar. Switch tabs, copy a command, or replay the verified sequence.',
     tabs: [
       {
         id: 'fcode',
@@ -415,6 +416,11 @@ export const en: PortalCopy = {
             src: '/demo/desktop-swarm.png',
             alt: 'fcode Tauri v2 desktop app showing a native /swarm run with planner, critic, and worker status.',
             caption: 'Native /swarm: planner, critic, and worktree workers.',
+          },
+          {
+            src: '/demo/desktop-verticals.png',
+            alt: 'fcode desktop app showing a Vertical Pack workbench with declarative release status, details, and checks table panels.',
+            caption: 'Vertical Pack v2: topbar badge, sidebar, workbench table, inspector.',
           },
         ],
         links: [
@@ -534,12 +540,57 @@ export const en: PortalCopy = {
           { label: 'Release v0.1.0', href: `${FOOTER_LINKS.fmath}/releases/tag/v0.1.0`, external: true },
         ],
       },
+      {
+        id: 'freverse',
+        label: 'freverse',
+        role: 'Static-first reverse engineering vertical',
+        status: 'Preview release · v0.1.0',
+        accentName: 'Acid Lime',
+        accentHex: '#84CC16',
+        title: 'freverse / /reverse + /decompile',
+        meta: 'static-only + evidence ledger',
+        summary:
+          'Pure-Rust ELF, PE, and Mach-O inspection with goblin 0.10.7, sections and entropy, bounded imports and strings, a SQLite evidence ledger, 10 schema-locked MCP tools, and /reverse plus /decompile modes. v0.1.0 Linux x86_64 preview tarball with SHA256SUMS.txt; M0 is static-only and fail-closed.',
+        steps: [
+          {
+            command: 'freverse --version',
+            output: ['freverse 0.1.0'],
+            note: 'Static Rust binary shipped for Linux x86_64; build from source with Rust 1.90+ elsewhere.',
+          },
+          {
+            command: 'freverse inspect ~/.local/bin/freverse --json',
+            output: [
+              '"sha256": "53d839caeb498fd0b29eb3ce75a6ab7f2a255be13944dafd6aa94e18d67b2ecb"',
+              '"format": "elf64"',
+              '"kind": "pie"',
+              '"arch": "x86_64"',
+            ],
+            note: 'Parses bytes only and records the target, functions, and notes in .freverse/ledger.sqlite.',
+          },
+          {
+            command: 'freverse doctor --json',
+            output: [
+              '"static_only": true',
+              '"enabled": false',
+              '"status": "disabled"',
+              'M0 is static-only: artifacts are parsed as bytes and never executed; debugger attach, emulation and dynamic tracing are disabled and fail closed.',
+            ],
+            note: 'External tools are probed honestly; dynamic execution is disabled and fails closed.',
+          },
+        ],
+        shotsLabel: '',
+        shots: [],
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.freverse, external: true },
+          { label: 'Release v0.1.0', href: `${FOOTER_LINKS.freverse}/releases/tag/v0.1.0`, external: true },
+        ],
+      },
     ],
   },
   substrate: {
     kicker: '01 / ARCHITECTURE',
     title: 'One native core under every product.',
-    lead: 'Every ftooling product is built around one local Rust core: event-sourced journal, explicit approvals, artifacts that stay on your machine. fcode proves it today; fsecurity, fmath, and vertical-template extend it.',
+    lead: 'Every ftooling product is built around one local Rust core: event-sourced journal, explicit approvals, artifacts that stay on your machine. fcode proves it today; fsecurity, fmath, vertical-template, and freverse extend it.',
     items: [
       {
         num: '01',
@@ -564,7 +615,7 @@ export const en: PortalCopy = {
       {
         num: '05',
         title: 'Zero runtime overhead',
-        body: 'Static Rust binaries. No Python, Node, or Electron wrappers. fcode --version starts in about 1 ms; idle daemon sits near 15 MiB.',
+        body: 'Static Rust binaries. No Python, Node, or Electron wrappers. fcode --version starts in about 1.3 ms; idle daemon sits near 15.1 MiB.',
       },
       {
         num: '06',
@@ -579,7 +630,7 @@ export const en: PortalCopy = {
   verticals: {
     kicker: '02 / PRODUCTS',
     title: 'Four hard verticals. One grammar.',
-    lead: 'fcode ships cross-platform release binaries. fsecurity and fmath publish v0.1.0 preview releases with checksums; vertical-template publishes a v0.1.0 source release; freverse is an M0 blueprint. Every card states its real boundary.',
+    lead: 'fcode ships cross-platform release binaries. fsecurity, fmath, and freverse publish v0.1.0 preview releases with checksums; vertical-template publishes a v0.1.0 source release. Every card states its real boundary.',
     accentLabel: 'Accent',
     licenseLabel: 'License',
     statusShipped: 'Shipped',
@@ -675,22 +726,26 @@ export const en: PortalCopy = {
       },
       {
         slug: 'freverse',
-        role: 'Reverse engineering vertical blueprint',
-        version: 'M0',
-        status: 'Blueprint',
+        role: 'Static-first reverse engineering vertical',
+        version: 'v0.1.0',
+        status: 'Preview release',
         accentName: 'Acid Lime',
         accentHex: '#84CC16',
         blurb:
-          'Tear software down to cited evidence, then rebuild an interoperable, validated replacement with differential checks. Built on the Vertical Pack v2 contract.',
+          'Pure-Rust binary inspection with goblin 0.10.7: ELF, PE, and Mach-O parsing, Shannon entropy, bounded imports and strings, honest mitigation evidence, and a SQLite evidence ledger for notes and hypotheses.',
         capabilities: [
-          'Evidence-first binary, protocol, and artifact inspection (planned)',
-          'Clean-room reconstruction with differential verification (planned)',
-          'Typed tools, read-only defaults, explicit operator approval (planned)',
-          'Acid Lime #84CC16 accent and reverse chevron mark',
+          'ELF32/64, PE32/PE32+, and Mach-O 32/64 static parsing with section entropy and packing suspicion',
+          'Bounded imports, exports, symbols, and ASCII/UTF-16LE strings with explicit limits',
+          'SQLite ledger for targets, notes, and hypotheses; deterministic Markdown and JSON reports',
+          '10 schema-locked MCP tools, /reverse plus /decompile modes, and 4 declarative panels',
         ],
         boundary:
-          'M0 architecture blueprint. No public repository, binary, release, or install command yet.',
-        links: [],
+          'v0.1.0 GitHub release ships a Linux x86_64 tarball with freverse, freverse-mcp, the plugin pack, and SHA256SUMS.txt. Build from source with Rust 1.90+ on macOS, Windows, or other architectures. M0 is static-only: artifacts are parsed as bytes and never executed, debugged, or emulated; dynamic requests fail closed.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.freverse, external: true },
+          { label: 'Release v0.1.0', href: `${FOOTER_LINKS.freverse}/releases/tag/v0.1.0`, external: true },
+          { label: 'Architecture', href: `${FOOTER_LINKS.freverse}/blob/main/docs/ARCHITECTURE.md`, external: true },
+        ],
       },
     ],
   },
@@ -712,7 +767,7 @@ export const en: PortalCopy = {
       {
         num: '03',
         title: 'Ship when it is real.',
-        body: 'fcode ships cross-platform installers and checksums. fsecurity and fmath ship v0.1.0 Linux preview artifacts with SHA256SUMS.txt. vertical-template stays a source template; freverse stays labeled M0 blueprint.',
+        body: 'fcode ships cross-platform installers and checksums. fsecurity, fmath, and freverse ship v0.1.0 Linux preview artifacts with SHA256SUMS.txt; freverse stays static-only and fail-closed in M0. vertical-template stays a source template.',
       },
       {
         num: '04',
@@ -758,7 +813,7 @@ export const en: PortalCopy = {
       fsecurity: { role: 'Fail-closed scope, evidence ledger', status: 'Preview' },
       fmath: { role: 'Exact rationals, Lean 4 QED gate', status: 'Preview' },
       'vertical-template': { role: 'Reusable Vertical Pack v2 scaffold', status: 'Template' },
-      freverse: { role: 'Tear down, rebuild with proof', status: 'M0 Blueprint' },
+      freverse: { role: 'Static-first reverse engineering, evidence ledger', status: 'Preview' },
     },
   },
   faq: {
@@ -779,8 +834,8 @@ export const en: PortalCopy = {
         a: 'Telemetry is opt-in and disabled by default. DO_NOT_TRACK=1 or FCODE_TELEMETRY=0 disables diagnostics globally. Keys, sessions, and repository data stay on your machine.',
       },
       {
-        q: 'Are fsecurity, fmath, and vertical-template available to install?',
-        a: 'They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; fmath ships Linux fmath and fmath-mcp binaries plus the plugin bundle; both include SHA256SUMS.txt and build from source with Rust 1.90+ on other platforms. vertical-template is a v0.1.0 source release with no binary assets. freverse is an M0 architecture blueprint with no public repository or binary.',
+        q: 'Are fsecurity, fmath, freverse, and vertical-template available to install?',
+        a: 'They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; fmath ships Linux fmath and fmath-mcp binaries plus the plugin bundle; freverse ships a Linux x86_64 tarball with freverse, freverse-mcp, and the plugin pack, static-only and fail-closed. All three include SHA256SUMS.txt and build from source with Rust 1.90+ on other platforms. vertical-template is a v0.1.0 source release with no binary assets.',
       },
       {
         q: 'How do I verify an fcode release?',
@@ -806,7 +861,7 @@ export const en: PortalCopy = {
     fsecurityStatus: 'fsecurity · v0.1.0 preview',
     fmathStatus: 'fmath · v0.1.0 preview',
     templateStatus: 'vertical-template · v0.1.0 source release',
-    freverseStatus: 'freverse · M0 blueprint',
+    freverseStatus: 'freverse · v0.1.0 preview',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
     privacyNote: 'No trackers. No third-party scripts.',
@@ -817,10 +872,10 @@ export const tr: PortalCopy = {
   meta: {
     title: 'ftooling · yerel Rust ajan araçları',
     description:
-      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath ve vertical-template.',
+      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath, freverse ve vertical-template.',
     ogLocale: 'tr_TR',
     ogImageAlt:
-      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity ve fmath v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu, freverse M0.',
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve freverse v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu.',
   },
   ui: {
     skip: 'İçeriğe geç',
@@ -878,7 +933,7 @@ export const tr: PortalCopy = {
   showcase: {
     kicker: 'GERÇEK ÜRÜN VİTRİNİ',
     title: 'Komutları çalıştır. Çıktıyı oku.',
-    lead: 'Üç ürün, tek daemon dili. Sekmeleri değiştir, komutu kopyala ya da doğrulanmış diziyi yeniden oynat.',
+    lead: 'Dört ürün yüzeyi, tek daemon dili. Sekmeleri değiştir, komutu kopyala ya da doğrulanmış diziyi yeniden oynat.',
     tabs: [
       {
         id: 'fcode',
@@ -923,6 +978,11 @@ export const tr: PortalCopy = {
             src: '/demo/desktop-swarm.png',
             alt: 'fcode Tauri v2 masaüstü uygulamasında planlayıcı, eleştirmen ve çalışan durumlarını gösteren yerel /swarm koşusu.',
             caption: 'Yerleşik /swarm: planlayıcı, eleştirmen ve worktree çalışanları.',
+          },
+          {
+            src: '/demo/desktop-verticals.png',
+            alt: 'fcode masaüstü uygulamasında bildirimsel sürüm durumu, ayrıntı ve denetim tablosu panelleriyle bir Vertical Pack çalışma tezgahı.',
+            caption: 'Vertical Pack v2: üst çubuk rozeti, kenar çubuğu, çalışma tezgahı tablosu, denetçi.',
           },
         ],
         links: [
@@ -1042,12 +1102,57 @@ export const tr: PortalCopy = {
           { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.fmath}/releases/tag/v0.1.0`, external: true },
         ],
       },
+      {
+        id: 'freverse',
+        label: 'freverse',
+        role: 'Statik öncelikli tersine mühendislik dikeyi',
+        status: 'Önizleme sürümü · v0.1.0',
+        accentName: 'Acid Lime',
+        accentHex: '#84CC16',
+        title: 'freverse / /reverse + /decompile',
+        meta: 'yalnızca statik + kanıt defteri',
+        summary:
+          'goblin 0.10.7 ile saf Rust ELF, PE ve Mach-O incelemesi; bölümler ve entropi, sınırlı import ve string çıkarımı, SQLite kanıt defteri, 10 şema kilitli MCP aracı ve /reverse ile /decompile kipleri. v0.1.0 Linux x86_64 önizleme arşivi ve SHA256SUMS.txt; M0 yalnızca statiktir ve kapalı kalır.',
+        steps: [
+          {
+            command: 'freverse --version',
+            output: ['freverse 0.1.0'],
+            note: 'Linux x86_64 için yayınlanan statik Rust ikilisi; diğer platformlarda Rust 1.90+ ile kaynaktan derlenir.',
+          },
+          {
+            command: 'freverse inspect ~/.local/bin/freverse --json',
+            output: [
+              '"sha256": "53d839caeb498fd0b29eb3ce75a6ab7f2a255be13944dafd6aa94e18d67b2ecb"',
+              '"format": "elf64"',
+              '"kind": "pie"',
+              '"arch": "x86_64"',
+            ],
+            note: 'Yalnızca baytları ayrıştırır; hedefi, fonksiyonları ve notları .freverse/ledger.sqlite içine kaydeder.',
+          },
+          {
+            command: 'freverse doctor --json',
+            output: [
+              '"static_only": true',
+              '"enabled": false',
+              '"status": "disabled"',
+              'M0 is static-only: artifacts are parsed as bytes and never executed; debugger attach, emulation and dynamic tracing are disabled and fail closed.',
+            ],
+            note: 'Harici araçlar dürüstçe yoklanır; dinamik çalıştırma kapalıdır ve istekleri reddeder.',
+          },
+        ],
+        shotsLabel: '',
+        shots: [],
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.freverse, external: true },
+          { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.freverse}/releases/tag/v0.1.0`, external: true },
+        ],
+      },
     ],
   },
   substrate: {
     kicker: '01 / MİMARİ',
     title: 'Her ürünün altında tek yerel motor.',
-    lead: 'Her ftooling ürünü tek bir yerel Rust çekirdeği için tasarlandı: olay kaynaklı günlük, açık onaylar ve makinede kalan çıktılar. fcode bunu bugün kanıtlıyor; fsecurity, fmath ve vertical-template bunu genişletiyor.',
+    lead: 'Her ftooling ürünü tek bir yerel Rust çekirdeği için tasarlandı: olay kaynaklı günlük, açık onaylar ve makinede kalan çıktılar. fcode bunu bugün kanıtlıyor; fsecurity, fmath, vertical-template ve freverse bunu genişletiyor.',
     items: [
       {
         num: '01',
@@ -1072,7 +1177,7 @@ export const tr: PortalCopy = {
       {
         num: '05',
         title: 'Sıfır çalışma zamanı yükü',
-        body: 'Statik Rust ikilileri; Python, Node ya da Electron sarmalayıcısı yok. fcode --version yaklaşık 1 ms’de açılır, boştaki daemon yaklaşık 15 MiB kalır.',
+        body: 'Statik Rust ikilileri; Python, Node ya da Electron sarmalayıcısı yok. fcode --version yaklaşık 1.3 ms’de açılır, boştaki daemon yaklaşık 15.1 MiB kalır.',
       },
       {
         num: '06',
@@ -1087,7 +1192,7 @@ export const tr: PortalCopy = {
   verticals: {
     kicker: '02 / ÜRÜNLER',
     title: 'Dört zorlu alan. Tek dil.',
-    lead: 'fcode platformlar arası sürüm ikilileriyle yayında. fsecurity ve fmath sağlama toplamlı v0.1.0 önizleme sürümleri yayınlar; vertical-template v0.1.0 kaynak sürümü yayınlar; freverse M0 taslağı. Her kart gerçek sınırını yazar.',
+    lead: 'fcode platformlar arası sürüm ikilileriyle yayında. fsecurity, fmath ve freverse sağlama toplamlı v0.1.0 önizleme sürümleri yayınlar; vertical-template v0.1.0 kaynak sürümü yayınlar. Her kart gerçek sınırını yazar.',
     accentLabel: 'Vurgu',
     licenseLabel: 'Lisans',
     statusShipped: 'Yayında',
@@ -1183,22 +1288,26 @@ export const tr: PortalCopy = {
       },
       {
         slug: 'freverse',
-        role: 'Tersine mühendislik dikeyi taslağı',
-        version: 'M0',
-        status: 'Taslak',
+        role: 'Statik öncelikli tersine mühendislik dikeyi',
+        version: 'v0.1.0',
+        status: 'Önizleme sürümü',
         accentName: 'Acid Lime',
         accentHex: '#84CC16',
         blurb:
-          'Yazılımı atıf verilebilir kanıta indir, sonra fark denetimleriyle uyumlu ve doğrulanmış bir yenisini kur. Vertical Pack v2 sözleşmesi üzerine kurulur.',
+          'goblin 0.10.7 ile saf Rust ikili incelemesi: ELF, PE ve Mach-O ayrıştırma, Shannon entropisi, sınırlı import ve string çıkarımı, dürüst mitigation kanıtı ve notlar ile hipotezler için SQLite kanıt defteri.',
         capabilities: [
-          'Kanıt öncelikli ikili, protokol ve çıktı incelemesi (planlanan)',
-          'Fark doğrulamalı temiz oda yeniden kurma (planlanan)',
-          'Tipli araçlar, salt okunur varsayılan, açık operatör onayı (planlanan)',
-          'Acid Lime #84CC16 vurgu ve ters chevron işareti',
+          'ELF32/64, PE32/PE32+ ve Mach-O 32/64 statik ayrıştırma; bölüm entropisi ve pack tespiti',
+          'Sınırlı import, export, sembol ve ASCII/UTF-16LE string çıkarımı, açık limitlerle',
+          'Hedefler, notlar ve hipotezler için SQLite defter; deterministik Markdown ve JSON raporları',
+          '10 şema kilitli MCP aracı, /reverse ile /decompile kipleri ve 4 bildirimsel panel',
         ],
         boundary:
-          'M0 mimari taslağı. Henüz açık depo, ikili, sürüm ya da kurulum komutu yok.',
-        links: [],
+          'v0.1.0 GitHub sürümü freverse, freverse-mcp, eklenti paketi ve SHA256SUMS.txt içeren Linux x86_64 arşivi yayınlar. macOS, Windows ya da diğer mimarilerde Rust 1.90+ ile kaynaktan derlenir. M0 yalnızca statiktir: çıktılar bayt olarak ayrıştırılır, asla çalıştırılmaz, hata ayıklanmaz ya da öykünülmez; dinamik istekler reddedilir.',
+        links: [
+          { label: 'GitHub', href: FOOTER_LINKS.freverse, external: true },
+          { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.freverse}/releases/tag/v0.1.0`, external: true },
+          { label: 'Mimari', href: `${FOOTER_LINKS.freverse}/blob/main/docs/ARCHITECTURE.md`, external: true },
+        ],
       },
     ],
   },
@@ -1220,7 +1329,7 @@ export const tr: PortalCopy = {
       {
         num: '03',
         title: 'Hazır olunca yayınla',
-        body: 'fcode platformlar arası kurulum dosyaları ve sağlama toplamlarıyla yayında. fsecurity ve fmath SHA256SUMS.txt ile v0.1.0 Linux önizleme dosyaları yayınlar. vertical-template kaynak şablonu olarak kalır; freverse M0 taslağı etiketiyle kalır.',
+        body: 'fcode platformlar arası kurulum dosyaları ve sağlama toplamlarıyla yayında. fsecurity, fmath ve freverse SHA256SUMS.txt ile v0.1.0 Linux önizleme dosyaları yayınlar; freverse M0 içinde yalnızca statik ve kapalı kalır. vertical-template kaynak şablonu olarak kalır.',
       },
       {
         num: '04',
@@ -1266,7 +1375,7 @@ export const tr: PortalCopy = {
       fsecurity: { role: 'Kapalı kalan kapsam, kanıt defteri', status: 'Önizleme' },
       fmath: { role: 'Kesin rasyoneller, Lean 4 QED kapısı', status: 'Önizleme' },
       'vertical-template': { role: 'Vertical Pack v2 iskelesi', status: 'Şablon' },
-      freverse: { role: 'Parçala, kanıtla yeniden kur', status: 'M0 Taslak' },
+      freverse: { role: 'Statik tersine mühendislik, kanıt defteri', status: 'Önizleme' },
     },
   },
   faq: {
@@ -1287,8 +1396,8 @@ export const tr: PortalCopy = {
         a: 'Telemetri isteğe bağlıdır ve varsayılan olarak kapalıdır. DO_NOT_TRACK=1 ya da FCODE_TELEMETRY=0 tanılarını tamamen kapatır. Anahtarlar, oturumlar ve depo verileri makinede kalır.',
       },
       {
-        q: 'fsecurity, fmath ve vertical-template kurulabilir mi?',
-        a: 'v0.1.0 GitHub sürümlerini yayınlarlar. fsecurity Linux x86_64 arşivi; fmath Linux fmath ve fmath-mcp ikilileriyle eklenti paketini yayınlar; ikisinde de SHA256SUMS.txt vardır ve diğer platformlarda Rust 1.90+ ile kaynaktan derlenir. vertical-template ikili dosya içermeyen v0.1.0 kaynak sürümüdür. freverse açık depo ya da ikili olmayan M0 mimari taslağıdır.',
+        q: 'fsecurity, fmath, freverse ve vertical-template kurulabilir mi?',
+        a: 'v0.1.0 GitHub sürümlerini yayınlarlar. fsecurity Linux x86_64 arşivi; fmath Linux fmath ve fmath-mcp ikilileriyle eklenti paketini yayınlar; freverse freverse, freverse-mcp ve eklenti paketini içeren Linux x86_64 arşivini yalnızca statik ve kapalı kalan sınırla yayınlar. Üçünde de SHA256SUMS.txt vardır ve diğer platformlarda Rust 1.90+ ile kaynaktan derlenir. vertical-template ikili dosya içermeyen v0.1.0 kaynak sürümüdür.',
       },
       {
         q: 'Bir fcode sürümünü nasıl doğrularım?',
@@ -1314,7 +1423,7 @@ export const tr: PortalCopy = {
     fsecurityStatus: 'fsecurity · v0.1.0 önizleme',
     fmathStatus: 'fmath · v0.1.0 önizleme',
     templateStatus: 'vertical-template · v0.1.0 kaynak sürümü',
-    freverseStatus: 'freverse · M0 taslak',
+    freverseStatus: 'freverse · v0.1.0 önizleme',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
     privacyNote: 'İzleyici yok. Üçüncü taraf betiği yok.',

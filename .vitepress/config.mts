@@ -67,6 +67,7 @@ function organizationNode() {
       `${GITHUB}/brand`,
       `${GITHUB}/fsecurity`,
       `${GITHUB}/fmath`,
+      `${GITHUB}/freverse`,
       `${GITHUB}/vertical-template`,
     ],
     contactPoint: [

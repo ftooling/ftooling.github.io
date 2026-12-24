@@ -97,13 +97,12 @@ const wordmarkLinks = computed<Record<ProductSlug, string>>(() => ({
   fsecurity: FOOTER_LINKS.fsecurity,
   fmath: FOOTER_LINKS.fmath,
   'vertical-template': FOOTER_LINKS.verticalTemplate,
-  freverse: '',
+  freverse: FOOTER_LINKS.freverse,
 }))
 
 function wordmarkHint(slug: ProductSlug): string {
   if (slug === 'ftooling') return copy.value.ui.homeLabel
   if (slug === 'fcode') return copy.value.verticals.fcode.docs
-  if (slug === 'freverse') return copy.value.ui.wordmarkHint
   return WORDMARKS[slug].formal
 }
 
@@ -326,7 +325,7 @@ onBeforeUnmount(() => {
             </h1>
             <p class="hero-lead">{{ copy.hero.lead }}</p>
             <div class="hero-actions">
-              <a class="btn btn-primary" :href="FOOTER_LINKS.docs">
+              <a class="btn btn-primary" :href="FOOTER_LINKS.docs" target="_self">
                 {{ copy.hero.primary }}
                 <Icon name="arrow-right" />
               </a>
@@ -419,6 +418,7 @@ onBeforeUnmount(() => {
                     :playful="WORDMARKS.fcode.playful"
                     :hint="copy.verticals.fcode.docs"
                     :href="wordmarkLinks.fcode"
+                    target="_self"
                   />
                   <p class="docket-role">{{ copy.verticals.fcode.role }}</p>
                 </div>
@@ -435,7 +435,7 @@ onBeforeUnmount(() => {
               </div>
               <p class="docket-platforms mono-label">{{ copy.verticals.fcode.platforms }}</p>
               <div class="docket-actions">
-                <a class="text-link text-link-strong" :href="FOOTER_LINKS.docs">
+                <a class="text-link text-link-strong" :href="FOOTER_LINKS.docs" target="_self">
                   {{ copy.verticals.fcode.docs }}
                   <Icon name="arrow-right" />
                 </a>
@@ -487,7 +487,6 @@ onBeforeUnmount(() => {
               v-for="card in copy.verticals.cards"
               :key="card.slug"
               class="docket product-card"
-              :class="{ 'is-blueprint': card.slug === 'freverse' }"
               :data-product="card.slug"
             >
               <div class="docket-head">
@@ -501,10 +500,7 @@ onBeforeUnmount(() => {
                   />
                   <p class="docket-role">{{ card.role }}</p>
                 </div>
-                <span
-                  class="status-stamp"
-                  :class="card.slug === 'freverse' ? 'status-blueprint' : 'status-shipped'"
-                >
+                <span class="status-stamp status-shipped">
                   {{ card.status }}
                 </span>
               </div>
@@ -699,6 +695,7 @@ onBeforeUnmount(() => {
                 :playful="WORDMARKS[tile.slug].playful"
                 :hint="wordmarkHint(tile.slug)"
                 :href="wordmarkLinks[tile.slug] || undefined"
+                :target="tile.slug === 'fcode' ? '_self' : undefined"
               />
               <p class="family-role">{{ tile.role }}</p>
               <div class="family-accent">
@@ -750,7 +747,7 @@ onBeforeUnmount(() => {
           <nav class="footer-cols" :aria-label="copy.ui.footerNavLabel">
             <div class="footer-col">
               <h3 class="mono-label footer-col-title">{{ copy.footer.productsTitle }}</h3>
-              <a :href="FOOTER_LINKS.docs">{{ copy.footer.docs }}</a>
+              <a :href="FOOTER_LINKS.docs" target="_self">{{ copy.footer.docs }}</a>
               <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">{{ copy.footer.github }}</a>
               <a :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">{{ copy.footer.releases }}</a>
               <a :href="FOOTER_LINKS.benchmarks" target="_blank" rel="noopener noreferrer">{{ copy.footer.benchmarks }}</a>
@@ -771,7 +768,7 @@ onBeforeUnmount(() => {
               <a :href="FOOTER_LINKS.fsecurity" target="_blank" rel="noopener noreferrer">{{ copy.footer.fsecurityStatus }}</a>
               <a :href="FOOTER_LINKS.fmath" target="_blank" rel="noopener noreferrer">{{ copy.footer.fmathStatus }}</a>
               <a :href="FOOTER_LINKS.verticalTemplate" target="_blank" rel="noopener noreferrer">{{ copy.footer.templateStatus }}</a>
-              <span class="footer-status">{{ copy.footer.freverseStatus }}</span>
+              <a :href="FOOTER_LINKS.freverse" target="_blank" rel="noopener noreferrer">{{ copy.footer.freverseStatus }}</a>
             </div>
           </nav>
         </div>

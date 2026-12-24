@@ -11,7 +11,7 @@ A coding agent that can edit files and run shell commands is a general-purpose h
 
 fcode v1.0.6 takes the stricter route in `docs/adr/0017-vertical-packs-and-declarative-ui-panels.md`: plugins declare intent and return bounded JSON, and the host draws every pixel and owns every control. Desktop and the Ratatui TUI render the same panel data through different templates. There is no plugin-supplied HTML, script, style, or raw CSS in the desktop webview or the terminal.
 
-This post walks through the v2 manifest contract, two real verticals built on it (`fsecurity` and `fmath`), the `cwd` forwarding fix for stdio MCP bridges, and the places where the design is deliberately narrow.
+This post walks through the v2 manifest contract, three real verticals built on it (`fsecurity`, `fmath`, and `freverse`), the `cwd` forwarding fix for stdio MCP bridges, and the places where the design is deliberately narrow.
 
 ## The manifest is a contract, not a suggestion
 
@@ -182,7 +182,7 @@ The pack declares `/math` and `/prove` modes, 11 schema-locked MCP tools, and fo
 
 `vertical-template` is the reusable starting point at `github.com/ftooling/vertical-template`. Its v0.1.0 release is a source release with no binary assets; hydrate a new vertical with Rust 1.90+ and the checked-in Python script. It ships a `vertical-core` identity and panel contract, an `rmcp` 3.14 stdio server with `panel_snapshot` and `vertical_info`, SHA-256 schema-lock tests, a validated `fcode-plugin.toml` with five panels covering every allowed kind, and a Python hydration script with Python and Rust scaffold tests. Its defaults are Steel Slate (`#64748B`, dark ink `#94A3B8`, light ink `#475569`) with contrast tests instead of the purple defaults that were rejected during review.
 
-`freverse` (`f*ckreverse`) is the next vertical and is still at M0: an architecture blueprint for evidence-backed reverse engineering and clean-room reconstruction, Acid Lime `#84CC16`, no public repository, binary, or install command. It reuses the same Vertical Pack v2 contract when hydrated.
+`freverse` (`f*ckreverse`) is the static-first reverse engineering vertical at v0.1.0, published at [github.com/ftooling/freverse](https://github.com/ftooling/freverse). The v0.1.0 GitHub release ships `freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz` with `freverse`, `freverse-mcp`, the plugin pack, and `SHA256SUMS.txt`; build from source with Rust 1.90+ on other platforms. It parses ELF32/64, PE32/PE32+, and Mach-O 32/64 with pure-Rust `goblin` 0.10.7, reports sections with Shannon entropy and packing suspicion, bounded imports/exports/symbols and ASCII/UTF-16LE strings, honest NX/PIE/RELRO/stack-canary evidence, and keeps targets, notes, and hypotheses in `.freverse/ledger.sqlite`. It ships 10 schema-locked MCP tools, four declarative panels (`binary_status`, `sections_entropy`, `findings_notes`, `reverse_actions`), and `/reverse` plus `/decompile` modes. Acid Lime `#84CC16` is the accent, and the M0 boundary is strict: artifacts are parsed as bytes and never executed, debugged, or emulated, and dynamic requests fail closed with `dynamic_disabled`.
 
 ## What failed before it worked
 
@@ -193,4 +193,4 @@ Two implementation details are worth keeping in the open:
 
 The trade-off of the host-owned model is that a vertical cannot ship bespoke visual effects or a custom widget toolkit. In exchange, the desktop and TUI render the same data, plugins cannot inject markup, payloads stay bounded, and every capability is visible in one manifest diff.
 
-Source and contracts: [fsecurity](https://github.com/ftooling/fsecurity), [fmath](https://github.com/ftooling/fmath), [vertical-template](https://github.com/ftooling/vertical-template), and the fcode host at [ftooling.dev/fcode/](https://ftooling.dev/fcode/). `fsecurity` and `fmath` publish Linux v0.1.0 preview artifacts with `SHA256SUMS.txt`; `vertical-template` publishes a v0.1.0 source release with no binary assets.
+Source and contracts: [fsecurity](https://github.com/ftooling/fsecurity), [fmath](https://github.com/ftooling/fmath), [freverse](https://github.com/ftooling/freverse), [vertical-template](https://github.com/ftooling/vertical-template), and the fcode host at <a href="https://ftooling.dev/fcode/" target="_self">ftooling.dev/fcode/</a>. `fsecurity`, `fmath`, and `freverse` publish Linux v0.1.0 preview artifacts with `SHA256SUMS.txt`; `vertical-template` publishes a v0.1.0 source release with no binary assets.

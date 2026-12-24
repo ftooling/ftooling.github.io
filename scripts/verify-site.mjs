@@ -573,7 +573,9 @@ function checkPublicFiles(release) {
     'fsecurity',
     'vertical-template',
     'freverse',
-    'm0 blueprint',
+    'v0.1.0 linux preview release',
+    'github.com/ftooling/freverse',
+    'static-only and fail-closed',
     'https://ftooling.dev/fcode/',
     'llms-full.txt',
     'https://ftooling.dev/llms-full.txt',
@@ -604,13 +606,15 @@ function checkPublicFiles(release) {
       'fsecurity: v0.1.0 Linux preview release',
       'fmath: v0.1.0 Linux preview release',
       'vertical-template: v0.1.0 source release template',
-      'freverse: M0 blueprint reverse engineering vertical',
-      'PREVIEW RELEASE / TEMPLATE / BLUEPRINT',
+      'freverse: v0.1.0 Linux preview release',
+      'PREVIEW RELEASE / TEMPLATE',
+      'https://github.com/ftooling/freverse/releases/tag/v0.1.0',
+      'freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz',
       'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
       'brew install ftooling/tap/fcode',
       'https://ftooling.dev/llms.txt',
       'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      '51123349979',
+      '51396888809',
     ]) {
       if (!full.includes(needle)) fail(`LLMS_FULL: missing ${needle}`)
     }
@@ -663,7 +667,7 @@ const BLOG_TITLE = 'Engineering blog · ftooling'
 const BLOG_DESCRIPTION =
   'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.'
 const BLOG_OG_ALT =
-  'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity and fmath ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template, freverse is M0.'
+  'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and freverse ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template.'
 
 function readSingleJsonLd(html) {
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
@@ -856,26 +860,26 @@ function main() {
     inLanguage: 'en-US',
     title: 'ftooling · local-first Rust agent tools',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, and vertical-template.',
+      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, freverse, and vertical-template.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
     ogImageUrl: 'https://ftooling.dev/og-image-en.png',
     ogImageAlt:
-      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity and fmath ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template, freverse is M0.',
+      'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and freverse ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template.',
   })
   const trHtml = checkDistHtml('tr/index.html', release, {
     lang: 'tr-TR',
     inLanguage: 'tr-TR',
     title: 'ftooling · yerel Rust ajan araçları',
     description:
-      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath ve vertical-template.',
+      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath, freverse ve vertical-template.',
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
     ogImageUrl: 'https://ftooling.dev/og-image-tr.png',
     ogImageAlt:
-      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity ve fmath v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu, freverse M0.',
+      'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve freverse v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu.',
   })
   if (enHtml) checkLinks('index.html', enHtml)
   if (trHtml) checkLinks('tr/index.html', trHtml)

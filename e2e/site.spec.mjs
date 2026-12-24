@@ -136,6 +136,26 @@ async function expectNoOverflow(page, label) {
   expect(report.offenders, `${label}: element overflow`).toEqual([])
 }
 
+async function waitForScrollSettled(page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        let last = window.scrollY
+        let stable = 0
+        const tick = () => {
+          if (Math.abs(window.scrollY - last) < 0.5) stable += 1
+          else {
+            stable = 0
+            last = window.scrollY
+          }
+          if (stable >= 6) resolve()
+          else requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      }),
+  )
+}
+
 async function brokenImages(page) {
   await page.waitForFunction(() => [...document.images].every((image) => image.complete))
   return page.evaluate(() =>
@@ -227,7 +247,6 @@ function contrastEvaluate() {
     '.docket-blurb',
     '.docket-platforms',
     '.status-shipped',
-    '.status-blueprint',
     '.docket-release-date',
     '.docket-foot',
     '.highlight-list li',
@@ -392,7 +411,7 @@ test('live fcode release renders everywhere and the stale version is gone', asyn
   expectClean(tracker)
 })
 
-test('wordmark links home, reveals playful spelling with zero shift, toggles blueprints, and honors reduced motion', async ({
+test('wordmark links home, reveals playful spelling with zero shift, and honors reduced motion', async ({
   page,
   browser,
 }) => {
@@ -416,27 +435,23 @@ test('wordmark links home, reveals playful spelling with zero shift, toggles blu
     ['.product-card[data-product="fsecurity"] .brand-wordmark', 'fsecurity', 'f*cksecurity', 'https://github.com/ftooling/fsecurity'],
     ['.product-card[data-product="fmath"] .brand-wordmark', 'fmath', 'f*ckmath', 'https://github.com/ftooling/fmath'],
     ['.product-card[data-product="vertical-template"] .brand-wordmark', 'vertical-template', 'vertical-template', 'https://github.com/ftooling/vertical-template'],
-    ['.product-card[data-product="freverse"] .brand-wordmark', 'freverse', 'f*ckreverse', null],
+    ['.product-card[data-product="freverse"] .brand-wordmark', 'freverse', 'f*ckreverse', 'https://github.com/ftooling/freverse'],
   ]
   for (const [selector, formal, playful, href] of pairs) {
     const item = page.locator(selector).first()
     await expect(item.locator('.wordmark-formal')).toHaveText(formal)
     await expect(item.locator('.wordmark-playful')).toHaveText(playful)
-    if (href) {
-      expect(await item.evaluate((el) => el.tagName)).toBe('A')
-      await expect(item).toHaveAttribute('href', href)
-    } else {
-      expect(await item.evaluate((el) => el.tagName)).toBe('BUTTON')
-      await expect(item).toHaveAttribute('aria-pressed', 'false')
-    }
+    expect(await item.evaluate((el) => el.tagName)).toBe('A')
+    await expect(item).toHaveAttribute('href', href)
   }
   const familyLinks = page.locator('.family-tile .brand-wordmark')
   await expect(familyLinks.nth(0)).toHaveAttribute('href', '/')
   await expect(familyLinks.nth(1)).toHaveAttribute('href', 'https://ftooling.dev/fcode/')
+  await expect(familyLinks.nth(1)).toHaveAttribute('target', '_self')
   await expect(familyLinks.nth(2)).toHaveAttribute('href', 'https://github.com/ftooling/fsecurity')
   await expect(familyLinks.nth(3)).toHaveAttribute('href', 'https://github.com/ftooling/fmath')
   await expect(familyLinks.nth(4)).toHaveAttribute('href', 'https://github.com/ftooling/vertical-template')
-  expect(await familyLinks.nth(5).evaluate((el) => el.tagName)).toBe('BUTTON')
+  await expect(familyLinks.nth(5)).toHaveAttribute('href', 'https://github.com/ftooling/freverse')
 
   const content = await page.content()
   const bodyText = await page.locator('body').innerText()
@@ -474,38 +489,23 @@ test('wordmark links home, reveals playful spelling with zero shift, toggles blu
   expect(Math.abs(focusBox.width - beforeBox.width)).toBeLessThanOrEqual(0.5)
   expect(Math.abs(focusBox.height - beforeBox.height)).toBeLessThanOrEqual(0.5)
 
-  const blueprint = page.locator('.product-card[data-product="freverse"] .brand-wordmark').first()
-  const blueprintBox = await blueprint.boundingBox()
-  await blueprint.click()
-  await expect(blueprint).toHaveClass(/is-revealed/)
-  await expect(blueprint).toHaveAttribute('aria-pressed', 'true')
-  await page.mouse.move(8, 420)
-  await expect(blueprint.locator('.wordmark-playful')).toHaveCSS('opacity', '1')
-  const pinnedBox = await blueprint.boundingBox()
-  expect(Math.abs(pinnedBox.width - blueprintBox.width)).toBeLessThanOrEqual(0.5)
-  await blueprint.click()
-  await expect(blueprint).not.toHaveClass(/is-revealed/)
-  await expect(blueprint).toHaveAttribute('aria-pressed', 'false')
-  await blueprint.focus()
-  await page.keyboard.press('Enter')
-  await expect(blueprint).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('Escape')
-  await expect(blueprint).toHaveAttribute('aria-pressed', 'false')
-
   await page.goto(`${ORIGIN}/#brand`, { waitUntil: 'networkidle' })
   await page.waitForFunction(() => window.scrollY > 100)
+  await waitForScrollSettled(page)
   await wordmark.click()
   await expect(page).toHaveURL(`${ORIGIN}/`)
   await page.waitForFunction(() => window.scrollY === 0)
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await page.waitForFunction(() => window.scrollY > 100)
+  await waitForScrollSettled(page)
   await wordmark.click()
   await expect(page).toHaveURL(`${ORIGIN}/`)
   await page.waitForFunction(() => window.scrollY === 0)
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await page.waitForFunction(() => window.scrollY > 100)
+  await waitForScrollSettled(page)
   await page.locator('.site-footer .brand-wordmark').click()
   await expect(page).toHaveURL(`${ORIGIN}/`)
   await page.waitForFunction(() => window.scrollY === 0)
@@ -515,11 +515,13 @@ test('wordmark links home, reveals playful spelling with zero shift, toggles blu
   await expect(trWordmark).toHaveAttribute('href', '/tr/')
   await expect(page.locator('.site-footer .brand-wordmark')).toHaveAttribute('href', '/tr/')
   await page.waitForFunction(() => window.scrollY > 100)
+  await waitForScrollSettled(page)
   await trWordmark.click()
   await expect(page).toHaveURL(`${ORIGIN}/tr/`)
   await page.waitForFunction(() => window.scrollY === 0)
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   await page.waitForFunction(() => window.scrollY > 100)
+  await waitForScrollSettled(page)
   await page.locator('.site-header .brand-mark-link').click()
   await expect(page).toHaveURL(`${ORIGIN}/tr/`)
   await page.waitForFunction(() => window.scrollY === 0)
@@ -633,7 +635,7 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
   await expect(page.locator('body')).toContainText('Ürünler')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
-    /fcode, fsecurity, fmath ve vertical-template\./,
+    /fcode, fsecurity, fmath, freverse ve vertical-template\./,
   )
   expect(await page.evaluate(() => localStorage.getItem('ft-locale'))).toBe('tr')
 
@@ -875,6 +877,53 @@ test('accessible contrast, skip link, keyboard focus, and alt text in both theme
   }
 })
 
+test('hero fcode CTAs force a full document navigation instead of VitePress SPA 404', async ({
+  browser,
+}) => {
+  const locales = [
+    { path: '/', label: 'Explore fcode' },
+    { path: '/tr/', label: 'fcode’u incele' },
+  ]
+  for (const locale of locales) {
+    const context = await browser.newContext()
+    let documentRequests = 0
+    await context.route('https://ftooling.dev/fcode/**', async (route) => {
+      documentRequests += 1
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>fcode docs</title></head><body><main data-fcode-docs="live"><h1>fcode</h1><p>Local-first Rust coding agent docs.</p></main></body></html>',
+      })
+    })
+    const page = await context.newPage()
+    const errors = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
+    page.on('pageerror', (error) => errors.push(String(error)))
+    await page.goto(`${ORIGIN}${locale.path}`, { waitUntil: 'networkidle' })
+    const cta = page.locator('.hero-actions a.btn-primary')
+    await expect(cta).toHaveText(new RegExp(locale.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    await expect(cta).toHaveAttribute('href', 'https://ftooling.dev/fcode/')
+    await expect(cta).toHaveAttribute('target', '_self')
+    await page.evaluate(() => {
+      window.__ftPortalMarker = 'same-document'
+    })
+    await Promise.all([page.waitForURL('https://ftooling.dev/fcode/'), cta.click()])
+    await page.waitForLoadState('load')
+    expect(context.pages(), 'CTA stays in the same tab').toHaveLength(1)
+    expect(documentRequests, 'full document request to /fcode/').toBe(1)
+    await expect(page.locator('[data-fcode-docs="live"]')).toBeVisible()
+    expect(await page.locator('body').innerText()).not.toContain('404 Page Not Found')
+    expect(
+      await page.evaluate(() => window.__ftPortalMarker),
+      'VitePress portal document was replaced, not intercepted',
+    ).toBeUndefined()
+    expect(errors).toEqual([])
+    await context.close()
+  }
+})
+
 test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, and release.json resolve', async ({
   page,
   request,
@@ -960,7 +1009,9 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'fsecurity',
         'vertical-template',
         'freverse',
-        'M0 blueprint',
+        'v0.1.0 Linux preview release',
+        'github.com/ftooling/freverse',
+        'static-only and fail-closed',
         'https://ftooling.dev/fcode/',
         'https://ftooling.dev/llms-full.txt',
         'https://ftooling.dev/blog/',
@@ -976,8 +1027,9 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'fsecurity: v0.1.0 Linux preview release',
         'fmath: v0.1.0 Linux preview release',
         'vertical-template: v0.1.0 source release template',
-        'freverse: M0 blueprint reverse engineering vertical',
-        'PREVIEW RELEASE / TEMPLATE / BLUEPRINT',
+        'freverse: v0.1.0 Linux preview release',
+        'PREVIEW RELEASE / TEMPLATE',
+        'https://github.com/ftooling/freverse/releases/tag/v0.1.0',
         'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
         'brew install ftooling/tap/fcode',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
@@ -1029,6 +1081,19 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
   expect(og.headers()['content-type']).toContain('image/png')
 
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
+  const fcodeAnchors = await page
+    .locator('a[href^="https://ftooling.dev/fcode"]')
+    .evaluateAll((links) =>
+      links.map((link) => ({
+        href: link.getAttribute('href'),
+        target: link.getAttribute('target'),
+      })),
+    )
+  expect(fcodeAnchors.length).toBeGreaterThan(0)
+  for (const link of fcodeAnchors) {
+    expect(link.target, `fcode link ${link.href} must set target to bypass the SPA router`).toBeTruthy()
+  }
+  await expect(page.locator('.hero-actions a.btn-primary')).toHaveAttribute('target', '_self')
   await expectNoOverflow(page, 'link audit page')
   expect(await brokenImages(page), 'link audit broken images').toEqual([])
   expectClean(tracker)
@@ -1046,7 +1111,7 @@ test('per-locale OG and Twitter cards, manifest, and icons are complete and dist
       locale: 'en_US',
       alternate: 'tr_TR',
       title: 'ftooling · local-first Rust agent tools',
-      descriptionNeedle: 'fcode, fsecurity, fmath, and vertical-template.',
+      descriptionNeedle: 'fcode, fsecurity, fmath, freverse, and vertical-template.',
       altNeedle: 'Autonomous agent tools for the hard verticals.',
     },
     {
@@ -1055,7 +1120,7 @@ test('per-locale OG and Twitter cards, manifest, and icons are complete and dist
       locale: 'tr_TR',
       alternate: 'en_US',
       title: 'ftooling · yerel Rust ajan araçları',
-      descriptionNeedle: 'fcode, fsecurity, fmath ve vertical-template.',
+      descriptionNeedle: 'fcode, fsecurity, fmath, freverse ve vertical-template.',
       altNeedle: 'Zorlu alanlar için otonom ajan araçları.',
     },
   ]
@@ -1157,6 +1222,7 @@ test('JSON-LD graph matches the live release, locale, and visible FAQ parity', a
       expect.arrayContaining([
         'https://github.com/ftooling',
         'https://github.com/ftooling/fcode',
+        'https://github.com/ftooling/freverse',
         'https://github.com/ftooling/brand',
       ]),
     )
@@ -1286,12 +1352,12 @@ test('interactive product showcase switches tabs, copies commands, replays steps
   await expect(showcase).toBeVisible()
   await expect(showcase).toHaveAttribute('data-product', 'fcode')
   const tabs = page.locator('[data-showcase-tab]')
-  await expect(tabs).toHaveCount(3)
+  await expect(tabs).toHaveCount(4)
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true')
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'false')
   await expect(page.locator('[data-showcase-panel="fcode"]')).toBeVisible()
   await expect(page.locator('[data-showcase-panel="fcode"]')).toContainText(`fcode ${release.version}`)
-  await expect(page.locator('[data-showcase-panel="fcode"] .showcase-shot')).toHaveCount(2)
+  await expect(page.locator('[data-showcase-panel="fcode"] .showcase-shot')).toHaveCount(3)
   await page.waitForFunction(() =>
     [...document.querySelectorAll('[data-showcase-panel="fcode"] img')].every(
       (image) => image.complete && image.naturalWidth > 0,
@@ -1316,6 +1382,17 @@ test('interactive product showcase switches tabs, copies commands, replays steps
   await expect(fmathPanel).toContainText('"canonical": "1/4"')
   await expect(fmathPanel).toContainText('rational_function_normalization')
   await expect(fmathPanel).toContainText('"x": "-3"')
+  await page.keyboard.press('ArrowRight')
+  await expect(tabs.nth(3)).toHaveAttribute('aria-selected', 'true')
+  await expect(tabs.nth(3)).toBeFocused()
+  await expect(showcase).toHaveAttribute('data-product', 'freverse')
+  const freversePanel = page.locator('[data-showcase-panel="freverse"]')
+  await expect(freversePanel).toBeVisible()
+  await expect(freversePanel).toContainText('/reverse + /decompile')
+  await expect(freversePanel).toContainText('"format": "elf64"')
+  await expect(freversePanel).toContainText('"static_only": true')
+  await expect(freversePanel).toContainText('fail closed')
+  await expect(freversePanel).toContainText('Acid Lime')
   await page.keyboard.press('Home')
   await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true')
 
@@ -1340,6 +1417,10 @@ test('interactive product showcase switches tabs, copies commands, replays steps
   await expect(page.locator('[data-showcase-panel="fsecurity"]')).toContainText('Kapsam')
   await expect(page.locator('.showcase-replay')).toContainText('Adımları oynat')
   await expect(page.locator('.showcase-copy')).toContainText('Komutu kopyala')
+  await expect(page.locator('[data-showcase-tab="freverse"]')).toHaveCount(1)
+  await page.locator('[data-showcase-tab="freverse"]').click()
+  await expect(page.locator('[data-showcase-panel="freverse"]')).toContainText('Önizleme sürümü')
+  await expect(page.locator('[data-showcase-panel="freverse"]')).toContainText('yalnızca statik')
   expectClean(tracker)
 
   const reducedContext = await browser.newContext({ reducedMotion: 'reduce' })
@@ -1361,7 +1442,7 @@ test('interactive product showcase switches tabs, copies commands, replays steps
   await reducedContext.close()
 })
 
-test('ecosystem catalog shows fcode v1.0.6 highlights and honest public source cards', async ({
+test('ecosystem catalog shows fcode v1.0.6 highlights and honest public product cards', async ({
   page,
 }) => {
   const tracker = trackPage(page)
@@ -1391,6 +1472,7 @@ test('ecosystem catalog shows fcode v1.0.6 highlights and honest public source c
     ['fsecurity', 'Preview release', 'Linux x86_64 tarball'],
     ['fmath', 'Preview release', 'Linux fmath and fmath-mcp binaries'],
     ['vertical-template', 'Source release', 'no binary assets'],
+    ['freverse', 'Preview release', 'Linux x86_64 tarball'],
   ]
   for (const [slug, status, boundary] of expectedCards) {
     const card = page.locator(`.product-card[data-product="${slug}"]`)
@@ -1403,18 +1485,24 @@ test('ecosystem catalog shows fcode v1.0.6 highlights and honest public source c
     ).toHaveCount(1)
   }
   const free = page.locator('.product-card[data-product="freverse"]')
-  await expect(free.locator('.status-stamp')).toContainText('Blueprint')
-  await expect(free).toContainText('M0')
+  await expect(free.locator('.status-stamp')).toContainText('Preview release')
   await expect(free).toContainText('#84CC16')
-  await expect(free).toContainText('No public repository')
-  await expect(free.locator('a')).toHaveCount(0)
+  await expect(free).toContainText('goblin 0.10.7')
+  await expect(free).toContainText('10 schema-locked MCP tools')
+  await expect(free).toContainText('static-only')
+  await expect(free).toContainText('never executed, debugged, or emulated')
+  await expect(free).toContainText('fail closed')
+  expect(await free.locator('a[href="https://github.com/ftooling/freverse"]').count()).toBeGreaterThanOrEqual(1)
+  await expect(
+    free.locator('a[href="https://github.com/ftooling/freverse/releases/tag/v0.1.0"]'),
+  ).toHaveCount(1)
   expect(
     await page
       .locator(
         '.vertical-grid a[href$="/releases/tag/v0.1.0"]',
       )
       .count(),
-  ).toBe(3)
+  ).toBe(4)
 
   const tiles = page.locator('.family-tile')
   await expect(tiles).toHaveCount(6)
@@ -1434,7 +1522,10 @@ test('ecosystem catalog shows fcode v1.0.6 highlights and honest public source c
   await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
   await expect(page.locator('.vertical-grid .product-card')).toHaveCount(4)
   await expect(page.locator('.highlight-list li')).toHaveCount(5)
-  await expect(page.locator('.product-card[data-product="freverse"]')).toContainText('M0 mimari taslağı')
+  await expect(page.locator('.product-card[data-product="freverse"]')).toContainText('Önizleme sürümü')
+  await expect(page.locator('.product-card[data-product="freverse"]')).toContainText('v0.1.0')
+  await expect(page.locator('.product-card[data-product="freverse"]')).toContainText('Linux x86_64 arşivi')
+  await expect(page.locator('.product-card[data-product="freverse"]')).toContainText('yalnızca statik')
   await expect(page.locator('.product-card[data-product="fsecurity"]')).toContainText('v0.1.0')
   expectClean(tracker)
 })
@@ -1443,12 +1534,21 @@ const BLOG_POSTS = [
   {
     slug: 'one-sqlite-wal-daemon-and-anchored-edits',
     title: 'One SQLite WAL daemon and anchored edits',
-    needles: ['UNIQUE(session_id, seq)', 'LINE#HASH', 'SIGKILL', '44,373 edits/s', '51123349979'],
+    needles: ['UNIQUE(session_id, seq)', 'LINE#HASH', 'SIGKILL', '46,269 edits/s', '51396888809'],
   },
   {
     slug: 'vertical-packs-and-fail-closed-domain-tools',
     title: 'Vertical packs and fail-closed domain tools',
-    needles: ['scope_guard_status', 'metadata_endpoint', 'sorryAx', 'rational_function_normalization', 'mode_capability_missing'],
+    needles: [
+      'scope_guard_status',
+      'metadata_endpoint',
+      'sorryAx',
+      'rational_function_normalization',
+      'mode_capability_missing',
+      'goblin',
+      'freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz',
+      'dynamic_disabled',
+    ],
   },
 ]
 
@@ -1537,6 +1637,11 @@ test('blog index, posts, RSS feed, sitemap, and article metadata are live and cl
     const text = await page.locator('.post-body').innerText()
     for (const needle of post.needles) expect(text, `${post.slug} missing ${needle}`).toContain(needle)
     expect(text).not.toContain('\u2014')
+    if (post.slug === 'vertical-packs-and-fail-closed-domain-tools') {
+      await expect(
+        page.locator('.post-body a[href="https://ftooling.dev/fcode/"]'),
+      ).toHaveAttribute('target', '_self')
+    }
     await expect(page.locator('.post-foot a[href="/blog/"]')).toBeVisible()
     await expectNoOverflow(page, `post ${post.slug}`)
     expect(
