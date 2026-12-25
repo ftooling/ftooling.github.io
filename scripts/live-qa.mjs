@@ -21,6 +21,7 @@ function argValue(flag, fallback = '') {
 }
 const BASE = argValue('--base', 'https://ftooling.dev').replace(/\/+$/, '')
 const ORIGIN = new URL(BASE).origin
+const SITE_ORIGIN = 'https://ftooling.dev'
 const JSON_OUT = argValue('--json', '')
 const MAX_ROUTES = 60
 const TEMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'ftooling-live-qa-'))
@@ -169,8 +170,8 @@ async function fetchSitemap(url) {
   }
   const xml = await response.text()
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
-    .map((match) => match[1].replaceAll('&amp;', '&').trim())
-    .filter((loc) => loc.startsWith(`${ORIGIN}/`))
+    .map((match) => match[1].replaceAll('&amp;', '&').trim().replace(/^https:\/\/ftooling\.dev/i, BASE))
+    .filter((loc) => loc.startsWith(`${BASE}/`))
 }
 
 async function auditRoutes(browser) {
@@ -214,7 +215,7 @@ async function auditRoutes(browser) {
     if (!meta.canonical) routeFailures.push('missing canonical')
     else {
       const canonicalUrl = new URL(meta.canonical, ORIGIN)
-      if (canonicalUrl.origin !== ORIGIN || normalizePath(canonicalUrl.pathname) !== normalizePath(pathname)) {
+      if (canonicalUrl.origin !== SITE_ORIGIN || normalizePath(canonicalUrl.pathname) !== normalizePath(pathname)) {
         routeFailures.push(`canonical drift (${meta.canonical})`)
       }
     }
@@ -285,7 +286,8 @@ async function runLocaleFlow(browser) {
   await visit(page, `${BASE}/tr/`)
   areas.push(['tr roundtrip locale', (await readLocale()) === 'tr'])
 
-  await visit(page, `${BASE}/`)
+  await page.locator('.lang-switch a[href="/"]').first().click()
+  await page.waitForLoadState('networkidle')
   areas.push(['en home locale', (await readLocale()) === 'en'])
   areas.push(['en home fcode link targets', await assertFcodeTargets('https://ftooling.dev/fcode/')])
   await visit(page, `${BASE}/fcode/`)
@@ -570,7 +572,7 @@ async function runThemeAndMobileFlow(browser) {
   const searchPage = await searchContext.newPage()
   const searchTracker = trackPage(searchPage, 'SEARCH')
   await visit(searchPage, `${BASE}/fcode/`)
-  await searchPage.locator('.VPNavBarSearchButton').click()
+  await searchPage.locator('.DocSearch-Button, .VPNavBarSearchButton, button[aria-label*="Search" i]').first().click()
   const input = searchPage.locator('#localsearch-input')
   await input.waitFor({ state: 'visible' })
   await input.fill('benchmark')
