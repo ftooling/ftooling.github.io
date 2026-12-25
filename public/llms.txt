@@ -8,7 +8,7 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 
 ## Products
 
-- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, 330+ providers, built-in /swarm, and Vertical Pack v2 panels. Releases: https://github.com/ftooling/fcode/releases
+- [fcode](https://ftooling.dev/fcode/): Shipped. Native Rust coding agent: one event-sourced daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, ACP, 330+ providers, built-in /swarm, OS shell sandboxing, and Vertical Pack v2 panels. Latest stable is the live non-prerelease release; v1.0.7-rc.3 is a prerelease and does not replace Latest. Releases: https://github.com/ftooling/fcode/releases
 - [fsecurity](https://github.com/ftooling/fsecurity): v0.1.0 Linux preview release. Scope-bound security audit vertical for fcode: fail-closed Scope Guard, redacted evidence ledger, SARIF 2.1.0, /sec-audit, /hack, and /bounty modes. GitHub release ships a Linux x86_64 tarball and SHA256SUMS.txt; build from source on other platforms. Releases: https://github.com/ftooling/fsecurity/releases/tag/v0.1.0
 - [fmath](https://github.com/ftooling/fmath): v0.1.0 Linux preview release. Proof-carrying exact math vertical for fcode: exact rationals, counterexamples, Lean 4 sorry-rejecting QED gate, /math and /prove modes. GitHub release ships Linux fmath and fmath-mcp binaries, plugin bundle, and SHA256SUMS.txt; build from source on other platforms. Releases: https://github.com/ftooling/fmath/releases/tag/v0.1.0
 - [vertical-template](https://github.com/ftooling/vertical-template): v0.1.0 source release. Reusable Rust Vertical Pack v2 template for fcode with locked MCP panel contract, hydration script, and Steel Slate defaults. No binary assets. Release: https://github.com/ftooling/vertical-template/releases/tag/v0.1.0
@@ -20,11 +20,15 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 - [Portal (TR)](https://ftooling.dev/tr/): Turkish portal with the same facts, links, and live release data.
 - [Engineering blog (EN)](https://ftooling.dev/blog/): Code-backed architecture notes and RSS at https://ftooling.dev/blog/rss.xml.
 - [Engineering blog (TR)](https://ftooling.dev/tr/blog/): Turkish editions of every engineering post and RSS at https://ftooling.dev/tr/blog/rss.xml.
-- [One SQLite WAL daemon and anchored edits (EN)](https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits)
-- [Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler (TR)](https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits)
-- [Vertical packs and fail-closed domain tools (EN)](https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools)
-- [Vertical Pack’ler ve kapalı kalan alan araçları (TR)](https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools)
-- [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, architecture, standards, verified benchmarks with caveats, product boundaries, bilingual blog links, and brand contract.
+- [One SQLite WAL daemon and anchored edits (EN)](https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits): One single-writer SQLite WAL daemon behind five surfaces, LINE#HASH stale-anchor rejection, pre-write checkpoints, SIGKILL lock recovery, and measured benchmark numbers with caveats.
+- [Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler (TR)](https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits): Aynı mimarinin Türkçe sürümü: tek yazıcılı WAL günlüğü, LINE#HASH doğrulaması, kontrol noktaları, SIGKILL sonrası kilit kurtarması ve ölçülmüş benchmark sayıları.
+- [Vertical packs and fail-closed domain tools (EN)](https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools): Host-rendered bounded JSON panels, capability subset checks, session cwd forwarding for stdio MCP bridges, fsecurity/fmath/freverse v0.1.0 limits, and local QA findings.
+- [Vertical Pack’ler ve alan araçlarında fail-closed mimari (TR)](https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools): Host tarafından çizilen sınırlı JSON panelleri, yetenek alt kümeleri, stdio MCP köprülerine cwd aktarımı, üç dikeyin v0.1.0 sınırları ve yerel QA bulguları.
+- [OS sandboxing and black-box evals (EN)](https://ftooling.dev/blog/os-sandboxing-and-black-box-evals): Linux Landlock, macOS Seatbelt, and Windows AppContainer behind one fail-closed helper, v1.0.7 audit bug fixes, and the five-scenario zero-Python crates/fcode-eval CTRF harness.
+- [İşletim sistemi sandbox’ları ve kara kutu değerlendirmeleri (TR)](https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals): Linux Landlock, macOS Seatbelt ve Windows AppContainer sınırları, v1.0.7 denetim düzeltmeleri ve Python’suz crates/fcode-eval CTRF harness’ının beş senaryosu.
+- [Local-first Rust coding agent architecture (EN)](https://ftooling.dev/blog/local-first-rust-coding-agent-architecture): Answer-first definition of local-first, neutral architecture matrix against runtime-based agents, native Rust trade-offs, and the daemon topology behind fcode.
+- [Yerel öncelikli Rust kodlama ajanı mimarisi (TR)](https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture): Yerel öncelikli tanımı, çalışma zamanı tabanlı ajanlarla tarafsız mimari karşılaştırma, yerel Rust takasları ve fcode daemon topolojisi.
+- [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, pre-release note, architecture, standards, verified benchmarks with caveats, product boundaries, bilingual blog links, and brand contract.
 
 ## Brand and docs
 

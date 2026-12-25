@@ -27,7 +27,8 @@ test('EN and TR post sets keep the same slugs and order', () => {
     posts.en.map((post) => post.slug),
     posts.tr.map((post) => post.slug),
   )
-  assert.equal(posts.en.length, 2)
+  assert.equal(posts.en.length, 4)
+  assert.equal(posts.tr.length, 4)
 })
 
 for (const [locale, feed] of Object.entries(FEEDS)) {
@@ -40,6 +41,7 @@ for (const [locale, feed] of Object.entries(FEEDS)) {
     assert.ok(xml.includes(`href="https://ftooling.dev${feed.feedPath}"`))
     assert.ok(xml.includes(`<language>${feed.language}</language>`))
     assert.ok(xml.includes('Wed, 23 Dec 2026 00:00:00 GMT'))
+    assert.ok(xml.includes('<lastBuildDate>Fri, 25 Dec 2026 00:00:00 GMT</lastBuildDate>'))
     for (const post of localePosts) {
       assert.ok(post.path.startsWith(`${feed.homePath}`))
       const url = `https://ftooling.dev${post.path}`
@@ -49,6 +51,7 @@ for (const [locale, feed] of Object.entries(FEEDS)) {
       for (const tag of post.tags) assert.ok(xml.includes(`<category>${escapeXml(tag)}</category>`))
     }
     assert.equal(xml.includes('\u2014'), false)
+    assert.equal(xml.includes(['kapalı', 'kalan'].join(' ')), false)
   })
 }
 

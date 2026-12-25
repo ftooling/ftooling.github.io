@@ -2,13 +2,28 @@
 <!-- Copyright (C) 2026 Furkan Köykıran -->
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import BrandMark from './BrandMark.vue'
 import BrandWordmark from './BrandWordmark.vue'
 import Icon from './Icon.vue'
 import { FOOTER_LINKS, fcodeHref, type Locale } from './copy'
 import { initialRelease } from './release'
+import postsByLocale from '../data/blog-posts.json'
+
+interface BlogPostSummary {
+  slug: string
+  path: string
+  title: string
+  date: string
+  updated?: string
+}
+
+interface TocItem {
+  id: string
+  text: string
+  level: 2 | 3
+}
 
 const { frontmatter, page } = useData()
 const isPost = computed(() => frontmatter.value.layout === 'post')
@@ -44,6 +59,26 @@ const UI = {
     minRead: 'min read',
     allPosts: 'All engineering posts',
     rss: 'RSS feed',
+    rssSubscribe: 'Subscribe via RSS',
+    publishedLabel: 'Published',
+    updatedLabel: 'Updated',
+    authorLabel: 'Written by',
+    tocLabel: 'On this page',
+    tocAria: 'Table of contents',
+    progressAria: 'Reading progress',
+    prevPost: 'Previous post',
+    nextPost: 'Next post',
+    builderKicker: 'BUILDER SIGN-OFF',
+    builderTitle: 'Install fcode and read the source.',
+    builderLead:
+      'One native Rust binary, one SQLite WAL daemon, OS-level shell sandboxing. Verify SHA256SUMS.txt before touching PATH.',
+    installCommand:
+      'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+    copyCommand: 'Copy install command',
+    copied: 'Copied',
+    githubRepo: 'fcode on GitHub',
+    feedback: 'Report an issue',
+    docsLink: 'Read the fcode docs',
     footerNav: 'Footer navigation',
     footerTagline: 'Local-first Rust tools for autonomous agents.',
     productsTitle: 'Products',
@@ -88,6 +123,26 @@ const UI = {
     minRead: 'dk okuma',
     allPosts: 'Tüm mühendislik yazıları',
     rss: 'RSS akışı',
+    rssSubscribe: 'RSS ile takip et',
+    publishedLabel: 'Yayın tarihi',
+    updatedLabel: 'Güncellendi',
+    authorLabel: 'Yazar',
+    tocLabel: 'Bu yazıda',
+    tocAria: 'İçindekiler',
+    progressAria: 'Okuma ilerlemesi',
+    prevPost: 'Önceki yazı',
+    nextPost: 'Sonraki yazı',
+    builderKicker: 'BUILDER KAPANIŞI',
+    builderTitle: 'fcode’u kurun, kaynağı okuyun.',
+    builderLead:
+      'Tek yerel Rust ikilisi, tek SQLite WAL daemon’u, işletim sistemi düzeyinde shell sandbox’u. PATH’e dokunmadan önce SHA256SUMS.txt dosyasını doğrulayın.',
+    installCommand:
+      'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+    copyCommand: 'Kurulum komutunu kopyala',
+    copied: 'Kopyalandı',
+    githubRepo: 'GitHub’da fcode',
+    feedback: 'Sorun bildir',
+    docsLink: 'fcode dokümanlarını oku',
     footerNav: 'Alt menü',
     footerTagline: 'Otonom ajanlar için yerel Rust araçları.',
     productsTitle: 'Ürünler',
@@ -118,6 +173,9 @@ const blogHref = computed(() => (isTr.value ? '/tr/blog/' : '/blog/'))
 const docsHref = computed(() => fcodeHref(locale.value))
 const benchmarksHref = computed(() => fcodeHref(locale.value, 'benchmarks'))
 const rssHref = computed(() => (isTr.value ? '/tr/blog/rss.xml' : '/blog/rss.xml'))
+const feedbackHref = 'https://github.com/ftooling/fcode/issues'
+const repoHref = 'https://github.com/ftooling/fcode'
+const authorHref = 'https://github.com/furkankoykiran'
 
 // EN / TR switcher keeps the exact page: /blog/ <-> /tr/blog/ and
 // /blog/<slug> <-> /tr/blog/<slug>. It also syncs the shared locale key.
@@ -134,6 +192,7 @@ const pairPaths = computed(() => {
 const title = computed(() => String(frontmatter.value.title ?? ''))
 const description = computed(() => String(frontmatter.value.description ?? ''))
 const date = computed(() => String(frontmatter.value.date ?? ''))
+const updated = computed(() => String(frontmatter.value.updated ?? ''))
 const readingMinutes = computed(() => String(frontmatter.value.readingMinutes ?? ''))
 const tags = computed(() => {
   const value = frontmatter.value.tags
@@ -151,6 +210,136 @@ function formatDate(value: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(parsed)
+}
+
+const currentSlug = computed(() => {
+  const rel = page.value.relativePath
+  return rel.replace(/^(?:tr\/)?blog\//, '').replace(/\.md$/, '')
+})
+
+const orderedPosts = computed<BlogPostSummary[]>(() => {
+  const all = (postsByLocale as Record<Locale, BlogPostSummary[]>)[locale.value] ?? []
+  return [...all].sort((left, right) => left.date.localeCompare(right.date))
+})
+
+const currentIndex = computed(() =>
+  orderedPosts.value.findIndex((item) => item.slug === currentSlug.value),
+)
+const prevPost = computed(() =>
+  currentIndex.value > 0 ? orderedPosts.value[currentIndex.value - 1] : null,
+)
+const nextPost = computed(() =>
+  currentIndex.value >= 0 && currentIndex.value < orderedPosts.value.length - 1
+    ? orderedPosts.value[currentIndex.value + 1]
+    : null,
+)
+
+const scrollProgress = ref(0)
+const tocItems = ref<TocItem[]>([])
+const activeHeading = ref('')
+const copyState = ref<'idle' | 'copied' | 'failed'>('idle')
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+let rafPending = false
+
+function cleanHeadingText(node: HTMLElement): string {
+  const clone = node.cloneNode(true) as HTMLElement
+  clone.querySelectorAll('.header-anchor').forEach((anchor) => anchor.remove())
+  return (clone.textContent ?? '').replace(/\u200b/g, '').replace(/\s+/g, ' ').trim()
+}
+
+function slugifyHeading(value: string): string {
+  const slug = value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+  return slug || 'section'
+}
+
+function refreshToc(): void {
+  if (!isPost.value || typeof document === 'undefined') {
+    tocItems.value = []
+    activeHeading.value = ''
+    return
+  }
+  const root = document.querySelector('.post-body')
+  if (!root) {
+    tocItems.value = []
+    return
+  }
+  const used = new Map<string, number>()
+  const nodes = Array.from(root.querySelectorAll<HTMLElement>('h2, h3'))
+  const items: TocItem[] = []
+  for (const node of nodes) {
+    const text = cleanHeadingText(node)
+    if (!text) continue
+    let id = node.id
+    if (!id) {
+      const base = slugifyHeading(text)
+      const count = used.get(base) ?? 0
+      used.set(base, count + 1)
+      id = count === 0 ? base : `${base}-${count + 1}`
+      node.id = id
+    }
+    items.push({ id, text, level: node.tagName === 'H2' ? 2 : 3 })
+  }
+  tocItems.value = items
+  updateActiveHeading()
+}
+
+function updateActiveHeading(): void {
+  if (!isPost.value || typeof document === 'undefined') return
+  const nodes = Array.from(
+    document.querySelectorAll<HTMLElement>('.post-body h2[id], .post-body h3[id]'),
+  )
+  if (nodes.length === 0) {
+    activeHeading.value = ''
+    return
+  }
+  const header = document.querySelector<HTMLElement>('.site-header')
+  const headerBottom = header ? header.getBoundingClientRect().bottom : 64
+  const threshold = headerBottom + 32
+  let current = nodes[0].id
+  for (const node of nodes) {
+    if (node.getBoundingClientRect().top <= threshold) current = node.id
+    else break
+  }
+  activeHeading.value = current
+}
+
+function updateScrollState(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return
+  if (!isPost.value) {
+    scrollProgress.value = 0
+    return
+  }
+  const root = document.documentElement
+  const max = root.scrollHeight - window.innerHeight
+  const value = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+  scrollProgress.value = value
+  updateActiveHeading()
+}
+
+function onScroll(): void {
+  if (rafPending) return
+  rafPending = true
+  window.requestAnimationFrame(() => {
+    rafPending = false
+    updateScrollState()
+  })
+}
+
+async function copyInstallCommand(): Promise<void> {
+  if (typeof navigator === 'undefined') return
+  try {
+    await navigator.clipboard.writeText(ui.value.installCommand)
+    copyState.value = 'copied'
+  } catch {
+    copyState.value = 'failed'
+  }
+  if (copyTimer) clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => {
+    copyState.value = 'idle'
+  }, 1800)
 }
 
 const theme = ref<'dark' | 'light'>('dark')
@@ -203,7 +392,22 @@ watch(menuOpen, (open) => {
   if (typeof document !== 'undefined') document.body.classList.toggle('menu-open', open)
 })
 
-onMounted(() => {
+watch(
+  () => page.value.relativePath,
+  async () => {
+    copyState.value = 'idle'
+    scrollProgress.value = 0
+    await nextTick()
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        refreshToc()
+        updateScrollState()
+      })
+    }
+  },
+)
+
+onMounted(async () => {
   let stored: string | null = null
   try {
     stored = localStorage.getItem('ft-theme')
@@ -212,10 +416,18 @@ onMounted(() => {
   }
   applyTheme(stored === 'light' ? 'light' : 'dark', false)
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
+  await nextTick()
+  refreshToc()
+  updateScrollState()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onScroll)
+  if (copyTimer) clearTimeout(copyTimer)
   if (typeof document !== 'undefined') document.body.classList.remove('menu-open')
 })
 </script>
@@ -223,6 +435,18 @@ onBeforeUnmount(() => {
 <template>
   <div class="portal blog-portal" :data-locale="locale">
     <a class="skip-link" href="#main-content">{{ ui.skip }}</a>
+
+    <div
+      v-if="isPost"
+      class="post-progress"
+      role="progressbar"
+      :aria-label="ui.progressAria"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="Math.round(scrollProgress * 100)"
+    >
+      <span class="post-progress-bar" :style="{ transform: `scaleX(${scrollProgress})` }"></span>
+    </div>
 
     <header class="site-header">
       <div class="container header-inner">
@@ -326,29 +550,148 @@ onBeforeUnmount(() => {
     <main id="main-content" tabindex="-1">
       <article v-if="isPost" class="blog-post">
         <header class="post-head container">
-          <p class="kicker">{{ ui.kicker }} / {{ formatDate(date) }}</p>
+          <div class="post-head-top">
+            <p class="kicker">{{ ui.kicker }}</p>
+            <a class="post-rss-pill" :href="rssHref">
+              {{ ui.rssSubscribe }}
+              <Icon name="arrow-up-right" />
+            </a>
+          </div>
+          <div class="post-tags post-tags-header" :aria-label="ui.kicker">
+            <span v-for="tag in tags" :key="tag" class="post-tag">{{ tag }}</span>
+          </div>
           <h1 class="post-title">{{ title }}</h1>
           <p class="post-dek">{{ description }}</p>
           <div class="post-meta mono-label">
-            <span>Furkan Köykıran</span>
-            <span>{{ formatDate(date) }}</span>
-            <span v-if="readingMinutes">{{ readingMinutes }} {{ ui.minRead }}</span>
-            <span v-for="tag in tags" :key="tag" class="post-tag">{{ tag }}</span>
+            <span class="post-author">
+              <span class="sr-only">{{ ui.authorLabel }} </span>
+              <a
+                class="post-author-link"
+                :href="authorHref"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Furkan Köykıran
+              </a>
+            </span>
+            <span class="post-meta-dot" aria-hidden="true">/</span>
+            <span class="post-date">
+              <time :datetime="date">{{ formatDate(date) }}</time>
+            </span>
+            <template v-if="updated">
+              <span class="post-meta-dot" aria-hidden="true">/</span>
+              <span class="post-updated">
+                {{ ui.updatedLabel }}
+                <time :datetime="updated">{{ formatDate(updated) }}</time>
+              </span>
+            </template>
+            <span class="post-meta-dot" aria-hidden="true">/</span>
+            <span class="post-reading">{{ readingMinutes }} {{ ui.minRead }}</span>
           </div>
         </header>
-        <div class="post-body container">
-          <Content />
+
+        <div class="post-layout container">
+          <div class="post-main">
+            <details class="post-toc-mobile">
+              <summary>{{ ui.tocLabel }}</summary>
+              <nav class="post-toc-nav" :aria-label="ui.tocAria">
+                <a
+                  v-for="item in tocItems"
+                  :key="`m-${item.id}`"
+                  class="post-toc-link"
+                  :class="[`level-${item.level}`, { 'is-active': activeHeading === item.id }]"
+                  :href="`#${item.id}`"
+                  :aria-current="activeHeading === item.id ? 'location' : undefined"
+                >
+                  {{ item.text }}
+                </a>
+              </nav>
+            </details>
+
+            <div class="post-body">
+              <Content />
+            </div>
+
+            <nav v-if="prevPost || nextPost" class="post-nav" :aria-label="ui.blog">
+              <a
+                v-if="prevPost"
+                class="post-nav-link post-nav-prev"
+                :href="prevPost.path"
+              >
+                <span class="mono-label">{{ ui.prevPost }}</span>
+                <span class="post-nav-title">{{ prevPost.title }}</span>
+              </a>
+              <a
+                v-if="nextPost"
+                class="post-nav-link post-nav-next"
+                :href="nextPost.path"
+              >
+                <span class="mono-label">{{ ui.nextPost }}</span>
+                <span class="post-nav-title">{{ nextPost.title }}</span>
+              </a>
+            </nav>
+
+            <section class="post-cta" :aria-labelledby="'post-cta-title'">
+              <p class="kicker">{{ ui.builderKicker }}</p>
+              <h2 id="post-cta-title" class="post-cta-title">{{ ui.builderTitle }}</h2>
+              <p class="post-cta-lead">{{ ui.builderLead }}</p>
+              <div class="post-cta-command">
+                <code>{{ ui.installCommand }}</code>
+                <button
+                  type="button"
+                  class="post-cta-copy"
+                  :aria-label="ui.copyCommand"
+                  :title="ui.copyCommand"
+                  @click="copyInstallCommand"
+                >
+                  <Icon :name="copyState === 'copied' ? 'check' : 'copy'" />
+                  <span>{{ copyState === 'copied' ? ui.copied : '' }}</span>
+                </button>
+              </div>
+              <div class="post-cta-links">
+                <a class="text-link" :href="repoHref" target="_blank" rel="noopener noreferrer">
+                  {{ ui.githubRepo }}
+                  <Icon name="arrow-up-right" />
+                </a>
+                <a class="text-link" :href="docsHref" target="_self">
+                  {{ ui.docsLink }}
+                  <Icon name="arrow-right" />
+                </a>
+                <a class="text-link" :href="feedbackHref" target="_blank" rel="noopener noreferrer">
+                  {{ ui.feedback }}
+                  <Icon name="arrow-up-right" />
+                </a>
+              </div>
+            </section>
+
+            <footer class="post-foot">
+              <a class="text-link" :href="blogHref">
+                <Icon name="arrow-right" />
+                {{ ui.allPosts }}
+              </a>
+              <a class="text-link" :href="rssHref">
+                {{ ui.rss }}
+                <Icon name="arrow-up-right" />
+              </a>
+            </footer>
+          </div>
+
+          <aside class="post-toc" :aria-label="ui.tocAria">
+            <p class="mono-label post-toc-title">{{ ui.tocLabel }}</p>
+            <nav class="post-toc-nav">
+              <a
+                v-for="item in tocItems"
+                :key="`d-${item.id}`"
+                class="post-toc-link"
+                :class="[`level-${item.level}`, { 'is-active': activeHeading === item.id }]"
+                :href="`#${item.id}`"
+                :aria-current="activeHeading === item.id ? 'location' : undefined"
+              >
+                {{ item.text }}
+              </a>
+            </nav>
+          </aside>
         </div>
-        <footer class="post-foot container">
-          <a class="text-link" :href="blogHref">
-            <Icon name="arrow-right" />
-            {{ ui.allPosts }}
-          </a>
-          <a class="text-link" :href="rssHref">
-            {{ ui.rss }}
-            <Icon name="arrow-up-right" />
-          </a>
-        </footer>
       </article>
 
       <div v-else class="blog-shell">

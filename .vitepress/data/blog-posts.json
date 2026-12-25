@@ -4,9 +4,11 @@
       "slug": "one-sqlite-wal-daemon-and-anchored-edits",
       "path": "/blog/one-sqlite-wal-daemon-and-anchored-edits",
       "title": "One SQLite WAL daemon and anchored edits",
-      "description": "Why fcode puts the CLI, Ratatui TUI, Tauri v2 desktop, MCP, and ACP behind one single-writer daemon, how LINE#HASH edits fail closed, and how checkpoints and SIGKILL lock recovery hold the line.",
+      "description": "Why fcode routes the CLI, Ratatui TUI, Tauri v2 desktop, MCP, and ACP through one single-writer SQLite WAL daemon, how LINE#HASH edits fail closed on stale anchors, and how checkpoints and SIGKILL lock recovery hold the line.",
+      "tldr": "One daemon owns every session journal. LINE#HASH validates an entire edit batch before a byte changes, writes land from pre-write checkpoints, and advisory workspace locks recover after SIGKILL.",
       "date": "2026-12-23",
-      "readingMinutes": 10,
+      "updated": "2026-12-25",
+      "readingMinutes": 11,
       "tags": [
         "Rust",
         "SQLite",
@@ -17,13 +19,44 @@
       "slug": "vertical-packs-and-fail-closed-domain-tools",
       "path": "/blog/vertical-packs-and-fail-closed-domain-tools",
       "title": "Vertical packs and fail-closed domain tools",
-      "description": "The fcode Vertical Pack v2 contract: host-rendered declarative panels, capability subset enforcement, and session cwd forwarding to stdio MCP bridges, shown through fsecurity Scope Guard and fmath proof gates.",
+      "description": "How the fcode Vertical Pack v2 contract keeps domain UI host-rendered and bounded, enforces capability subsets, forwards the session cwd to stdio MCP bridges, and ships fsecurity, fmath, and freverse with explicit v0.1.0 limits.",
+      "tldr": "Plugins declare intent and return bounded JSON while the host renders every pixel. Capability subsets gate modes, stdio bridges inherit the canonical session cwd, and each vertical states its real v0.1.0 boundary.",
       "date": "2026-12-23",
-      "readingMinutes": 9,
+      "updated": "2026-12-25",
+      "readingMinutes": 10,
       "tags": [
         "Vertical Packs",
         "Security",
         "Formal Methods"
+      ]
+    },
+    {
+      "slug": "os-sandboxing-and-black-box-evals",
+      "path": "/blog/os-sandboxing-and-black-box-evals",
+      "title": "OS sandboxing and black-box evals",
+      "description": "How fcode confines shell tools with Linux Landlock, macOS Seatbelt, and Windows AppContainer, and how the zero-Python crates/fcode-eval harness runs five black-box scenarios against real daemon and CLI binaries with CTRF JSON output.",
+      "tldr": "Linux Landlock, macOS Seatbelt, and Windows AppContainer run behind one fail-closed sandbox-exec helper. Five native Rust black-box scenarios exercise the real daemon and CLI and emit CTRF JSON.",
+      "date": "2026-12-25",
+      "readingMinutes": 12,
+      "tags": [
+        "Security",
+        "Sandboxing",
+        "Testing",
+        "Rust"
+      ]
+    },
+    {
+      "slug": "local-first-rust-coding-agent-architecture",
+      "path": "/blog/local-first-rust-coding-agent-architecture",
+      "title": "Local-first Rust coding agent architecture",
+      "description": "What makes fcode a local-first coding agent: one native Rust daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, and ACP, with a SQLite WAL journal, OS-sandboxed shell tools, LINE#HASH edit verification, Vertical Pack v2, and honest native Rust trade-offs.",
+      "tldr": "fcode keeps sessions, keys, journal, and tool execution on the local machine behind one daemon. It trades slower compile times and platform signing work for static binaries, replayable state, and fail-closed execution.",
+      "date": "2026-12-25",
+      "readingMinutes": 11,
+      "tags": [
+        "Architecture",
+        "Rust",
+        "Local-first"
       ]
     }
   ],
@@ -32,9 +65,11 @@
       "slug": "one-sqlite-wal-daemon-and-anchored-edits",
       "path": "/tr/blog/one-sqlite-wal-daemon-and-anchored-edits",
       "title": "Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler",
-      "description": "fcode neden CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP istemcilerini tek yazıcılı bir daemon’un arkasında topluyor; LINE#HASH düzenlemeleri dosya kaydığında neden fail-closed davranıyor; kontrol noktaları ve SIGKILL kilit kurtarması bu çizgiyi nasıl koruyor.",
+      "description": "fcode CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP yüzeylerini neden tek yazıcılı SQLite WAL daemon’unun arkasında topluyor; LINE#HASH düzenlemeleri eski hash’te neden hiçbir bayt yazmadan reddediyor; kontrol noktaları ve SIGKILL sonrası kilit kurtarması bu sınırı nasıl koruyor.",
+      "tldr": "Tek daemon her oturum günlüğünün sahibi. LINE#HASH tüm düzenleme partisini tek bayt değişmeden doğrular, yazmalar ön kontrol noktalarından çıkar ve öğüt niteliğindeki çalışma alanı kilitleri SIGKILL sonrası kurtarılır.",
       "date": "2026-12-23",
-      "readingMinutes": 10,
+      "updated": "2026-12-25",
+      "readingMinutes": 11,
       "tags": [
         "Rust",
         "SQLite",
@@ -44,14 +79,45 @@
     {
       "slug": "vertical-packs-and-fail-closed-domain-tools",
       "path": "/tr/blog/vertical-packs-and-fail-closed-domain-tools",
-      "title": "Vertical Pack’ler ve fail-closed alan araçları",
-      "description": "fcode Vertical Pack v2 sözleşmesi: host tarafından çizilen bildirimsel paneller, yetenek alt kümesi denetimi ve stdio MCP köprülerine oturum çalışma dizini aktarımı; fsecurity Scope Guard ve fmath kanıt kapıları üzerinden anlatım.",
+      "title": "Vertical Pack’ler ve alan araçlarında fail-closed mimari",
+      "description": "fcode Vertical Pack v2 sözleşmesi: host tarafından çizilen bildirimsel ve sınırlı paneller, yetenek alt kümesi denetimi, stdio MCP köprülerine kanonik oturum çalışma dizini aktarımı ve fsecurity, fmath, freverse için açık v0.1.0 sınırları.",
+      "tldr": "Eklentiler niyeti bildirir ve sınırlı JSON döndürür; her pikseli host çizer. Yetenek alt kümeleri kipleri kapıda denetler, stdio köprüleri kanonik oturum çalışma dizinini devralır ve her dikey gerçek v0.1.0 sınırını açıkça yazar.",
       "date": "2026-12-23",
-      "readingMinutes": 9,
+      "updated": "2026-12-25",
+      "readingMinutes": 10,
       "tags": [
         "Vertical Pack’ler",
         "Güvenlik",
         "Biçimsel Yöntemler"
+      ]
+    },
+    {
+      "slug": "os-sandboxing-and-black-box-evals",
+      "path": "/tr/blog/os-sandboxing-and-black-box-evals",
+      "title": "İşletim sistemi sandbox’ları ve kara kutu değerlendirmeleri",
+      "description": "fcode shell araçlarını Linux Landlock, macOS Seatbelt ve Windows AppContainer ile nasıl sınırlandırıyor; Python’suz crates/fcode-eval harness’ı gerçek daemon ve CLI ikililerine karşı beş kara kutu senaryosunu nasıl çalıştırıp CTRF JSON çıktısı üretiyor.",
+      "tldr": "Linux Landlock, macOS Seatbelt ve Windows AppContainer tek bir fail-closed sandbox-exec yardımcısının arkasında çalışır. Beş yerel Rust kara kutu senaryosu gerçek daemon ve CLI’yı dener ve CTRF JSON üretir.",
+      "date": "2026-12-25",
+      "readingMinutes": 12,
+      "tags": [
+        "Güvenlik",
+        "Sandbox",
+        "Test",
+        "Rust"
+      ]
+    },
+    {
+      "slug": "local-first-rust-coding-agent-architecture",
+      "path": "/tr/blog/local-first-rust-coding-agent-architecture",
+      "title": "Yerel öncelikli Rust kodlama ajanı mimarisi",
+      "description": "fcode’u yerel öncelikli bir kodlama ajanı yapan şey: CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP arkasında tek yerel Rust daemon, SQLite WAL günlüğü, OS sandbox’lı shell araçları, LINE#HASH düzenleme doğrulaması, Vertical Pack v2 ve dürüst Rust takasları.",
+      "tldr": "fcode oturumları, anahtarları, günlüğü ve araç yürütmesini yerel makinede tek daemon arkasında tutar. Daha yavaş derleme süreleri ve platform imzalama emeği karşılığında statik ikililer, yeniden oynatılabilir durum ve fail-closed yürütme sunar.",
+      "date": "2026-12-25",
+      "readingMinutes": 11,
+      "tags": [
+        "Mimari",
+        "Rust",
+        "Yerel öncelikli"
       ]
     }
   ]

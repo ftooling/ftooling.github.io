@@ -47,6 +47,8 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 - Version: ${version}
 - Release name: ${name}
 - Published: ${publishedDay} (${publishedAt})
+- Channel: latest stable (non-prerelease); v1.0.7-rc.3 is a prerelease and does not replace Latest
+- Pre-release note: v1.0.7-rc.3 published 2026-12-25T15:44:29Z at https://github.com/ftooling/fcode/releases/tag/v1.0.7-rc.3 (OS shell sandboxing for Linux, macOS, and Windows; native crates/fcode-eval black-box harness; structured ToolPolicyDenied and SessionBusy handling)
 - Release notes: ${htmlUrl}
 - Checksums: ${checksumsUrl}
 - License: AGPL-3.0-or-later
@@ -80,6 +82,12 @@ fcode is a native Rust coding-agent harness: human intent in, verified software 
 - MCP bridge session cwd: McpServerConfig.cwd validates an existing canonical directory, rejects NUL/control characters, rejects fcode config and data directories, and StdioTransport spawns children with current_dir set to the canonical session workspace.
 - Windows Job Object (KILL_ON_JOB_CLOSE) assignment for external MCP and plugin child process trees.
 
+### v1.0.7-rc.3 pre-release highlights
+
+- OS shell sandboxing: daemon-managed shell tools route through fcode-daemon sandbox-exec. Linux applies Landlock HardRequirement, macOS builds a Seatbelt SBPL profile through /usr/bin/sandbox-exec, and Windows launches a per-workspace AppContainer profile inside a kill-on-close Job Object. Helper or setup failure exits 126 and never runs unsandboxed.
+- Native black-box evals: crates/fcode-eval is a zero-Python Rust harness that drives real daemon and CLI binaries against temporary git fixtures and a loopback OpenAI-compatible stub. It runs multi_repo, policy_denied, active_turn_queue, edit_verify_undo, and swarm_dedup, supports --mode stub|live, --filter, and --json, and writes a CTRF-compatible schema_version 1 report.
+- Policy and queue classification: structured ToolPolicyDenied and SessionBusy error codes; HTTP 409 SessionBusy supports opt-in FIFO enqueueing; approved python/python3 runs through the OS sandbox only in local ask mode; SSH/WSL Python approval is denied; canonical active-repo selection is revalidated against the session workspace before policy construction.
+
 ### Architecture and trust boundaries
 
 - Event-sourced journal: one daemon owns an append-only SQLite journal and is its only writer. CLI, TUI, desktop, MCP, and ACP clients replay the same history; there is no parallel client-side history. SQLite runs in WAL mode with synchronous=NORMAL, foreign_keys=ON, wal_autocheckpoint=1000, busy_timeout=5s, and mutable user_version migrations.
@@ -87,6 +95,7 @@ fcode is a native Rust coding-agent harness: human intent in, verified software 
 - Built-in /swarm: an orchestrator, planner, cross-family critic, and parallel workers run as real engine sessions. A logical file-lock bus fails conflicting workers on declared writes, and a critic veto stops workers before spawn.
 - Zero-config launch and explicit allowlists: fcode registers providers whose keys are already in the environment and probes loopback ports for local OpenAI-compatible servers. /connect searches a catalog of 330+ providers, and every provider carries an explicit model list. An unlisted model fails with ModelNotAllowed before any HTTP request is built.
 - Native runtime: one Cargo workspace with static Rust binaries. No Python, Node, LiteLLM, or Electron runtime. Building from source requires Rust 1.90+ (edition 2024).
+- OS shell sandbox: Linux Landlock HardRequirement, macOS Seatbelt SBPL, and Windows per-workspace AppContainer with ACL grants and a kill-on-close Job Object. Workspace writes are confined, system toolchains are read-only, sensitive credential paths are denied on macOS, and missing sandbox setup fails closed on all platforms.
 - Fail-closed boundaries: path policy, shell allowlist and sandbox, SSRF checks, plugin capability manifests, workspace-root canonicalization, and automation planning stop on denial instead of falling back. Model output, provider responses, repository content, MCP tool schemas, fetched web pages, plugin manifests, and natural-language automation plans are treated as untrusted.
 - Credential handling: keys come from environment variables. ApiKey has a redacted Debug implementation and no serialization. Provider HTTP errors withhold the response body. Shell child processes get a sanitized environment with API_KEY, TOKEN, SECRET, PASSWORD, CREDENTIAL, SSH_AUTH_SOCK, and OPENCODE* variables removed.
 
@@ -176,6 +185,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Status: public repository at https://github.com/ftooling/fmath, AGPL-3.0-or-later. The v0.1.0 GitHub release at https://github.com/ftooling/fmath/releases/tag/v0.1.0 ships Linux binaries fmath and fmath-mcp, the fmath-plugin bundle, and SHA256SUMS.txt. Other platforms build from source with Rust 1.90+; no macOS or Windows artifacts are published.
 - Scope: exact arbitrary-precision integers, rationals, and expressions, rational-function equivalence proofs with deterministic counterexamples, matrix and statistics helpers, rigorous rational interval bounds, optional Lean 4 and Z3 adapters, optional safe SymPy AST bridge, and a SQLite proof ledger.
 - Verification statuses: unverified, checked_numeric, smt_unsat, qed_formal, and refuted are stored as distinct states. qed_formal requires a stored Lean 4 attempt that passed the fail-closed gate (no sorry or admit, named theorem or lemma, #print axioms whitelist only, no compile-time execution constructs). A Z3 sat model is a counterexample or witness, not a proof.
+- Known v0.1.0 limit: Interval::pow_u32 repeats interval multiplication and can leave a negative lower bound for an even power of an interval that straddles zero; interval bounds are a bounded helper, not a formal proof.
 - Interfaces: fmath CLI, 11 schema-locked MCP tools, four declarative panels (proof_status_badge, proof_goals, claim_ledger, qed_actions), and an fcode Vertical Pack v2 manifest with /math and /prove modes.
 - Brand: Proof Cobalt #3B82F6 (dark ink #6BA3FF, light ink #1D5FD0); proof slash signature in the mark; playful wordmark f*ckmath exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
@@ -191,6 +201,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Status: public repository at https://github.com/ftooling/freverse, AGPL-3.0-or-later. The v0.1.0 GitHub release at https://github.com/ftooling/freverse/releases/tag/v0.1.0 ships freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz (freverse, freverse-mcp, plugin pack, README, LICENSE, CHANGELOG) and SHA256SUMS.txt. Other platforms build from source with Rust 1.90+; no macOS or Windows artifacts are published.
 - Scope: static-first binary analysis for ELF32/64, PE32/PE32+, and Mach-O 32/64 plus the first slice of universal binaries using pure-Rust goblin 0.10.7, with section entropy and packing suspicion, bounded imports/exports/symbols, honest NX/PIE/RELRO/stack-canary evidence, bounded ASCII/UTF-16LE strings, and a SQLite evidence ledger (.freverse/ledger.sqlite) for targets, notes, and hypotheses.
 - Boundary: M0 is static-only and fail-closed. Analyzed artifacts are parsed as bytes and never executed, debugged, or emulated; dynamic execution is disabled and any dynamic request fails closed with dynamic_disabled. External tools (objdump, readelf, nm, strings, radare2/rizin, Ghidra probe) are reported honestly when absent.
+- Known v0.1.0 limit: use a local filesystem with SQLite WAL; a non-WAL ledger path hit a 14.48 s timeout on ext4 in local QA versus 20 ms on tmpfs, and network shares are unsupported.
 - Interfaces: freverse CLI, 10 schema-locked MCP tools, four declarative panels (binary_status, sections_entropy, findings_notes, reverse_actions), and an fcode Vertical Pack v2 manifest with /reverse (plan) and /decompile (ask) modes.
 - Brand: Acid Lime #84CC16 (dark ink #A3E635, light ink #4D7C0F); reverse chevron signature in the mark; playful wordmark f*ckreverse exists only as a UI reveal.
 - Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
@@ -201,10 +212,14 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Index (TR): ${SITE}/tr/blog/
 - RSS (EN): ${SITE}/blog/rss.xml
 - RSS (TR): ${SITE}/tr/blog/rss.xml
-- One SQLite WAL daemon and anchored edits (EN): ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits
-- Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler (TR): ${SITE}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits
-- Vertical packs and fail-closed domain tools (EN): ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools
-- Vertical Pack’ler ve kapalı kalan alan araçları (TR): ${SITE}/tr/blog/vertical-packs-and-fail-closed-domain-tools
+- One SQLite WAL daemon and anchored edits (EN): ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits. One single-writer SQLite WAL daemon behind five surfaces, LINE#HASH stale-anchor rejection, pre-write checkpoints, SIGKILL lock recovery, and measured v1.0.6 numbers with caveats.
+- Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler (TR): ${SITE}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits. Aynı mimarinin Türkçe sürümü: tek yazıcılı WAL günlüğü, LINE#HASH doğrulaması, kontrol noktaları, SIGKILL sonrası kilit kurtarması ve ölçülmüş v1.0.6 sayıları.
+- Vertical packs and fail-closed domain tools (EN): ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools. Host-rendered bounded JSON panels, capability subset checks, session cwd forwarding for stdio MCP bridges, fsecurity/fmath/freverse v0.1.0 limits, and local QA findings.
+- Vertical Pack’ler ve alan araçlarında fail-closed mimari (TR): ${SITE}/tr/blog/vertical-packs-and-fail-closed-domain-tools. Host tarafından çizilen sınırlı JSON panelleri, yetenek alt kümeleri, stdio MCP köprülerine cwd aktarımı, üç dikeyin v0.1.0 sınırları ve yerel QA bulguları.
+- OS sandboxing and black-box evals (EN): ${SITE}/blog/os-sandboxing-and-black-box-evals. Linux Landlock, macOS Seatbelt, and Windows AppContainer behind one fail-closed helper, v1.0.7 audit bug fixes, and the five-scenario zero-Python crates/fcode-eval CTRF harness.
+- İşletim sistemi sandbox’ları ve kara kutu değerlendirmeleri (TR): ${SITE}/tr/blog/os-sandboxing-and-black-box-evals. Linux Landlock, macOS Seatbelt ve Windows AppContainer sınırları, v1.0.7 denetim düzeltmeleri ve Python’suz crates/fcode-eval CTRF harness’ının beş senaryosu.
+- Local-first Rust coding agent architecture (EN): ${SITE}/blog/local-first-rust-coding-agent-architecture. Answer-first definition of local-first, neutral architecture matrix against runtime-based agents, native Rust trade-offs, and the daemon topology behind fcode.
+- Yerel öncelikli Rust kodlama ajanı mimarisi (TR): ${SITE}/tr/blog/local-first-rust-coding-agent-architecture. Yerel öncelikli tanımı, çalışma zamanı tabanlı ajanlarla tarafsız mimari karşılaştırma, yerel Rust takasları ve fcode daemon topolojisi.
 
 ## Brand and naming contract
 

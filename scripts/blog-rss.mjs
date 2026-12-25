@@ -21,7 +21,7 @@ export const FEEDS = {
     homePath: '/tr/blog/',
     title: 'ftooling mühendislik blogu',
     description:
-      'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için kapalı kalan alan dikeyleri.',
+      'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri.',
     language: 'tr-tr',
     pathPattern: /^\/tr\/blog\/[a-z0-9-]+$/,
   },
