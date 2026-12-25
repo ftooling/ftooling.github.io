@@ -119,8 +119,14 @@ async function expectNoOverflow(page, label) {
       '.family-grid',
       '.site-footer .container',
       '.mobile-nav',
-      '.blog-row',
+      '.blog-featured',
+      '.blog-card',
+      '.post-main',
       '.post-body',
+      '.post-toc',
+      '.post-nav',
+      '.post-cta',
+      '.post-compare',
       '.surface-grid',
       '.surface-card',
       '.ecosystem',
@@ -396,7 +402,7 @@ test('live fcode release renders everywhere and the stale version is gone', asyn
   expect(audit.html).not.toContain(OLD_VERSION)
   expect(audit.links.length).toBeGreaterThanOrEqual(3)
   for (const href of audit.links) {
-    expect([release.htmlUrl, 'https://github.com/ftooling/fcode/releases/tag/v1.0.7-rc.2']).toContain(href)
+    expect([release.htmlUrl, 'https://github.com/ftooling/fcode/releases/tag/v1.0.7-rc.3']).toContain(href)
   }
   expect(audit.links).toContain(release.htmlUrl)
 
@@ -1017,8 +1023,13 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'User-agent: Perplexity-User',
         'User-agent: Claude-SearchBot',
         'User-agent: Claude-User',
+        'User-agent: GPTBot',
+        'User-agent: ClaudeBot',
+        'User-agent: Google-Extended',
         'User-agent: Applebot',
         'User-agent: Yandex',
+        'https://ftooling.dev/llms.txt',
+        'https://ftooling.dev/llms-full.txt',
         'Sitemap: https://ftooling.dev/sitemap.xml',
         'Sitemap: https://ftooling.dev/fcode/sitemap.xml',
       ],
@@ -1030,8 +1041,12 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         '<loc>https://ftooling.dev/tr/</loc>',
         '<loc>https://ftooling.dev/blog/</loc>',
         '<loc>https://ftooling.dev/tr/blog/</loc>',
+        '<loc>https://ftooling.dev/blog/os-sandboxing-and-black-box-evals</loc>',
+        '<loc>https://ftooling.dev/blog/local-first-rust-coding-agent-architecture</loc>',
         '<loc>https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits</loc>',
         '<loc>https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools</loc>',
+        '<loc>https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals</loc>',
+        '<loc>https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture</loc>',
         '<lastmod>',
         'xmlns:xhtml="http://www.w3.org/1999/xhtml"',
         'hreflang="tr"',
@@ -1057,8 +1072,14 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/blog/rss.xml',
         'https://ftooling.dev/tr/blog/',
         'https://ftooling.dev/tr/blog/rss.xml',
+        'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+        'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
+        'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
+        'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
+        'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+        'v1.0.7-rc.3',
       ],
     ],
     [
@@ -1077,11 +1098,17 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
         'brew install ftooling/tap/fcode',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+        'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
+        'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/blog/rss.xml',
         'https://ftooling.dev/tr/blog/',
         'https://ftooling.dev/tr/blog/rss.xml',
         'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
+        'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
+        'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+        'v1.0.7-rc.3',
+        'crates/fcode-eval',
         'https://ftooling.dev/fcode/tr/',
       ],
     ],
@@ -1110,11 +1137,15 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
       expect(locs.sort()).toEqual([
         'https://ftooling.dev/',
         'https://ftooling.dev/blog/',
+        'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
+        'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/tr/',
         'https://ftooling.dev/tr/blog/',
+        'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+        'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       ])
       expect(body).not.toContain('README')
@@ -1596,12 +1627,24 @@ const BLOG_POSTS = {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'One SQLite WAL daemon and anchored edits',
-      needles: ['UNIQUE(session_id, seq)', 'LINE#HASH', 'SIGKILL', '46,269 edits/s', '51396888809'],
+      date: '2026-12-23',
+      updated: '2026-12-25',
+      needles: [
+        'UNIQUE(session_id, seq)',
+        'LINE#HASH',
+        'StaleAnchor',
+        'SIGKILL',
+        '46,269 edits/s',
+        '51396888809',
+        'War story',
+      ],
     },
     {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/blog/vertical-packs-and-fail-closed-domain-tools',
       title: 'Vertical packs and fail-closed domain tools',
+      date: '2026-12-23',
+      updated: '2026-12-25',
       needles: [
         'scope_guard_status',
         'metadata_endpoint',
@@ -1611,6 +1654,52 @@ const BLOG_POSTS = {
         'goblin',
         'freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz',
         'dynamic_disabled',
+        'McpServerConfig.cwd',
+        '14.48 s',
+        'Interval::pow_u32',
+      ],
+    },
+    {
+      slug: 'os-sandboxing-and-black-box-evals',
+      path: '/blog/os-sandboxing-and-black-box-evals',
+      title: 'OS sandboxing and black-box evals',
+      date: '2026-12-25',
+      needles: [
+        'Landlock',
+        'Seatbelt',
+        'AppContainer',
+        'SE_DACL_PROTECTED',
+        'NULL DACL',
+        '0x20',
+        'CWE-863',
+        'CWE-693',
+        'CWE-61',
+        'SessionBusy',
+        'multi_repo',
+        'policy_denied',
+        'active_turn_queue',
+        'edit_verify_undo',
+        'swarm_dedup',
+        'CTRF',
+        'schema_version',
+      ],
+    },
+    {
+      slug: 'local-first-rust-coding-agent-architecture',
+      path: '/blog/local-first-rust-coding-agent-architecture',
+      title: 'Local-first Rust coding agent architecture',
+      date: '2026-12-25',
+      needles: [
+        'What makes a coding agent local-first?',
+        'How does fcode compare to runtime-based coding agents?',
+        'What are the real trade-offs of native Rust?',
+        'ModelNotAllowed',
+        'rmcp 3.14.0',
+        'agent-client-protocol 5.9.0',
+        'Vertical Pack v2',
+        'SignPath',
+        'AGPL-3.0-or-later',
+        'cloud IDE',
       ],
     },
   ],
@@ -1619,12 +1708,24 @@ const BLOG_POSTS = {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler',
-      needles: ['UNIQUE(session_id, seq)', 'LINE#HASH', 'SIGKILL', '46,269 edits/s', '51396888809'],
+      date: '2026-12-23',
+      updated: '2026-12-25',
+      needles: [
+        'UNIQUE(session_id, seq)',
+        'LINE#HASH',
+        'StaleAnchor',
+        'SIGKILL',
+        '46,269 edits/s',
+        '51396888809',
+        'Saha notu',
+      ],
     },
     {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
-      title: 'Vertical Pack’ler ve fail-closed alan araçları',
+      title: 'Vertical Pack’ler ve alan araçlarında fail-closed mimari',
+      date: '2026-12-23',
+      updated: '2026-12-25',
       needles: [
         'scope_guard_status',
         'metadata_endpoint',
@@ -1634,6 +1735,52 @@ const BLOG_POSTS = {
         'goblin',
         'freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz',
         'dynamic_disabled',
+        'McpServerConfig.cwd',
+        '14.48 saniye',
+        'Interval::pow_u32',
+      ],
+    },
+    {
+      slug: 'os-sandboxing-and-black-box-evals',
+      path: '/tr/blog/os-sandboxing-and-black-box-evals',
+      title: 'İşletim sistemi sandbox’ları ve kara kutu değerlendirmeleri',
+      date: '2026-12-25',
+      needles: [
+        'Landlock',
+        'Seatbelt',
+        'AppContainer',
+        'SE_DACL_PROTECTED',
+        'NULL DACL',
+        '0x20',
+        'CWE-863',
+        'CWE-693',
+        'CWE-61',
+        'SessionBusy',
+        'multi_repo',
+        'policy_denied',
+        'active_turn_queue',
+        'edit_verify_undo',
+        'swarm_dedup',
+        'CTRF',
+        'schema_version',
+      ],
+    },
+    {
+      slug: 'local-first-rust-coding-agent-architecture',
+      path: '/tr/blog/local-first-rust-coding-agent-architecture',
+      title: 'Yerel öncelikli Rust kodlama ajanı mimarisi',
+      date: '2026-12-25',
+      needles: [
+        'Bir kodlama ajanını yerel öncelikli yapan nedir?',
+        'çalışma zamanı tabanlı kodlama ajanlarından nasıl ayrılır?',
+        'Yerel Rust’ın gerçek takasları neler?',
+        'ModelNotAllowed',
+        'rmcp 3.14.0',
+        'agent-client-protocol 5.9.0',
+        'Vertical Pack v2',
+        'SignPath',
+        'AGPL-3.0-or-later',
+        'Bulut IDE',
       ],
     },
   ],
@@ -1683,9 +1830,10 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     await page.goto(`${ORIGIN}${copy.index}`, { waitUntil: 'networkidle' })
     await expect(page.locator('h1')).toHaveCount(1)
     await expect(page.locator('h1')).toContainText(copy.h1)
-    await expect(page.locator('.blog-row')).toHaveCount(2)
+    await expect(page.locator('.blog-featured')).toHaveCount(1)
+    await expect(page.locator('.blog-card')).toHaveCount(posts.length - 1)
     for (const post of posts) {
-      await expect(page.locator(`.blog-row a[href="${post.path}"]`)).toHaveCount(1)
+      expect(await page.locator(`.blog-index-page a[href="${post.path}"]`).count()).toBeGreaterThan(0)
     }
     await expect(page.locator('.rss-link')).toHaveAttribute('href', copy.rss)
     await expect(page.locator('.rss-link')).toContainText(copy.rssLabel)
@@ -1721,14 +1869,18 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     const blog = ld['@graph'].find((node) => node['@type'] === 'Blog')
     expect(blog?.inLanguage).toBe(lang)
     expect(blog?.url).toBe(`https://ftooling.dev${copy.index}`)
-    expect(blog?.blogPost).toHaveLength(2)
+    expect(blog?.blogPost).toHaveLength(posts.length)
     for (const ref of blog.blogPost) expect(ref.inLanguage).toBe(lang)
+    const indexBreadcrumb = ld['@graph'].find((node) => node['@type'] === 'BreadcrumbList')
+    expect(indexBreadcrumb?.itemListElement).toHaveLength(2)
     await expectNoOverflow(page, `${locale} blog index`)
     expect(
       await contrastFor(page, [
-        '.blog-row-main p',
-        '.blog-row-meta time',
-        '.blog-tags .mono-label',
+        '.blog-featured-dek',
+        '.blog-card-dek',
+        '.blog-featured-meta time',
+        '.blog-card-meta time',
+        '.blog-tldr-label',
         '.blog-hero .section-lead',
         '.footer-tagline',
       ]),
@@ -1776,8 +1928,14 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       )
       await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute(
         'content',
-        '2026-12-23T00:00:00Z',
+        `${post.date}T00:00:00Z`,
       )
+      if (post.updated) {
+        await expect(page.locator('meta[property="article:modified_time"]')).toHaveAttribute(
+          'content',
+          `${post.updated}T00:00:00Z`,
+        )
+      }
       await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
         'content',
         'summary_large_image',
@@ -1785,22 +1943,46 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
       const posting = ld['@graph'].find((node) => node['@type'] === 'BlogPosting')
       expect(posting?.headline).toBe(post.title)
-      expect(posting?.datePublished).toBe('2026-12-23')
+      expect(posting?.datePublished).toBe(post.date)
+      expect(posting?.dateModified).toBe(post.updated ?? post.date)
       expect(posting?.url).toBe(`https://ftooling.dev${post.path}`)
+      expect(posting?.mainEntityOfPage).toBe(`https://ftooling.dev${post.path}`)
       expect(posting?.inLanguage).toBe(lang)
       expect(posting?.image).toBe(copy.ogImage)
       expect(posting?.isPartOf?.['@id']).toBe(`https://ftooling.dev${copy.index}#blog`)
+      expect(posting?.author?.name).toBe('Furkan Köykıran')
+      expect(posting?.author?.url).toBe('https://github.com/furkankoykiran')
+      expect(posting?.publisher?.name).toBe('ftooling')
+      expect(posting?.publisher?.url).toBe('https://ftooling.dev')
+      const breadcrumb = ld['@graph'].find((node) => node['@type'] === 'BreadcrumbList')
+      expect(breadcrumb?.itemListElement).toHaveLength(3)
+      await expect(page.locator('.post-progress')).toBeVisible()
+      await expect(page.locator('.post-toc')).toHaveCount(1)
+      await expect(page.locator('details.post-toc-mobile')).toHaveCount(1)
+      await expect(page.locator('.post-cta')).toBeVisible()
+      await expect(page.locator('.post-cta-command code')).toContainText('install.sh')
+      await expect(page.locator('.post-nav')).toBeVisible()
+      await expect(page.locator('.post-diagram svg')).toHaveCount(1)
+      await expect(page.locator('.post-tldr')).toHaveCount(1)
+      await expect(page.locator('.post-warstory')).toHaveCount(1)
+      await expect(page.locator('.post-compare')).toHaveCount(1)
+      await page.waitForFunction(() => document.querySelectorAll('.post-toc .post-toc-link').length > 2)
+      expect(await page.locator('.post-toc .post-toc-link').count()).toBeGreaterThan(2)
+      await page.evaluate(() => {
+        document.documentElement.style.scrollBehavior = 'auto'
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      })
+      await page.waitForFunction(() => {
+        const progress = document.querySelector('.post-progress')
+        return Number(progress?.getAttribute('aria-valuenow') ?? 0) > 50
+      })
       expect(await page.locator('.post-body div[class*="language-"]').count()).toBeGreaterThan(0)
       const text = await page.locator('.post-body').innerText()
       for (const needle of post.needles) expect(text, `${post.slug} missing ${needle}`).toContain(needle)
       expect(text).not.toContain('\u2014')
-      const fcodeHref = isTr ? 'https://ftooling.dev/fcode/tr/' : 'https://ftooling.dev/fcode/'
       const fcodeLinks = page.locator('.post-body a[href^="https://ftooling.dev/fcode"]')
       const fcodeCount = await fcodeLinks.count()
-      if (post.slug === 'vertical-packs-and-fail-closed-domain-tools') {
-        expect(fcodeCount).toBe(1)
-        await expect(fcodeLinks.first()).toHaveAttribute('href', fcodeHref)
-      }
+      expect(fcodeCount).toBeGreaterThan(0)
       for (let index = 0; index < fcodeCount; index += 1) {
         const href = await fcodeLinks.nth(index).getAttribute('href')
         if (isTr) expect(href.startsWith('https://ftooling.dev/fcode/tr/')).toBe(true)
@@ -1852,9 +2034,13 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     'https://ftooling.dev/blog/',
     'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
     'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+    'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
+    'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
     'https://ftooling.dev/tr/blog/',
     'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
     'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
+    'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
+    'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
   ]) {
     expect(sitemap).toContain(`<loc>${loc}</loc>`)
   }
@@ -1870,8 +2056,10 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
   for (const pathname of [
     '/blog/',
     '/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    '/blog/os-sandboxing-and-black-box-evals',
     '/tr/blog/',
     '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
+    '/tr/blog/local-first-rust-coding-agent-architecture',
   ]) {
     await mobilePage.goto(`${ORIGIN}${pathname}`, { waitUntil: 'networkidle' })
     await expect(mobilePage.locator('h1')).toHaveCount(1)

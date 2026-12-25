@@ -28,6 +28,15 @@ Allow: /
 User-agent: Claude-User
 Allow: /
 
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
 User-agent: Applebot
 Allow: /
 

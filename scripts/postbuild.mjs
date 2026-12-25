@@ -38,6 +38,12 @@ for (const locale of ['en', 'tr']) {
   if (!Array.isArray(blogPosts[locale]) || blogPosts[locale].length === 0) {
     fail(`blog-posts.json missing ${locale} posts`)
   }
+  for (const post of blogPosts[locale]) {
+    if (!post.tldr) fail(`blog-posts.json ${locale}/${post.slug} missing tldr`)
+    if (post.updated && !/^\d{4}-\d{2}-\d{2}$/.test(post.updated)) {
+      fail(`blog-posts.json ${locale}/${post.slug} invalid updated date: ${post.updated}`)
+    }
+  }
 }
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(blogPosts))
 

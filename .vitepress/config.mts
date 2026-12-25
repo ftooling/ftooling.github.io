@@ -19,7 +19,9 @@ interface BlogPostMeta {
   path: string
   title: string
   description: string
+  tldr?: string
   date: string
+  updated?: string
   readingMinutes: number
   tags: string[]
 }
@@ -186,15 +188,46 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       '@type': 'BlogPosting',
       '@id': `${SITE}${item.path}#article`,
       headline: item.title,
+      description: item.description,
       url: `${SITE}${item.path}`,
       datePublished: item.date,
+      dateModified: item.updated ?? item.date,
       inLanguage: lang,
     })),
+  }
+  const breadcrumbNode = {
+    '@type': 'BreadcrumbList',
+    '@id': `${alternates.canonical}#breadcrumb`,
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: isTr ? 'Ana sayfa' : 'Home',
+        item: isTr ? `${SITE}/tr/` : `${SITE}/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: isTr ? 'Mühendislik blogu' : 'Engineering blog',
+        item: indexUrl,
+      },
+      ...(post
+        ? [
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: post.title,
+              item: alternates.canonical,
+            },
+          ]
+        : []),
+    ],
   }
   const graph: Record<string, unknown>[] = [
     organizationNode(),
     websiteNode(COPY[locale].meta.description, lang),
     blogNode,
+    breadcrumbNode,
   ]
   if (post) {
     graph.push({
@@ -203,7 +236,7 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       headline: post.title,
       description: post.description,
       datePublished: post.date,
-      dateModified: post.date,
+      dateModified: post.updated ?? post.date,
       inLanguage: lang,
       url: alternates.canonical,
       mainEntityOfPage: alternates.canonical,
@@ -214,7 +247,12 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
         name: 'Furkan Köykıran',
         url: 'https://github.com/furkankoykiran',
       },
-      publisher: { '@id': `${SITE}/#organization` },
+      publisher: {
+        '@type': 'Organization',
+        '@id': `${SITE}/#organization`,
+        name: 'ftooling',
+        url: SITE,
+      },
       isPartOf: { '@id': blogId },
     })
   }
@@ -292,6 +330,12 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
         (tag): HeadConfig => ['meta', { property: 'article:tag', content: tag }],
       ),
     )
+    if (post.updated) {
+      head.push([
+        'meta',
+        { property: 'article:modified_time', content: `${post.updated}T00:00:00Z` },
+      ])
+    }
   }
   head.push([
     'script',

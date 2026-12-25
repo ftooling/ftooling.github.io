@@ -2,17 +2,72 @@
 layout: post
 locale: tr
 title: Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler
-description: "fcode neden CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP istemcilerini tek yazıcılı bir daemon’un arkasında topluyor; LINE#HASH düzenlemeleri dosya kaydığında neden fail-closed davranıyor; kontrol noktaları ve SIGKILL kilit kurtarması bu çizgiyi nasıl koruyor."
+description: "fcode CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP yüzeylerini neden tek yazıcılı SQLite WAL daemon’unun arkasında topluyor; LINE#HASH düzenlemeleri eski hash’te neden hiçbir bayt yazmadan reddediyor; kontrol noktaları ve SIGKILL sonrası kilit kurtarması bu sınırı nasıl koruyor."
 date: 2026-12-23
-readingMinutes: 10
+updated: 2026-12-25
+readingMinutes: 11
 tags: [Rust, SQLite, Mimari]
 ---
 
-Çoğu kodlama ajanı tek bir sohbet döngüsü olarak başlar ve biri masaüstü uygulaması isteyince ikinci bir istemci ekler. Sonra terminal kendi dökümünü tutar, editör köprüsü bir başkasını tutar ve bir çökme, hangi dosya düzenlemesinin gerçekten yapıldığı konusunda birbiriyle çelişen iki oturum geçmişi bırakır.
+Çoğu kodlama ajanı tek bir sohbet döngüsü olarak başlar; biri masaüstü uygulaması isteyince ikinci bir istemci eklenir. Terminal kendi dökümünü tutar, editör köprüsü bir başkasını tutar. Sonra bir çökme, hangi dosya düzenlemesinin gerçekten yapıldığı konusunda birbiriyle çelişen iki oturum geçmişi bırakır.
 
-fcode daha pahalı tasarımı baştan seçiyor: oturum günlüğünün ve ajan döngüsünün sahibi tek bir yerel daemon var; her yüzey o daemon’un istemcisi. CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP istemcileri ve ACP istemcileri aynı yalnızca ekleme yapılan SQLite günlüğünü loopback HTTP, Unix IPC ya da stdio üzerinden okur. TUI sürecinde ikinci bir geçmiş yok. Yarım kalmış bir araç çağrısını gözlemleyebilen istemci taraflı bir durum makinesi yok.
+fcode bu daha pahalı tasarımın bedelini baştan öder. Oturum günlüğünün ve ajan döngüsünün sahibi tek bir yerel daemon’dur. CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP istemcileri ve ACP istemcileri bu daemon’un istemcisidir. Hepsi aynı yalnızca ekleme yapılan SQLite günlüğünü loopback HTTP, Unix IPC ya da stdio üzerinden okur. TUI sürecinde ikinci bir geçmiş yoktur; yarım kalmış bir araç çağrısını görebilen istemci taraflı bir durum makinesi de yoktur.
 
-Bu yazı daemon’un nasıl yazdığını, hash ile doğrulanan düzenlemelerin dosya kaydığında neden fail-closed davrandığını, yazma öncesi kontrol noktalarının `/undo` işlemini nasıl kesinleştirdiğini ve süreç bir değiştirici araç çağrısının ortasında `SIGKILL` aldığında neler olduğunu anlatıyor. Sonunda `benchmarks/results.json` içindeki ölçülmüş sayılar, ölçüm tarihleri ve uyarılarıyla birlikte yer alıyor.
+<div class="post-tldr">
+
+<p class="post-box-title">Öne çıkanlar</p>
+
+- **Tek yazıcı, tek geçmiş.** `fcode.sqlite3` dosyasını yalnızca daemon açar; her yüzey günlüğü daemon API’leri üzerinden yeniden oynatır.
+- **Düzenleme yazmadan önce doğrulanır.** `LINE#HASH` çapaları partinin tamamı için güncel dosya baytlarına karşı denetlenir; kaymış satır numarası `StaleAnchor` döndürür ve hiçbir şey yazılmaz.
+- **Kontrol noktaları araç çağrısına bağlıdır.** `/undo`, ilgisiz dosyalara uzanmak yerine belirli oturum, tur ve çağrının önceki kopyasını geri yükler.
+- **Kilitler `SIGKILL` sonrasında da temiz kalır.** Çalışma alanı değiştirme kilitleri süreç içi FIFO mutex ile dosya tanımlayıcısına bağlı işletim sistemi öğüt kilidini birleştirir; ölen daemon kalıcı kilit artığı bırakmaz.
+
+</div>
+
+<figure class="post-diagram">
+<svg viewBox="0 0 860 260" role="img" aria-label="Beş fcode yüzeyi tek SQLite WAL daemon’una bağlanır; daemon LINE#HASH doğrulaması ve yazma öncesi kontrol noktaları üzerinden yazar.">
+  <defs>
+    <marker id="arrow-daemon-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
+    </marker>
+  </defs>
+  <rect x="8" y="8" width="144" height="40" rx="4" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
+  <text x="80" y="33" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">CLI</text>
+  <rect x="8" y="58" width="144" height="40" rx="4" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
+  <text x="80" y="83" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">Ratatui TUI</text>
+  <rect x="8" y="108" width="144" height="40" rx="4" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
+  <text x="80" y="133" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">Tauri v2 Masaüstü</text>
+  <rect x="8" y="158" width="144" height="40" rx="4" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
+  <text x="80" y="183" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">MCP istemcileri</text>
+  <rect x="8" y="208" width="144" height="40" rx="4" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
+  <text x="80" y="233" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">ACP istemcileri</text>
+
+  <path d="M 152 28 H 190 V 118 H 228" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-daemon-tr)"></path>
+  <path d="M 152 78 H 190 V 122 H 228" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-daemon-tr)"></path>
+  <path d="M 152 128 H 228" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-daemon-tr)"></path>
+  <path d="M 152 178 H 190 V 134 H 228" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-daemon-tr)"></path>
+  <path d="M 152 228 H 190 V 138 H 228" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-daemon-tr)"></path>
+
+  <rect x="232" y="58" width="220" height="150" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="342" y="92" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="13">SQLite WAL daemon</text>
+  <text x="342" y="114" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">tek yazıcı</text>
+  <text x="342" y="134" text-anchor="middle" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10">events + sessions projeksiyonu</text>
+  <text x="342" y="152" text-anchor="middle" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10">UNIQUE(session_id, seq)</text>
+  <text x="342" y="176" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">loopback HTTP / IPC / stdio</text>
+
+  <path d="M 452 108 H 516" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-daemon-tr)"></path>
+  <path d="M 452 162 H 516" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-daemon-tr)"></path>
+
+  <rect x="520" y="74" width="328" height="68" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
+  <text x="684" y="102" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">LINE#HASH parti doğrulaması</text>
+  <text x="684" y="122" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">line#first8 / önce tüm çapalar</text>
+
+  <rect x="520" y="156" width="328" height="68" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
+  <text x="684" y="184" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">Ön kontrol noktası + kilit</text>
+  <text x="684" y="204" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">old.bin / meta.json / workspace guard</text>
+</svg>
+<figcaption>Beş yüzey, tek günlük ve yazma anında iki kapı: değişiklikten önce çapa doğrulaması, ardından kontrol noktası ve kanonik çalışma alanı kilidi.</figcaption>
+</figure>
 
 ## Günlük tek doğruluk kaynağıdır
 
@@ -27,7 +82,7 @@ self.conn.pragma_update(None, "foreign_keys", "ON")?;
 self.conn.pragma_update(None, "wal_autocheckpoint", 1000)?;
 ```
 
-Şema çekirdekte bilinçli olarak küçük. Migration 1 bir `sessions` projeksiyon tablosu ve sert bir benzersizlik kısıtı taşıyan yalnızca ekleme yapılan bir `events` tablosu oluşturur:
+Çekirdek şema bilinçli olarak küçük kalır. Migration 1 bir `sessions` projeksiyon tablosu ve sert bir benzersizlik kısıtı taşıyan yalnızca ekleme yapılan bir `events` tablosu oluşturur:
 
 ```sql
 CREATE TABLE IF NOT EXISTS events (
@@ -41,11 +96,11 @@ CREATE TABLE IF NOT EXISTS events (
 );
 ```
 
-Her oturum 1’den başlayan kesinlikle artan bir `seq` değerine sahip. Her geçiş olayları ekler ve `sessions` projeksiyonunu tek bir SQLite işleminde günceller (`append_events_and_summary` ve `append_event_and_summary`). Kısıt ihlali `EventConflict` döndürür ve hiçbir şey commit edilmez. Bir çökme, commit edilmiş bir tur olayını boşta bir projeksiyonun yanında bırakamaz. Şemalar `PRAGMA user_version` ile ileriye taşınır; v1.0.6 oturum başına notlar için migration 5’i getirir ve bu notlar oturumla birlikte zincirleme silinir.
+Her oturum 1’den başlayan kesinlikle artan bir `seq` değerine sahiptir. Her geçiş tek bir SQLite işleminde olayları ekler ve `sessions` projeksiyonunu günceller (`append_events_and_summary` ve `append_event_and_summary`). Kısıt ihlali `EventConflict` döndürür ve hiçbir şey commit edilmez. Bir çökme, commit edilmiş bir tur olayını boşta bir projeksiyonun yanında bırakamaz. Şemalar `PRAGMA user_version` ile ileriye taşınır; v1.0.6 oturum başına notlar için migration 5’i getirir ve bu notlar oturumla birlikte zincirleme silinir.
 
-İstemciler veritabanını asla açmaz. Daemon’u çağırırlar. TUI, daemon ile HTTP ve SSE konuşan bir Ratatui istemcisi; masaüstü uygulaması ise yalnızca loopback `/api/v1` yollarını ileten dar bir Tauri komut izin listesinden geçer. Oynatım her yüzeyde aynıdır çünkü oynatım günlüğün kendisidir.
+İstemciler veritabanını asla açmaz. Daemon’u çağırırlar. TUI, daemon ile HTTP ve SSE konuşan bir Ratatui istemcisidir. Masaüstü uygulaması yalnızca loopback `/api/v1` yollarını ileri taşıyan dar bir Tauri komut izin listesinden geçer. Oynatım her yüzeyde aynı görünür, çünkü oynatımın kendisi günlüktür.
 
-Takas dürüst: tek daemon tek bir koordinasyon noktasıdır. Proje bunu kabul eder, çünkü alternatif terminal, webview ve editör eklentisi arasında dağıtılmış durumdur ve tek yazıcıdan daha zor akıl yürütülür. Daemon varsayılan olarak loopback’e bağlanır. Loopback dışı bağlanmalar hem `FCODE_ALLOW_REMOTE_API=1` hem de bearer token ister; API loopback’te token doğrulaması yapmaz, yani model tek makinede tek güvenilir kullanıcıdır.
+Takas açık: tek daemon tek koordinasyon noktasıdır. Proje bunu kabul eder, çünkü alternatif terminal, webview ve editör eklentisi arasında dağıtılmış durumdur ve tek yazıcıdan daha zor akıl yürütülür. Daemon varsayılan olarak loopback’e bağlanır. Loopback dışı bağlanmalar hem `FCODE_ALLOW_REMOTE_API=1` hem de bearer token ister; API loopback’te token doğrulaması yapmaz. Model, tek makinede tek güvenilir kullanıcıdır.
 
 ## Turlar çağırandan uzun yaşar, tersi değil
 
@@ -58,20 +113,31 @@ v1.0.5’e kadar HTTP üzerinden gönderilen bir istem pratikte istek geleceğin
 
 Her araç çağrısı gönderilmeden önce günlükte ileri yazma kaydı alır. Çökmeden sonra başlangıç kurtarması eşleşmemiş kayıtları `ToolCallCompleted { ok: false }` ile kapatır ya da sonucu `indeterminate` olarak işaretler. Yetim kalmış bir yan etkiyi asla yeniden çalıştırmaz. Dosya sistemi yazması süreç ölmeden önce tamamlanmış da olabilir, tamamlanmamış da; günlük geri alma yapılmış gibi davranmak yerine bunu söyler.
 
-## LINE#HASH düzenlemeleri fail-closed çalışır
+## LINE#HASH düzenlemeleri kaymış çapada fail-closed davranır
 
-Metin düzenlemeleri ajanların işi en sık bozduğu yerdir: model 10 ile 20. satırları okur, başka bir şey 12. satırı değiştirir ve sonraki yazma eski satır numaralarını kaymış bir dosyaya uygular.
+Metin düzenlemeleri ajanların işi en sık bozduğu yerdir. Model 10 ile 20. satırları okur, başka bir şey 12. satırı değiştirir ve sonraki yazma eski satır numaralarını kaymış bir dosyaya uygular.
 
 `fcode-tools/src/hash_edit.rs` her satırı `line#hash` biçiminde adresler; hash, satır içeriğinin satır sonu olmadan SHA-256 özetinin ilk sekiz küçük harfli onaltılık karakteridir. Okuma görünümü şöyle çizilir:
 
 ```text
-   1#2b1c9f04|fn main() {
-   2#8a30d7e1|    run();
+   1#72879bbc|fn main() {
+   2#07babcbd|    run();
 ```
 
 Bir düzenleme partisi bu çapalara bağlı `Replace`, `Delete` ya da `InsertAfter` işlemlerinden oluşan bir listedir. `apply_edits` dosyayı bir kez okur, boş listeleri ve yinelenen çapaları reddeder, ardından her çapayı tek bir bayta dokunmadan önce geçerli satır içeriğine göre doğrular. Uyuşmazlık `StaleAnchor { expected, actual }` döndürür ve hiçbir şey yazılmaz. Aralık dışındaki satır numaraları `LineOutOfRange` döndürür.
 
-Tüm parti doğrulandıktan sonra bile satır vektörünün kopyası alınır, işlemler ters satır sırasıyla uygulanır (böylece önceki eklemeler sonraki indeksleri kaydırmaz), CRLF ya da sondaki satır sonu biçimi geri getirilir, dosyanın özgün izinleri korunur ve yazma UUIDv7 ile adlandırılan geçici bir dosya üzerinden yapılıp hedefin üzerine taşınır:
+Başka bir yazıcı okuma ile düzenleme arasında satırı kaydırdığında modelin gördüğü hata yolu şöyledir:
+
+```diff
+- okuma görünümü: 12#173e4451|    let retries = 3;
++ güncel dosya:    12#a81c1972|    let retries = 5;
+
+  düzenleme:       Replace { anchor: 12#173e4451, text: "    let retries = 8;" }
+  sonuç:           StaleAnchor { expected: "173e4451", actual: "a81c1972" }
+  yazma durumu:    0 bayt değişti
+```
+
+Tüm parti doğrulandıktan sonra bile önce satır vektörünün kopyası alınır, işlemler ters satır sırasıyla uygulanır (böylece önceki eklemeler sonraki indeksleri kaydırmaz), CRLF ya da sondaki satır sonu biçimi geri getirilir, dosyanın özgün izinleri korunur ve yazma UUIDv7 ile adlandırılan geçici bir dosya üzerinden yapılıp hedefin üzerine taşınır:
 
 ```rust
 let temp = parent.join(format!(".fcode-edit-{}.tmp", Uuid::now_v7()));
@@ -84,60 +150,43 @@ Windows’ta `std::fs::rename` atomik değiştirme ilkel öğesi sunmaz. Yeniden
 
 Gönderici bir dosyayı değiştirmeden önce `CheckpointStore` önceki kopyayı `<data-dir>/checkpoints/<session>/<turn>/<call>/` altına `meta.json` ve dosya var olduysa `old.bin` ile yazar. Yol, üst dizin, kök ya da sürücü öneki bileşeni içermeden çalışma alanının içinde olmalıdır; dosya sınırı 16 MiB’dir; dizinler Unix’te `0700`, kontrol noktası baytları `0600` kipini alır. Geri alma çağrıları ters yazma sırasıyla geri yükler; böylece `/undo` ve masaüstü diff incelemesi, değişikliği yapan tam araç çağrısına sınırlıdır ve ilgisiz dosyalara dokunamaz.
 
-## Yazmanın ortasında SIGKILL
+<div class="post-warstory">
 
-Tek daemon üzerindeki birden çok oturum aynı depoyu hedefleyebilir. Git’in `.git/index.lock` dosyası öğüt niteliğindedir ve sıraya sokmak yerine hata verir; hiçbir şey onları sıraya sokmazsa iki dosya aracı yazmaları iç içe geçirebilir.
+<p class="post-box-title">Saha notu: yazma ortasında SIGKILL ve reddedilen çift geçmiş tasarımları</p>
 
-`crates/fcode-daemon/src/workspace_lock.rs` içindeki `WorkspaceLockRegistry`, kilitleri `gix` ile bulunan kanonik depo köküne göre anahtarlar; git deposu olmayan çalışma alanlarında kanonik çalışma dizinine düşer. Her kök, süreç içi FIFO zaman uyumsuz mutex ile daemon veri dizini altındaki bir `.guard` yan dosyası üzerindeki işletim sistemi öğüt dosya kilidini (`fs2`) birleştirir. Değiştirici araçlar (`write_file`, `edit_file`, `delete_file` ve `run_command` içindeki değiştirici `git` alt komutları) koruyucuyu tüm araç çağrısı boyunca tutar.
+Tek daemon üzerindeki birden çok oturum aynı depoyu hedefleyebilir. Git’in `.git/index.lock` dosyası öğüt niteliğindedir ve sıraya sokmak yerine hata verir; hiçbir şey onları sıraya sokmazsa iki dosya aracı yazmaları iç içe geçirebilir. `crates/fcode-daemon/src/workspace_lock.rs` içindeki `WorkspaceLockRegistry`, kilitleri `gix` ile bulunan kanonik depo köküne göre anahtarlar; git deposu olmayan çalışma alanlarında kanonik çalışma dizinine düşer. Her kök, süreç içi FIFO zaman uyumsuz mutex ile daemon veri dizini altındaki bir `.guard` yan dosyası üzerindeki işletim sistemi öğüt dosya kilidini (`fs2`) birleştirir. Değiştirici araçlar koruyucuyu tüm araç çağrısı boyunca tutar, sınırlı 30 saniyelik bir beklemeyle sıraya girer ve ardından yapılandırılmış bir `workspace_lock_busy` hatası döndürür.
 
-Çekişme sınırlı 30 saniyelik bir beklemeyle sıraya girer ve sonra yapılandırılmış bir hata döndürür:
+Dosya kilidi açık bir dosya tanımlayıcısına bağlıdır. `SIGKILL` geldiğinde çekirdek tanımlayıcıyı kapatır ve öğüt kilidi serbest bırakır; böylece yeniden başlayan daemon kökü hemen alabilir, elle kilit silmek gerekmez. Kayıt defteri başlangıcında, üzerinde tutulan öğüt kilit bulunmayan `.guard` yan dosyaları temizlenir. v1.0.6 entegrasyon testi `sigkill_mid_mutation_recovers_journal_and_leaves_no_stale_locks` tüm zinciri gerçek süreçlerle sınar: geçici bir depoda yavaş ve başarısız bir `pre-commit` kancasıyla daemon başlatır, ikinci bir oturumu aynı kanonik kilitte sıraya sokar, daemon sürecini öldürür, ayrılmış git kancasının bitmesini bekler, aynı veri dizininde yeniden başlatır ve `.git/index.lock` dosyasının gittiğini, `workspace-locks` listesinin boş olduğunu, yetim yazmanın asla yeniden oynatılmadığını ve iki oturumun da günlük üzerinden kurtarıldığını doğrular.
 
-```text
-workspace_lock_busy: repository `<root>` is locked by another session; retry after the current mutation completes
-```
+Reddedilen alternatifler de tasarımın parçası. TUI ya da masaüstü sürecinde ikinci bir döküm tutmadık, çünkü bir çökmeden sonra iki geçmiş çelişir ve aralarında tarafsız bir hakem yoktur. Çok yazıcılı CRDT ya da makineler arası eşitleme katmanı kurmadık, çünkü ürün sınırı tek yerel dosya sisteminde tek güvenilir kullanıcıdır. Kesintiye uğramış bir yan etkiyi geri alınmış saymadık. Başlangıç kurtarması `indeterminate` kaydeder ve yetim çağrıyı yeniden çalıştırmayı reddeder. Bu yanıt sahte bir geri almadan daha az rahatlatıcıdır ve doğrudur.
 
-Dosya kilidi açık bir dosya tanımlayıcısına bağlıdır. `SIGKILL` geldiğinde çekirdek tanımlayıcıyı kapatır ve öğüt kilidi serbest bırakır; böylece yeniden başlayan daemon kökü hemen alabilir, elle kilit silmek gerekmez. Kayıt defteri başlangıcında, üzerinde tutulan öğüt kilit bulunmayan `.guard` yan dosyaları temizlenir. Öğüt kilit tutulmuyorsa `.guard` dosyası asla tutuluyor sayılmaz.
-
-v1.0.6 entegrasyon testi `sigkill_mid_mutation_recovers_journal_and_leaves_no_stale_locks` tüm zinciri gerçek süreçlerle sınar:
-
-1. Yavaş ve başarısız olan bir `pre-commit` kancası ve eşzamansız olarak değiştirici bir git komutu gönderen sahte bir modelle, geçici bir depoya karşı gerçek bir daemon başlatır.
-2. İkinci bir oturum aynı kanonik depo kilidinde sıraya girer ve ilk oturum kilidi tutarken yazması çalışmaz.
-3. Test daemon sürecinde `kill()` çağırır, ayrılmış git kancasının bitmesini bekler ve `.git/index.lock` dosyasının gittiğini doğrular.
-4. Daemon’u aynı veri dizininde yeniden başlatır, `workspace-locks` listesinin boş olduğunu doğrular, sıraya girmiş yetim yazmanın asla yeniden oynatılmadığını doğrular ve iki oturumun da günlük üzerinden kurtarıldığını denetler.
-
-Tasarımın en çok güvendiğim parçası bu test. Kilit kurtarma kayıtlarını yazmak ucuz, yanlış yapmak kolay; süreci CI içinde öldürmek ise tek inandırıcı denetim.
+</div>
 
 ## CI ölçümleri ne söylüyor
 
 Depoya işlenmiş `benchmarks/results.json`, GitHub tarafından barındırılan Ubuntu ve Windows çalıştırıcılarında v1.0.6 koşusunu kaydeder (şema 1, üretim zamanı `2026-12-23T17:46:35Z`, commit `e1b15f2`, iş akışı koşusu [51396888809](https://github.com/ftooling/fcode/actions/runs/51396888809)). Sayıları evrensel bir liderlik tablosu değil, aynı çalıştırıcıda eşleştirilmiş bir anlık görüntü olarak değerlendirin.
 
-Ubuntu çalıştırıcısından seçilmiş medyanlar (`hyperfine 2.0.0`, `rustc 1.100.1`):
+<div class="post-compare" tabindex="0" role="region" aria-label="Ölçülmüş fcode v1.0.6 benchmark sonuçları">
 
-| Ölçüm | Değer |
-| :--- | ---: |
-| `fcode --version` sıcak medyan | 1.27 ms |
-| `fcode --version` soğuk medyan (5 koşu, ısınma yok) | 1.33 ms |
-| `fcode --version` tepe RSS | 4.1 MiB |
-| `opencode --version` sıcak medyan | 105.09 ms |
-| `claude --version` sıcak medyan | 11.66 ms |
-| `codex --version` sıcak medyan | 42.10 ms |
-| `aider --version` sıcak medyan | 823.50 ms |
-| `gemini --version` sıcak medyan | 1665.54 ms |
+| Ölçüm | Değer | Bağlam |
+| :--- | ---: | :--- |
+| `fcode --version` sıcak medyan | 1.27 ms | Ubuntu çalıştırıcısı, hyperfine 2.0.0, rustc 1.100.1 |
+| `fcode --version` soğuk medyan | 1.33 ms | 5 koşu, ısınma yok |
+| `fcode --version` tepe RSS | 4.1 MiB | Ubuntu çalıştırıcısı |
+| `fcode --version` sıcak medyan | 30.92 ms | Windows çalıştırıcısı |
+| Daemon boşta RSS | 15,496 KiB (15.1 MiB) | İç mikro benchmark |
+| 10 oturumla daemon RSS | 16,456 KiB (16.1 MiB) | İç mikro benchmark |
+| Hash okuma, 20k satır | 2.00 ms | Ubuntu iç mikro benchmark |
+| 200 atomik LINE#HASH düzenlemesi | 4.32 ms (46,269 edits/s) | Ubuntu iç mikro benchmark |
+| Windows hash okuma / düzenleme verimi | 2.05 ms / 30,276 edits/s | Windows iç mikro benchmark |
+| Depo arama medyanı | 38.90 ms | Ubuntu iç mikro benchmark |
+| Süreç içi MCP gönderimi medyanı | 0.42 ms | Ubuntu iç mikro benchmark |
+| SQLite WAL + sqlite-vec + FTS5 RRF (`k=60`) | 2.72 ms | Ubuntu iç mikro benchmark |
+| CLI rakipleri, sıcak `--version` medyanı | opencode 105.09 ms; claude 11.66 ms; codex 42.10 ms; aider 823.50 ms; gemini 1665.54 ms | Aynı CI işi, Ubuntu |
 
-Aynı işten iç mikro benchmark’lar:
+</div>
 
-| Metrik | Değer |
-| :--- | ---: |
-| Daemon boşta RSS | 15,496 KiB (15.1 MiB) |
-| 10 oturumla daemon RSS | 16,456 KiB (16.1 MiB) |
-| Hash okuma, 20k satır | 2.00 ms |
-| 200 atomik LINE#HASH düzenlemesi | 4.32 ms |
-| Hash düzenleme verimi | 46,269 edits/s |
-| Depo arama medyanı | 38.90 ms |
-| Süreç içi MCP gönderimi medyanı | 0.42 ms |
-| SQLite WAL + sqlite-vec + FTS5 RRF (`k=60`) medyanı | 2.72 ms |
-
-Bu sayıların yanında taşınması gereken uyarılar: çalıştırıcılar paylaşımlı GitHub VM’leri, rakip sürümleri değişir (bu koşuda `opencode v2.6.4`, `claude 2.1.357`, `codex-cli 0.180.0`, `gemini 0.74.1`, `aider 0.86.2`) ve mikro benchmark’lar model çıkarımı olmadan adı geçen kod yollarını ölçer. Sayfa önbelleği soğuk bir geliştirici dizüstünde soğuk başlangıç, sıcak CI medyanıyla eşleşmez. Windows çalıştırıcısı `fcode --version` değerini sıcakta 30.92 ms ölçtü; iç Windows mikro benchmark’ları 2.05 ms hash okuma ve 30,276 edits/s kaydetti. CLI karşılaştırmasını Ubuntu’da `scripts/bench-compare.sh benchmarks/results.json` ile ya da Windows’ta `scripts/bench-compare-windows.ps1` ile yeniden üretin.
+Bu sayıların yanında taşınması gereken uyarılar: çalıştırıcılar paylaşımlı GitHub VM’leri, rakip sürümleri değişir (bu koşuda `opencode v2.6.4`, `claude 2.1.357`, `codex-cli 0.180.0`, `gemini 0.74.1`, `aider 0.86.2`) ve mikro benchmark’lar model çıkarımı olmadan adı geçen kod yollarını ölçer. Sayfa önbelleği soğuk bir geliştirici dizüstünde soğuk başlangıç, sıcak CI medyanıyla eşleşmez. CLI karşılaştırmasını Ubuntu’da `scripts/bench-compare.sh benchmarks/results.json` ile ya da Windows’ta `scripts/bench-compare-windows.ps1` ile yeniden üretin.
 
 ## Koruduğumuz sınırlar
 
@@ -147,4 +196,4 @@ Bu sayıların yanında taşınması gereken uyarılar: çalıştırıcılar pay
 - Kontrol noktaları git commit’leri değil, dosya önceki kopyalarıdır. Oturum, tur ve araç çağrısına göre kapsamlanır ve depo geçmişinizle değil, veri diziniyle birlikte sona erer.
 - `LINE#HASH`, yazma anındaki bir içerik denetimidir. Kilit değildir: çalışma alanı değiştirme kilidi onları sıraya sokmadıkça iki oturum okuma ile yazma arasında yine yarışabilir.
 
-Bunların hepsi herkese açık kaynakta, [github.com/ftooling/fcode](https://github.com/ftooling/fcode) adresinde. İlgili dosyalar: `crates/fcode-memory/src/store.rs`, `crates/fcode-tools/src/hash_edit.rs`, `crates/fcode-daemon/src/checkpoints.rs`, `crates/fcode-daemon/src/workspace_lock.rs` ve `crates/fcode-daemon/tests/v106.rs`.
+Bunların hepsi herkese açık kaynakta, [github.com/ftooling/fcode](https://github.com/ftooling/fcode) adresinde. İlgili dosyalar: `crates/fcode-memory/src/store.rs`, `crates/fcode-tools/src/hash_edit.rs`, `crates/fcode-daemon/src/checkpoints.rs`, `crates/fcode-daemon/src/workspace_lock.rs` ve `crates/fcode-daemon/tests/v106.rs`. Komut yüzeyinin tamamı, ürün sınırları ve kurulum adımları için <a href="https://ftooling.dev/fcode/tr/" target="_self">fcode dokümanlarını</a> okuyun.
