@@ -13,7 +13,7 @@ tags: [Security, Sandboxing, Testing, Rust]
 
 A shell tool that can run `cargo` or `git` needs to read toolchain files and write build output. It should not be able to rewrite your SSH keys, read cloud credentials, or reach the network when the policy says offline. An allowlist of program names is not enough for that boundary. The operating system has to enforce it.
 
-v1.0.6 confined Linux shell commands with Landlock and failed closed on macOS and Windows. v1.0.7 closes the platform gap: daemon-managed shell execution now runs through one `fcode-daemon sandbox-exec` helper that applies Linux Landlock, wraps macOS Seatbelt through `/usr/bin/sandbox-exec`, and launches Windows children in a per-workspace AppContainer. If the helper or sandbox setup fails, the command exits 126 and never runs unsandboxed.
+v1.0.6 confined Linux shell commands with Landlock and failed closed on macOS and Windows. The v1.0.7-rc.3 pre-release (while v1.0.6 remains Latest) closes the platform gap: daemon-managed shell execution now runs through one `fcode-daemon sandbox-exec` helper that applies Linux Landlock, wraps macOS Seatbelt through `/usr/bin/sandbox-exec`, and launches Windows children in a per-workspace AppContainer. If the helper or sandbox setup fails, the command exits 126 and never runs unsandboxed.
 
 The other half of the release is how we prove the daemon still behaves under denial and concurrency. `crates/fcode-eval` is a zero-Python native Rust black-box harness. It spawns the real daemon and CLI binaries against temporary git fixtures and a loopback OpenAI-compatible stub, then emits a CTRF-compatible JSON scorecard. Nothing imports internal `fcode-core` APIs; every assertion crosses HTTP, CLI, or disk boundaries.
 
@@ -144,7 +144,7 @@ The five scenarios target the failure modes that unit tests miss:
 
 ## Trade-offs and residual risk
 
-- **OS sandboxing is a boundary, not a code reviewer.** Allowlisted build tools can run project-defined build scripts inside the workspace. Landlock, Seatbelt, and AppContainer limit filesystem and network reach; they do not inspect intent.
+- **OS sandboxing is a boundary, not a code reviewer.** Allowlisted build tools can run project-defined build scripts inside the workspace. Seatbelt and AppContainer restrict filesystem and network reach, while the current Linux Landlock ruleset restricts filesystem access without filtering network sockets; none of them inspect intent.
 - **Platform behavior differs.** Linux Landlock needs a supported ABI and is irreversible for the calling process. macOS Seatbelt reads a profile passed through `sandbox-exec`. Windows AppContainer depends on ACLs, capability SIDs, a kill-on-close Job Object, and best-effort host grants when `WRITE_DAC` is available.
 - **The helper fails closed.** A missing helper or any sandbox setup failure exits 126. That is the right failure mode for a security boundary, and it also means platform bugs show up as refused commands rather than quiet unsandboxed runs.
 - **Black-box evals are slower than unit tests.** Starting a real daemon, a loopback stub, and git fixtures costs seconds, not milliseconds. The payoff is that queue ordering, policy denial classification, undo bytes, and swarm error prefixes are verified across the same edges users cross.

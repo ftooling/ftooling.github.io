@@ -119,8 +119,8 @@ Text edits are where agents corrupt work most often. A model reads lines 10 thro
 `fcode-tools/src/hash_edit.rs` addresses every line as `line#hash`, where the hash is the first eight lowercase hex characters of SHA-256 over that line's content without the line ending. The read view renders:
 
 ```text
-   1#2b1c9f04|fn main() {
-   2#8a30d7e1|    run();
+   1#72879bbc|fn main() {
+   2#07babcbd|    run();
 ```
 
 An edit batch is a list of `Replace`, `Delete`, or `InsertAfter` operations tied to those anchors. `apply_edits` reads the file once, rejects empty lists and duplicate anchors, then validates every anchor against the current line content before touching any byte. A mismatch returns `StaleAnchor { expected, actual }` and writes nothing. Line numbers out of range return `LineOutOfRange`.
@@ -128,11 +128,11 @@ An edit batch is a list of `Replace`, `Delete`, or `InsertAfter` operations tied
 Here is the failure path a model sees when another writer moved the line between read and edit:
 
 ```diff
-- read view:      12#8a30d7e1|    let retries = 3;
-+ current file:   12#4c91be02|    let retries = 5;
+- read view:      12#173e4451|    let retries = 3;
++ current file:   12#a81c1972|    let retries = 5;
 
-  edit request:   Replace { anchor: 12#8a30d7e1, text: "    let retries = 8;" }
-  result:         StaleAnchor { expected: "8a30d7e1", actual: "4c91be02" }
+  edit request:   Replace { anchor: 12#173e4451, text: "    let retries = 8;" }
+  result:         StaleAnchor { expected: "173e4451", actual: "a81c1972" }
   write status:   0 bytes changed
 ```
 

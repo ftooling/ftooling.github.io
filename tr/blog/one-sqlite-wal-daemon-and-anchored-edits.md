@@ -120,8 +120,8 @@ Metin düzenlemeleri ajanların işi en sık bozduğu yerdir. Model 10 ile 20. s
 `fcode-tools/src/hash_edit.rs` her satırı `line#hash` biçiminde adresler; hash, satır içeriğinin satır sonu olmadan SHA-256 özetinin ilk sekiz küçük harfli onaltılık karakteridir. Okuma görünümü şöyle çizilir:
 
 ```text
-   1#2b1c9f04|fn main() {
-   2#8a30d7e1|    run();
+   1#72879bbc|fn main() {
+   2#07babcbd|    run();
 ```
 
 Bir düzenleme partisi bu çapalara bağlı `Replace`, `Delete` ya da `InsertAfter` işlemlerinden oluşan bir listedir. `apply_edits` dosyayı bir kez okur, boş listeleri ve yinelenen çapaları reddeder, ardından her çapayı tek bir bayta dokunmadan önce geçerli satır içeriğine göre doğrular. Uyuşmazlık `StaleAnchor { expected, actual }` döndürür ve hiçbir şey yazılmaz. Aralık dışındaki satır numaraları `LineOutOfRange` döndürür.
@@ -129,11 +129,11 @@ Bir düzenleme partisi bu çapalara bağlı `Replace`, `Delete` ya da `InsertAft
 Başka bir yazıcı okuma ile düzenleme arasında satırı kaydırdığında modelin gördüğü hata yolu şöyledir:
 
 ```diff
-- okuma görünümü: 12#8a30d7e1|    let retries = 3;
-+ güncel dosya:    12#4c91be02|    let retries = 5;
+- okuma görünümü: 12#173e4451|    let retries = 3;
++ güncel dosya:    12#a81c1972|    let retries = 5;
 
-  düzenleme:       Replace { anchor: 12#8a30d7e1, text: "    let retries = 8;" }
-  sonuç:           StaleAnchor { expected: "8a30d7e1", actual: "4c91be02" }
+  düzenleme:       Replace { anchor: 12#173e4451, text: "    let retries = 8;" }
+  sonuç:           StaleAnchor { expected: "173e4451", actual: "a81c1972" }
   yazma durumu:    0 bayt değişti
 ```
 
