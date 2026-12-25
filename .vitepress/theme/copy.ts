@@ -784,7 +784,7 @@ export const en: PortalCopy = {
         frames: [
           {
             src: '/demo/card/swarm-mission.webp',
-            label: 'Kontrol Paneli',
+            label: 'Mission Control',
             alt: 'fcode desktop showing a native /swarm run with planner, critic, and worker status in Mission Control.',
           },
           {
@@ -1244,7 +1244,7 @@ export const tr: PortalCopy = {
     primary: 'fcode’u keşfet',
     secondary: 'Mimariyi gör',
     releaseLabel: 'Kararlı sürüm',
-    releaseNotes: 'Swarmm notları',
+    releaseNotes: 'Sürüm notları',
     publishedPrefix: 'Yayın tarihi',
     prereleaseLabel: 'Ön sürüm',
     prereleaseTag: 'v1.0.7-rc.2',
@@ -1268,7 +1268,7 @@ export const tr: PortalCopy = {
         title: 'fcode / cli + günlük',
         meta: 'CLI / TUI / Masaüstü',
         summary:
-          'CLI, Ratatui TUI ve Tauri v2 masaüstü uygulamasının arkasında tek olay kaynaklı daemon. v1.0.6; Vertical Pack v2 panelleri, oturum notları, arka plan turları ve MCP köprü oturum cwd değeri ekler.',
+          'CLI, Ratatui TUI ve Tauri v2 masaüstü uygulamasının arkasında tek olay kaynaklı daemon. v1.0.6; Vertical Pack v2 panelleri, oturum notları, arka plan turları ve MCP köprü oturumu çalışma dizini (cwd) ekler.',
         steps: [
           {
             command: 'fcode --version',
@@ -1311,7 +1311,7 @@ export const tr: PortalCopy = {
         links: [
           { label: 'fcode dokümanları', href: fcodeHref('tr'), external: false },
           { label: 'GitHub', href: FOOTER_LINKS.github, external: true },
-          { label: 'Swarmm notları', href: FOOTER_LINKS.releases, external: true },
+          { label: 'Sürüm notları', href: FOOTER_LINKS.releases, external: true },
         ],
       },
       {
@@ -1509,7 +1509,7 @@ export const tr: PortalCopy = {
             alt: 'fcode masaüstü Automations sayfası etkin rutinleri ve başlangıç planlarını gösteriyor.',
           },
         ],
-        linkLabel: 'fcode dokümanlarını aç',
+        linkLabel: 'fcode dokümanları',
       },
       {
         id: 'terminal',
@@ -1531,10 +1531,10 @@ export const tr: PortalCopy = {
           webm: '/demo/tui-welcome.webm',
           mp4: '/demo/tui-welcome.mp4',
           still: '/demo/card/tui-welcome.webp',
-          label: 'fcode Ratatui TUI karşılama kaydı (v1.0.7-rc.2)',
+          label: 'Ratatui TUI (v1.0.7-rc.2)',
           alt: 'fcode Ratatui terminal arayüzü karşılama ekranının v1.0.7-rc.2 kaydı.',
         },
-        linkLabel: 'fcode dokümanlarını aç',
+        linkLabel: 'fcode dokümanları',
       },
       {
         id: 'swarm',
@@ -1557,7 +1557,7 @@ export const tr: PortalCopy = {
             alt: 'fcode Kontrol Paneli panelinin ajanları, etkin çalışanları ve dosya kilitlerini gösteren yakın plan.',
           },
         ],
-        linkLabel: 'fcode dokümanlarını aç',
+        linkLabel: 'fcode dokümanları',
       },
       {
         id: 'verticals',
@@ -1576,11 +1576,11 @@ export const tr: PortalCopy = {
           },
           {
             src: '/demo/card/verticals-status.webp',
-            label: 'Swarmm durumu yakın plan',
+            label: 'Sürüm durumu yakın plan',
             alt: 'fcode Release Status durum defteri panelinin testler, inceleme dizileri ve çalışma alanı kilitleriyle yakın planı.',
           },
         ],
-        linkLabel: 'fcode dokümanlarını aç',
+        linkLabel: 'fcode dokümanları',
       },
     ],
   },
@@ -1715,20 +1715,20 @@ export const tr: PortalCopy = {
     highlightsLabel: 'v1.0.6 öne çıkanlar',
     capabilitiesLabel: 'Yetenekler',
     boundaryLabel: 'Sınır',
-    releasesLabel: 'Swarmm notları',
+    releasesLabel: 'Sürüm notları',
     fcode: {
       role: 'Yerel Rust kodlama ajanı',
       blurb:
         'Tek olay kaynaklı daemon; CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP ve yerleşik /swarm. 330+ sağlayıcı, LINE#HASH düzenlemeleri, EN/TR arayüz.',
       docs: 'fcode dokümanları',
       github: 'GitHub',
-      release: 'Swarmm notları',
+      release: 'Sürüm notları',
       platforms: 'Linux / macOS / Windows',
       highlights: [
         'Vertical Pack v2 + bildirimsel UI panelleri: masaüstü ve TUI içinde host tarafından çizilen sınırlı JSON panelleri.',
         'Arka plan turları: daemon’a ait görevler pencere kapansa ya da bağlantı kopsa da SSE oynatımıyla sürer.',
         'Oturum notları: SQLite session_notes, CLI fcode notes, TUI /note, masaüstü denetçisi, transkript dışa aktarımı.',
-        'MCP köprü oturum cwd değeri: stdio köprüleri yapılandırma ya da veri dizinini değil oturum çalışma alanını devralır.',
+        'MCP köprü oturumu çalışma dizini (cwd): stdio köprüleri yapılandırma ya da veri dizinini değil oturum çalışma alanını devralır.',
         'SignPath Foundation test imzalama doğrulandı. Üretim Authenticode imzalama HSM sürüm sertifikası çıkınca açılır; bugün SHA256SUMS.txt ile doğrula.',
       ],
     },
@@ -1868,7 +1868,7 @@ export const tr: PortalCopy = {
     ],
     releaseLabel: 'Güncel sürüm',
     publishedPrefix: 'Yayın tarihi',
-    releaseNotes: 'Swarmm notları',
+    releaseNotes: 'Sürüm notları',
     benchmarks: 'Benchmark sonuçları',
     standards: 'Açık standartlar',
     allReleases: 'Tüm sürümler',
@@ -1928,7 +1928,7 @@ export const tr: PortalCopy = {
     statusTitle: 'Durum',
     docs: 'fcode dokümanları',
     github: 'GitHub’da fcode',
-    releases: 'Swarmmler',
+    releases: 'Sürümler',
     benchmarks: 'Benchmark sonuçları',
     blog: 'Mühendislik blogu',
     brandRepo: 'ftooling/brand',
