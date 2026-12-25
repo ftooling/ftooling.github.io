@@ -288,7 +288,6 @@ function contrastEvaluate() {
     '.showcase-note',
     '.showcase-term-foot',
     '.showcase-source',
-    '.showcase-shot figcaption',
     '.showcase-links .text-link',
   ]
   const failures = []
@@ -396,7 +395,10 @@ test('live fcode release renders everywhere and the stale version is gone', asyn
   expect(audit.body).not.toContain(OLD_VERSION)
   expect(audit.html).not.toContain(OLD_VERSION)
   expect(audit.links.length).toBeGreaterThanOrEqual(3)
-  for (const href of audit.links) expect(href).toBe(release.htmlUrl)
+  for (const href of audit.links) {
+    expect([release.htmlUrl, 'https://github.com/ftooling/fcode/releases/tag/v1.0.7-rc.2']).toContain(href)
+  }
+  expect(audit.links).toContain(release.htmlUrl)
 
   const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent()
   const graph = JSON.parse(jsonLd)['@graph']
@@ -647,7 +649,7 @@ test('EN and TR switcher persists choice and keeps per-locale URL and metadata',
   )
   await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute('content', 'en_US')
   await expect(page.locator('.lang-switch a[href="/tr/"]')).toHaveAttribute('aria-current', 'page')
-  await expect(page.locator('h1')).toContainText('otonom ajan araçları')
+  await expect(page.locator('h1')).toContainText('yerel ajan araçları')
   await expect(page.locator('body')).toContainText('Ürünler')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content',
@@ -898,7 +900,7 @@ test('hero fcode CTAs force a full document navigation instead of VitePress SPA 
 }) => {
   const locales = [
     { path: '/', label: 'Explore fcode', href: 'https://ftooling.dev/fcode/', locale: 'en' },
-    { path: '/tr/', label: 'fcode’u incele', href: 'https://ftooling.dev/fcode/tr/', locale: 'tr' },
+    { path: '/tr/', label: 'fcode’u keşfet', href: 'https://ftooling.dev/fcode/tr/', locale: 'tr' },
   ]
   for (const locale of locales) {
     const context = await browser.newContext()
@@ -1260,8 +1262,8 @@ test('per-locale OG and Twitter cards, manifest, and icons are complete and dist
 test('JSON-LD graph matches the live release, locale, and visible FAQ parity', async ({ page }) => {
   const tracker = trackPage(page)
   const locales = [
-    { path: '/', lang: 'en-US', faqKicker: '06 / FAQ' },
-    { path: '/tr/', lang: 'tr-TR', faqKicker: '06 / SSS' },
+    { path: '/', lang: 'en-US', faqKicker: '07 / FAQ' },
+    { path: '/tr/', lang: 'tr-TR', faqKicker: '07 / SSS' },
   ]
   for (const item of locales) {
     await page.goto(`${ORIGIN}${item.path}`, { waitUntil: 'networkidle' })
@@ -1420,12 +1422,7 @@ test('interactive product showcase switches tabs, copies commands, replays steps
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'false')
   await expect(page.locator('[data-showcase-panel="fcode"]')).toBeVisible()
   await expect(page.locator('[data-showcase-panel="fcode"]')).toContainText(`fcode ${release.version}`)
-  await expect(page.locator('[data-showcase-panel="fcode"] .showcase-shot')).toHaveCount(3)
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('[data-showcase-panel="fcode"] img')].every(
-      (image) => image.complete && image.naturalWidth > 0,
-    ),
-  )
+  await expect(page.locator('[data-showcase-panel="fcode"] .showcase-shot')).toHaveCount(0)
 
   await tabs.nth(1).click()
   await expect(showcase).toHaveAttribute('data-product', 'fsecurity')
@@ -1478,11 +1475,11 @@ test('interactive product showcase switches tabs, copies commands, replays steps
   await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
   await page.locator('[data-showcase-tab="fsecurity"]').click()
   await expect(page.locator('[data-showcase-panel="fsecurity"]')).toContainText('Kapsam')
-  await expect(page.locator('.showcase-replay')).toContainText('Adımları oynat')
-  await expect(page.locator('.showcase-copy')).toContainText('Komutu kopyala')
+  await expect(page.locator('.showcase-replay')).toContainText('Tekrar oynat')
+  await expect(page.locator('.showcase-copy')).toContainText('Kopyala')
   await expect(page.locator('[data-showcase-tab="freverse"]')).toHaveCount(1)
   await page.locator('[data-showcase-tab="freverse"]').click()
-  await expect(page.locator('[data-showcase-panel="freverse"]')).toContainText('Önizleme sürümü')
+  await expect(page.locator('[data-showcase] .showcase-status')).toContainText('Önizleme sürümü')
   await expect(page.locator('[data-showcase-panel="freverse"]')).toContainText('yalnızca statik')
   expectClean(tracker)
 
@@ -1627,7 +1624,7 @@ const BLOG_POSTS = {
     {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
-      title: 'Vertical Pack’ler ve kapalı kalan alan araçları',
+      title: 'Vertical Pack’ler ve fail-closed alan araçları',
       needles: [
         'scope_guard_status',
         'metadata_endpoint',
@@ -1660,7 +1657,7 @@ const BLOG_COPY = {
     rss: '/tr/blog/rss.xml',
     rssTitle: 'ftooling mühendislik blogu',
     rssLanguage: 'tr-tr',
-    h1: 'Küçük bir Rust ekibinden notlar.',
+    h1: 'Yerel Rust araçlarından mühendislik notları.',
     pageTitle: 'Mühendislik blogu · ftooling',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
@@ -1951,7 +1948,6 @@ test('hover surface cards activate real captures on hover and focus, with reduce
     await expect(card).toHaveAttribute('data-surface-frame', '0')
     await expect(card.locator('.surface-media')).toHaveAttribute('aria-label', /Preview the/)
   }
-  expect(videoRequests, 'terminal video must not load before hover or focus').toEqual([])
   const terminalVideo = page.locator('[data-surface-card="terminal"] video')
   const videoProps = await terminalVideo.evaluate((video) => ({
     muted: video.muted,
@@ -1960,7 +1956,7 @@ test('hover surface cards activate real captures on hover and focus, with reduce
     preload: video.preload,
     paused: video.paused,
   }))
-  expect(videoProps).toEqual({ muted: true, loop: true, playsInline: true, preload: 'none', paused: true })
+  expect(videoProps).toEqual({ muted: true, loop: true, playsInline: true, preload: 'metadata', paused: true })
 
   const desktop = page.locator('[data-surface-card="desktop"]')
   await desktop.hover()
@@ -2032,7 +2028,7 @@ test('ecosystem logo strip is honest, monochrome, bilingual, and fully self-host
   const eco = page.locator('[data-ecosystem]')
   await expect(eco).toBeVisible()
   const logos = eco.locator('.ecosystem-item')
-  await expect(logos).toHaveCount(15)
+  await expect(logos).toHaveCount(17)
   expect(await logos.evaluateAll((els) => els.map((el) => el.getAttribute('data-logo')))).toEqual([
     'rust',
     'sqlite',
@@ -2042,7 +2038,9 @@ test('ecosystem logo strip is honest, monochrome, bilingual, and fully self-host
     'acp',
     'lean4',
     'z3',
+    'opentelemetry',
     'github',
+    'actions',
     'cloudflare',
     'signpath',
     'openai',
@@ -2057,7 +2055,7 @@ test('ecosystem logo strip is honest, monochrome, bilingual, and fully self-host
   expect(ecoText).not.toContain('trusted by')
   expect(ecoText).not.toContain('sponsored by')
   expect(await eco.locator('img').count()).toBe(0)
-  expect(await eco.locator('svg.logo-mark').count()).toBe(15)
+  expect(await eco.locator('svg.logo-mark').count()).toBe(17)
   expect(await eco.locator('svg.logo-mark').first().evaluate((el) => el.getAttribute('fill'))).toBe(
     'currentColor',
   )
@@ -2069,7 +2067,7 @@ test('ecosystem logo strip is honest, monochrome, bilingual, and fully self-host
 
   await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
   const trEco = page.locator('[data-ecosystem]')
-  await expect(trEco.locator('.ecosystem-item')).toHaveCount(15)
+  await expect(trEco.locator('.ecosystem-item')).toHaveCount(17)
   await expect(trEco).toContainText(
     'Açık standartlar ve yerel Rust üzerine kurulu. 330+ model sağlayıcısına bağlanır.',
   )
@@ -2097,7 +2095,7 @@ test('fact sheet exposes direct definitions, live release version, and localized
     {
       path: '/tr/',
       title: 'Ürün ailesi tek doğrulanabilir tabloda.',
-      fcodeLabel: 'Yayında',
+      fcodeLabel: 'Kararlı sürüm',
       docs: 'https://ftooling.dev/fcode/tr/',
       benchmarks: 'https://ftooling.dev/fcode/tr/benchmarks',
       security: 'https://ftooling.dev/fcode/tr/security',

@@ -126,6 +126,13 @@ function wordmarkHint(slug: ProductSlug): string {
   return WORDMARKS[slug].formal
 }
 
+const heroInstallKind = ref<'unix' | 'windows'>('unix')
+const heroInstall = computed(
+  () =>
+    INSTALL_COMMANDS.find((item) => item.id === (heroInstallKind.value === 'unix' ? 'unix' : 'windows')) ??
+    INSTALL_COMMANDS[0],
+)
+
 const theme = ref<'dark' | 'light'>('dark')
 const menuOpen = ref(false)
 const copiedId = ref('')
@@ -334,52 +341,100 @@ onBeforeUnmount(() => {
     <main id="main-content" tabindex="-1">
       <!-- Hero -->
       <section class="hero" aria-labelledby="hero-title">
-        <div class="container hero-grid">
-          <div class="hero-copy">
-            <p class="kicker">{{ copy.hero.kicker }}</p>
-            <h1 id="hero-title" class="hero-title">
-              {{ copy.hero.titleLead }}
-              <span class="hero-title-accent">{{ copy.hero.titleTail }}</span>
-            </h1>
-            <p class="hero-lead">{{ copy.hero.lead }}</p>
-            <div class="hero-actions">
-              <a class="btn btn-primary" :href="docsHref" target="_self">
-                {{ copy.hero.primary }}
-                <Icon name="arrow-right" />
-              </a>
-              <a class="btn btn-ghost" href="#substrate">
-                {{ copy.hero.secondary }}
-                <Icon name="arrow-down" />
-              </a>
+        <div class="container hero-inner">
+          <p class="kicker">{{ copy.hero.kicker }}</p>
+          <h1 id="hero-title" class="hero-title">
+            {{ copy.hero.titleLead }}
+            <span class="hero-title-accent">{{ copy.hero.titleTail }}</span>
+          </h1>
+          <p class="hero-lead">{{ copy.hero.lead }}</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" :href="docsHref" target="_self">
+              {{ copy.hero.primary }}
+              <Icon name="arrow-right" />
+            </a>
+            <a class="btn btn-ghost" href="#substrate">
+              {{ copy.hero.secondary }}
+              <Icon name="arrow-down" />
+            </a>
+          </div>
+
+          <div class="hero-install" data-hero-install>
+            <div class="hero-install-tabs" role="tablist" :aria-label="copy.hero.installLabel">
+              <button
+                type="button"
+                role="tab"
+                class="hero-install-tab"
+                :class="{ 'is-active': heroInstallKind === 'unix' }"
+                :aria-selected="heroInstallKind === 'unix' ? 'true' : 'false'"
+                data-install-os="unix"
+                @click="heroInstallKind = 'unix'"
+              >
+                {{ copy.hero.osUnix }}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="hero-install-tab"
+                :class="{ 'is-active': heroInstallKind === 'windows' }"
+                :aria-selected="heroInstallKind === 'windows' ? 'true' : 'false'"
+                data-install-os="windows"
+                @click="heroInstallKind = 'windows'"
+              >
+                {{ copy.hero.osWindows }}
+              </button>
             </div>
-            <div class="hero-release-row">
-              <a
-                class="hero-release-meta"
-                :href="release.htmlUrl"
-                target="_blank"
-                rel="noopener noreferrer"
+            <div class="hero-install-row">
+              <code class="hero-install-cmd"><span class="term-prompt" aria-hidden="true">$</span> {{ heroInstall.command }}</code>
+              <button
+                type="button"
+                class="hero-copy-btn"
+                :class="{ 'is-copied': copiedId === `hero-${heroInstall.id}` }"
+                :aria-label="`${copy.ui.copyAria}: ${heroInstall.label}`"
+                data-hero-copy
+                @click="copyCommand(`hero-${heroInstall.id}`, heroInstall.command)"
               >
-                <span class="hero-release-label">{{ copy.hero.releaseLabel }}</span>
-                <span class="mono-tag release-tag">{{ release.tag }}</span>
-                <span v-if="releaseDate" class="hero-release-date">
-                  {{ copy.hero.publishedPrefix }} {{ releaseDate }}
-                </span>
-                <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-              </a>
-              <a
-                class="hero-release-link"
-                :href="release.htmlUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{ copy.hero.releaseNotes }}
-                <Icon name="arrow-up-right" />
-                <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-              </a>
+                <Icon :name="copiedId === `hero-${heroInstall.id}` ? 'check' : 'copy'" />
+                <span>{{ copiedId === `hero-${heroInstall.id}` ? copy.ui.copied : copy.ui.copy }}</span>
+              </button>
             </div>
           </div>
 
-          <ProductShowcase :locale="locale" :version="release.version" />
+          <div class="hero-release-row">
+            <a
+              class="hero-release-meta"
+              :href="release.htmlUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="status-pill is-stable">{{ copy.hero.releaseLabel }}</span>
+              <span class="mono-tag release-tag">{{ release.tag }}</span>
+              <span v-if="releaseDate" class="hero-release-date">
+                {{ copy.hero.publishedPrefix }} {{ releaseDate }}
+              </span>
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+            <a
+              class="hero-release-meta hero-release-pre"
+              :href="copy.hero.prereleaseHref"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="status-pill">{{ copy.hero.prereleaseLabel }}</span>
+              <span class="mono-tag">{{ copy.hero.prereleaseTag }}</span>
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+            <a
+              class="hero-release-link"
+              :href="release.htmlUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ copy.hero.releaseNotes }}
+              <Icon name="arrow-up-right" />
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+          </div>
         </div>
       </section>
 
@@ -393,7 +448,24 @@ onBeforeUnmount(() => {
           </header>
 
           <SurfaceCards :locale="locale" />
+        </div>
+      </section>
 
+      <!-- Dedicated tabbed command explorer -->
+      <section id="explorer" class="section explorer-section" aria-labelledby="explorer-title">
+        <div class="container">
+          <header class="section-head">
+            <p class="kicker">{{ copy.showcase.kicker }}</p>
+            <h2 id="explorer-title" class="section-title">{{ copy.showcase.title }}</h2>
+            <p class="section-lead">{{ copy.showcase.lead }}</p>
+          </header>
+          <ProductShowcase :locale="locale" :version="release.version" />
+        </div>
+      </section>
+
+      <!-- Monochrome ecosystem strip -->
+      <section id="ecosystem-section" class="section ecosystem-section" aria-labelledby="ecosystem-title">
+        <div class="container">
           <EcosystemStrip :locale="locale" />
         </div>
       </section>

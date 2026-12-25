@@ -74,6 +74,7 @@ function playVideo(): void {
   const video = videoEl.value
   if (!video || !props.card.video) return
   video.muted = true
+  if (video.readyState === 0) video.load()
   const show = () => {
     if (active.value) videoReady.value = true
   }
@@ -207,7 +208,7 @@ onBeforeUnmount(() => {
           muted
           loop
           playsinline
-          preload="none"
+          preload="metadata"
           aria-hidden="true"
           tabindex="-1"
         >

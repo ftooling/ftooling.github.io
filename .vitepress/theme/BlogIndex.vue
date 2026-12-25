@@ -35,8 +35,8 @@ const COPY = {
   },
   tr: {
     kicker: 'MÜHENDİSLİK BLOGU',
-    title: 'Küçük bir Rust ekibinden notlar.',
-    lead: 'fcode ve ftooling dikeylerinden mimari takaslar, hata biçimleri ve ölçümler. Sürüm şişirmesi yok: her sayı, onu üreten dosyaya ya da CI koşusuna işaret eder.',
+    title: 'Yerel Rust araçlarından mühendislik notları.',
+    lead: 'fcode ve ftooling dikeylerinden mimari tercihler, hata biçimleri ve ölçümler. Sürüm abartısı yok: her sayı, onu üreten dosyaya ya da CI koşusuna işaret eder.',
     rss: 'RSS akışı',
     rssHref: '/tr/blog/rss.xml',
     minRead: 'dk okuma',

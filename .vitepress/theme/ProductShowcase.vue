@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
     :data-product="activeTab.id"
     :aria-label="copy.ui.showcaseLabel"
   >
-    <div class="showcase-head">
+    <div class="showcase-rail">
       <div class="showcase-tabs" role="tablist" :aria-label="copy.ui.showcaseTabsLabel">
         <button
           v-for="(tab, index) in tabs"
@@ -160,27 +160,55 @@ onBeforeUnmount(() => {
           <span>{{ tab.label }}</span>
         </button>
       </div>
-      <div class="showcase-controls">
-        <button
-          type="button"
-          class="showcase-action showcase-replay"
-          :aria-label="copy.ui.showcaseReplayAria"
-          :aria-busy="replaying ? 'true' : 'false'"
-          @click="replay"
-        >
-          <Icon name="rotate-cw" />
-          <span>{{ replaying ? copy.ui.showcaseReplaying : copy.ui.showcaseReplay }}</span>
-        </button>
-        <button
-          type="button"
-          class="showcase-action showcase-copy"
-          :class="{ 'is-copied': copiedKey === 'all' }"
-          :aria-label="`${copy.ui.showcaseCopyAria}: ${activeTab.label}`"
-          @click="copyActiveCommands"
-        >
-          <Icon :name="copiedKey === 'all' ? 'check' : 'copy'" />
-          <span>{{ copiedKey === 'all' ? copy.ui.showcaseCopied : copy.ui.showcaseCopy }}</span>
-        </button>
+
+      <div class="showcase-context">
+        <div class="showcase-meta">
+          <div class="showcase-id">
+            <BrandMark :slug="activeTab.id" :size="28" />
+            <strong class="showcase-name">{{ activeTab.label }}</strong>
+          </div>
+          <span class="showcase-status mono-label">{{ display(activeTab.status) }}</span>
+        </div>
+        <p class="showcase-role">{{ activeTab.role }}</p>
+        <p class="showcase-summary">{{ activeTab.summary }}</p>
+
+        <div class="showcase-controls">
+          <button
+            type="button"
+            class="showcase-action showcase-replay"
+            :aria-label="copy.ui.showcaseReplayAria"
+            :aria-busy="replaying ? 'true' : 'false'"
+            @click="replay"
+          >
+            <Icon name="rotate-cw" />
+            <span>{{ replaying ? copy.ui.showcaseReplaying : copy.ui.showcaseReplay }}</span>
+          </button>
+          <button
+            type="button"
+            class="showcase-action showcase-copy"
+            :class="{ 'is-copied': copiedKey === 'all' }"
+            :aria-label="`${copy.ui.showcaseCopyAria}: ${activeTab.label}`"
+            @click="copyActiveCommands"
+          >
+            <Icon :name="copiedKey === 'all' ? 'check' : 'copy'" />
+            <span>{{ copiedKey === 'all' ? copy.ui.showcaseCopied : copy.ui.showcaseCopy }}</span>
+          </button>
+        </div>
+
+        <div class="showcase-links">
+          <a
+            v-for="link in activeTab.links"
+            :key="link.href"
+            class="text-link"
+            :href="link.href"
+            :target="link.external ? '_blank' : '_self'"
+            :rel="link.external ? 'noopener noreferrer' : undefined"
+          >
+            {{ link.label }}
+            <Icon :name="link.external ? 'arrow-up-right' : 'arrow-right'" />
+            <span v-if="link.external" class="sr-only">({{ copy.ui.externalLabel }})</span>
+          </a>
+        </div>
       </div>
     </div>
 
@@ -192,16 +220,6 @@ onBeforeUnmount(() => {
       :data-showcase-panel="activeTab.id"
       tabindex="0"
     >
-      <div class="showcase-meta">
-        <div class="showcase-id">
-          <BrandMark :slug="activeTab.id" :size="28" />
-          <strong class="showcase-name">{{ activeTab.label }}</strong>
-          <span class="showcase-role">{{ activeTab.role }}</span>
-        </div>
-        <span class="showcase-status mono-label">{{ display(activeTab.status) }}</span>
-      </div>
-      <p class="showcase-summary">{{ activeTab.summary }}</p>
-
       <div class="showcase-terminal">
         <div class="showcase-term-bar">
           <span class="terminal-title">{{ activeTab.title }}</span>
@@ -237,40 +255,7 @@ onBeforeUnmount(() => {
           <span>{{ activeTab.accentName }} <code>{{ activeTab.accentHex }}</code></span>
         </div>
       </div>
-
-      <div v-if="activeTab.shots.length" class="showcase-shots">
-        <p class="mono-label">{{ activeTab.shotsLabel }}</p>
-        <div class="showcase-shot-grid">
-          <figure v-for="shot in activeTab.shots" :key="shot.src" class="showcase-shot">
-            <img
-              :src="shot.src"
-              :alt="shot.alt"
-              width="1440"
-              height="900"
-              decoding="async"
-            />
-            <figcaption>{{ shot.caption }}</figcaption>
-          </figure>
-        </div>
-      </div>
-
-      <div class="showcase-foot">
-        <p class="showcase-source">{{ copy.ui.showcaseSourceNote }}</p>
-        <div class="showcase-links">
-          <a
-            v-for="link in activeTab.links"
-            :key="link.href"
-            class="text-link"
-            :href="link.href"
-            :target="link.external ? '_blank' : '_self'"
-            :rel="link.external ? 'noopener noreferrer' : undefined"
-          >
-            {{ link.label }}
-            <Icon :name="link.external ? 'arrow-up-right' : 'arrow-right'" />
-            <span v-if="link.external" class="sr-only">({{ copy.ui.externalLabel }})</span>
-          </a>
-        </div>
-      </div>
+      <p class="showcase-source">{{ copy.ui.showcaseSourceNote }}</p>
     </div>
 
     <span class="sr-only" role="status" aria-live="polite">

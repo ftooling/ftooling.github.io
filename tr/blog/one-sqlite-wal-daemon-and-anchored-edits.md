@@ -2,7 +2,7 @@
 layout: post
 locale: tr
 title: Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler
-description: "fcode neden CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP istemcilerini tek yazıcılı bir daemon’un arkasında topluyor; LINE#HASH düzenlemeleri dosya kaydığında neden kapalı kalıyor; kontrol noktaları ve SIGKILL kilit kurtarması bu çizgiyi nasıl koruyor."
+description: "fcode neden CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP istemcilerini tek yazıcılı bir daemon’un arkasında topluyor; LINE#HASH düzenlemeleri dosya kaydığında neden fail-closed davranıyor; kontrol noktaları ve SIGKILL kilit kurtarması bu çizgiyi nasıl koruyor."
 date: 2026-12-23
 readingMinutes: 10
 tags: [Rust, SQLite, Mimari]
@@ -12,7 +12,7 @@ tags: [Rust, SQLite, Mimari]
 
 fcode daha pahalı tasarımı baştan seçiyor: oturum günlüğünün ve ajan döngüsünün sahibi tek bir yerel daemon var; her yüzey o daemon’un istemcisi. CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP istemcileri ve ACP istemcileri aynı yalnızca ekleme yapılan SQLite günlüğünü loopback HTTP, Unix IPC ya da stdio üzerinden okur. TUI sürecinde ikinci bir geçmiş yok. Yarım kalmış bir araç çağrısını gözlemleyebilen istemci taraflı bir durum makinesi yok.
 
-Bu yazı daemon’un nasıl yazdığını, hash ile doğrulanan düzenlemelerin dosya kaydığında neden kapalı kaldığını, yazma öncesi kontrol noktalarının `/undo` işlemini nasıl kesinleştirdiğini ve süreç bir değiştirici araç çağrısının ortasında `SIGKILL` aldığında neler olduğunu anlatıyor. Sonunda `benchmarks/results.json` içindeki ölçülmüş sayılar, ölçüm tarihleri ve uyarılarıyla birlikte yer alıyor.
+Bu yazı daemon’un nasıl yazdığını, hash ile doğrulanan düzenlemelerin dosya kaydığında neden fail-closed davrandığını, yazma öncesi kontrol noktalarının `/undo` işlemini nasıl kesinleştirdiğini ve süreç bir değiştirici araç çağrısının ortasında `SIGKILL` aldığında neler olduğunu anlatıyor. Sonunda `benchmarks/results.json` içindeki ölçülmüş sayılar, ölçüm tarihleri ve uyarılarıyla birlikte yer alıyor.
 
 ## Günlük tek doğruluk kaynağıdır
 
@@ -49,7 +49,7 @@ Takas dürüst: tek daemon tek bir koordinasyon noktasıdır. Proje bunu kabul e
 
 ## Turlar çağırandan uzun yaşar, tersi değil
 
-v1.0.5’e kadar HTTP üzerinden gönderilen bir istem pratikte istek geleceğine bağlıydı. Masaüstü penceresini kapatmak, ana makinedeki daemon çalışmaya devam ederken çağıranı düşürebiliyordu. v1.0.6 tur sahipliğini değiştirdi (`docs/adr/0018-detached-turns-and-workspace-mutation-locks.md`):
+v1.0.5’e kadar HTTP üzerinden gönderilen bir istem pratikte istek geleceğine bağlıydı. Masaüstü penceresini kapatmak, host’taki daemon çalışmaya devam ederken çağıranı düşürebiliyordu. v1.0.6 tur sahipliğini değiştirdi (`docs/adr/0018-detached-turns-and-workspace-mutation-locks.md`):
 
 - `POST /api/v1/sessions/{id}/prompt` ön plan tur yuvalarını eşzamanlı olarak ayırır, ardından daemon’a ait bir Tokio görevi başlatır.
 - HTTP çağıranları bir watch kanalını bekler. HTTP geleceğini düşürmek yalnızca bekleyeni düşürür.
@@ -58,7 +58,7 @@ v1.0.5’e kadar HTTP üzerinden gönderilen bir istem pratikte istek geleceğin
 
 Her araç çağrısı gönderilmeden önce günlükte ileri yazma kaydı alır. Çökmeden sonra başlangıç kurtarması eşleşmemiş kayıtları `ToolCallCompleted { ok: false }` ile kapatır ya da sonucu `indeterminate` olarak işaretler. Yetim kalmış bir yan etkiyi asla yeniden çalıştırmaz. Dosya sistemi yazması süreç ölmeden önce tamamlanmış da olabilir, tamamlanmamış da; günlük geri alma yapılmış gibi davranmak yerine bunu söyler.
 
-## LINE#HASH düzenlemeleri kapalı kalır
+## LINE#HASH düzenlemeleri fail-closed çalışır
 
 Metin düzenlemeleri ajanların işi en sık bozduğu yerdir: model 10 ile 20. satırları okur, başka bir şey 12. satırı değiştirir ve sonraki yazma eski satır numaralarını kaymış bir dosyaya uygular.
 
@@ -80,7 +80,7 @@ fs::set_permissions(&temp, permissions)?;
 fs::rename(&temp, path)?;
 ```
 
-Windows’ta `std::fs::rename` atomik değiştirme ilkel öğesi sunmaz. Yeniden adlandırma başarısız olduğunda kod yalnızca geçici dosyayı siler ve hatayı yukarı taşır. Özgün dosya dokunulmadan kalır. Değiştirme semantiği daha zayıf bir platformda özgün dosyayı riske atmaktansa kapalı kalmak daha iyidir.
+Windows’ta `std::fs::rename` atomik değiştirme ilkel öğesi sunmaz. Yeniden adlandırma başarısız olduğunda kod yalnızca geçici dosyayı siler ve hatayı yukarı taşır. Özgün dosya dokunulmadan kalır. Değiştirme semantiği daha zayıf bir platformda özgün dosyayı riske atmaktansa fail-closed davranmak daha iyidir.
 
 Gönderici bir dosyayı değiştirmeden önce `CheckpointStore` önceki kopyayı `<data-dir>/checkpoints/<session>/<turn>/<call>/` altına `meta.json` ve dosya var olduysa `old.bin` ile yazar. Yol, üst dizin, kök ya da sürücü öneki bileşeni içermeden çalışma alanının içinde olmalıdır; dosya sınırı 16 MiB’dir; dizinler Unix’te `0700`, kontrol noktası baytları `0600` kipini alır. Geri alma çağrıları ters yazma sırasıyla geri yükler; böylece `/undo` ve masaüstü diff incelemesi, değişikliği yapan tam araç çağrısına sınırlıdır ve ilgisiz dosyalara dokunamaz.
 

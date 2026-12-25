@@ -1,0 +1,75 @@
+name: Live QA
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily live QA watchdog at 05:30 UTC.
+    - cron: "30 5 * * *"
+  workflow_run:
+    workflows: ["Deploy site to GitHub Pages"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: live-qa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qa:
+    name: Live QA
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.15.0 --activate
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run live QA watchdog
+        run: node scripts/live-qa.mjs --json live-qa-report.json
+      - name: Upload live QA report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: live-qa-report
+          path: live-qa-report.json
+          if-no-files-found: ignore
+
+  alert:
+    name: Open QA alert issue
+    needs: qa
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update deduplicated qa-alert issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          existing=$(gh issue list -R "$REPO" --label qa-alert --state open --limit 1 --json number --jq '.[0].number // empty')
+          body="Scheduled Live QA run failed: ${RUN_URL}"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" -R "$REPO" --body "$body"
+          else
+            gh label create qa-alert -R "$REPO" --color e5484d --description "Automated live QA alert" 2>/dev/null || true
+            gh issue create -R "$REPO" --title "Live QA failed on ftooling.dev" --label qa-alert --body "$body"
+          fi

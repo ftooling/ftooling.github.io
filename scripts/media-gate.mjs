@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Furkan Köykıran
+
+// Mathematical pixel-anomaly gate for PNG, WebP, GIF, WebM, and MP4 assets.
+// Rejects blank/flat frames, missing Signal Red accents, static animations,
+// and missing or undecodable media. Shared by verify-site.mjs and live-qa.mjs.
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+
+export const SIGNAL_RED = [0xe5, 0x48, 0x4d]
+export const MIN_STD = 0.025
+export const NEAR_WHITE_MEAN = 0.95
+export const NEAR_BLACK_MEAN = 0.04
+export const BLANK_STD = 0.04
+export const MIN_COLORS = 16
+export const MIN_MOTION_DELTA = 0.003
+const LUMINANCE = [0.2126, 0.7152, 0.0722]
+const IMAGE_EXTENSIONS = new Set(['.png', '.webp', '.gif', '.jpg', '.jpeg'])
+const VIDEO_EXTENSIONS = new Set(['.webm', '.mp4'])
+
+function run(args, binary = false) {
+  return execFileSync(args[0], args.slice(1), {
+    maxBuffer: 256 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    ...(binary ? {} : { encoding: 'utf8' }),
+  })
+}
+
+function frameStats(raw) {
+  const pixels = Math.floor(raw.length / 3)
+  if (pixels === 0) return { mean: 0, std: 0, colors: 0, red: 0, pixels: 0 }
+  let total = 0
+  let totalSq = 0
+  let red = 0
+  const colors = new Set()
+  for (let i = 0; i + 2 < raw.length; i += 3) {
+    const r = raw[i]
+    const g = raw[i + 1]
+    const b = raw[i + 2]
+    const luma = (LUMINANCE[0] * r + LUMINANCE[1] * g + LUMINANCE[2] * b) / 255
+    total += luma
+    totalSq += luma * luma
+    colors.add((r << 16) | (g << 8) | b)
+    if (
+      Math.abs(r - SIGNAL_RED[0]) <= 20 &&
+      Math.abs(g - SIGNAL_RED[1]) <= 20 &&
+      Math.abs(b - SIGNAL_RED[2]) <= 20
+    ) {
+      red += 1
+    }
+  }
+  const mean = total / pixels
+  const variance = Math.max(0, totalSq / pixels - mean * mean)
+  return { mean, std: Math.sqrt(variance), colors: colors.size, red, pixels }
+}
+
+function statsProblem(label, stats) {
+  const { mean, std, colors } = stats
+  if (mean > NEAR_WHITE_MEAN && std < BLANK_STD) {
+    return `${label}: near-white blank frame (mean=${mean.toFixed(4)}, std=${std.toFixed(4)})`
+  }
+  if (mean < NEAR_BLACK_MEAN && std < BLANK_STD) {
+    return `${label}: near-black blank frame (mean=${mean.toFixed(4)}, std=${std.toFixed(4)})`
+  }
+  if (std < MIN_STD) return `${label}: flat frame (std=${std.toFixed(4)} < ${MIN_STD})`
+  if (colors < MIN_COLORS) return `${label}: too few colors (${colors} < ${MIN_COLORS})`
+  return null
+}
+
+export function imageStats(file, { requireSignalRed = false } = {}) {
+  const dims = run(['identify', '-format', '%wx%h', file]).trim()
+  const [width, height] = dims.split('x').map(Number)
+  if (!width || !height) throw new Error(`identify returned invalid geometry: ${dims}`)
+  const resized = run(
+    ['convert', file, '-resize', `${Math.min(width, 240)}x${Math.min(height, 240)}!`, '-depth', '8', 'rgb:-'],
+    true,
+  )
+  const stats = frameStats(resized)
+  if (requireSignalRed) {
+    const full = run(['convert', file, '-depth', '8', 'rgb:-'], true)
+    stats.red = frameStats(full).red
+  }
+  return { width, height, stats }
+}
+
+export function animationFrames(file) {
+  const probe = run([
+    'ffprobe',
+    '-v',
+    'error',
+    '-select_streams',
+    'v:0',
+    '-show_entries',
+    'stream=width,height',
+    '-of',
+    'csv=p=0:s=x',
+    file,
+  ]).trim()
+  const [width, height] = probe.split(/\r?\n/)[0].split('x').map(Number)
+  if (!width || !height) throw new Error(`ffprobe returned invalid geometry: ${probe}`)
+  const scaleW = 160
+  const scaleH = Math.max(2, Math.round((height * scaleW) / width / 2) * 2)
+  const raw = run(
+    [
+      'ffmpeg',
+      '-v',
+      'error',
+      '-i',
+      file,
+      '-vf',
+      `scale=${scaleW}:${scaleH}:flags=area`,
+      '-pix_fmt',
+      'rgb24',
+      '-f',
+      'rawvideo',
+      '-',
+    ],
+    true,
+  )
+  const frameSize = scaleW * scaleH * 3
+  const frames = []
+  for (let offset = 0; offset + frameSize <= raw.length; offset += frameSize) {
+    frames.push(raw.subarray(offset, offset + frameSize))
+  }
+  return { width, height, frames }
+}
+
+function frameDelta(a, b) {
+  const pixels = Math.min(a.length, b.length) / 3
+  if (!pixels) return 0
+  let total = 0
+  for (let i = 0; i + 2 < pixels * 3; i += 3) {
+    const la = LUMINANCE[0] * a[i] + LUMINANCE[1] * a[i + 1] + LUMINANCE[2] * a[i + 2]
+    const lb = LUMINANCE[0] * b[i] + LUMINANCE[1] * b[i + 1] + LUMINANCE[2] * b[i + 2]
+    total += Math.abs(la - lb)
+  }
+  return total / (pixels * 255)
+}
+
+export function auditMediaFile(file, options = {}) {
+  const findings = []
+  const label = options.label ?? path.basename(file)
+  const ext = path.extname(file).toLowerCase()
+  if (!fs.existsSync(file) || fs.statSync(file).size === 0) {
+    return { ok: false, findings: [`${label}: missing or empty media file`], kind: 'missing' }
+  }
+  try {
+    if (ext === '.gif' || VIDEO_EXTENSIONS.has(ext)) {
+      const { width, height, frames } = animationFrames(file)
+      if (options.expectWidth && options.expectHeight && (width !== options.expectWidth || height !== options.expectHeight)) {
+        findings.push(`${label}: expected ${options.expectWidth}x${options.expectHeight}, got ${width}x${height}`)
+      }
+      if (frames.length < 2) {
+        findings.push(`${label}: animation has fewer than 2 decoded frames`)
+        return { ok: false, findings, kind: 'animation', width, height, frames: frames.length }
+      }
+      const stats = frames.map((frame) => frameStats(frame))
+      stats.forEach((frame, index) => {
+        const issue = statsProblem(`${label}[frame ${index}]`, frame)
+        if (issue) findings.push(issue)
+      })
+      const first = stats[0]
+      if (first.mean > NEAR_WHITE_MEAN && first.std < BLANK_STD) {
+        findings.push(`${label}: frame 0 is near-white blank`)
+      }
+      if (first.std < MIN_STD || first.colors < MIN_COLORS) {
+        findings.push(`${label}: frame 0 is blank/flat (std=${first.std.toFixed(4)}, colors=${first.colors})`)
+      }
+      const sampled = [...new Set([0, Math.floor(frames.length / 4), Math.floor(frames.length / 2), Math.floor((3 * frames.length) / 4), frames.length - 1])]
+      let maxDelta = 0
+      for (let i = 0; i < sampled.length - 1; i += 1) {
+        maxDelta = Math.max(maxDelta, frameDelta(frames[sampled[i]], frames[sampled[i + 1]]))
+      }
+      if (maxDelta < MIN_MOTION_DELTA) {
+        findings.push(`${label}: no motion between sampled frames (max delta=${maxDelta.toFixed(5)})`)
+      }
+      return { ok: findings.length === 0, findings, kind: 'animation', width, height, frames: frames.length, frame0Std: first.std, maxDelta }
+    }
+    if (IMAGE_EXTENSIONS.has(ext)) {
+      const { width, height, stats } = imageStats(file, { requireSignalRed: options.requireSignalRed })
+      if (options.expectWidth && options.expectHeight && (width !== options.expectWidth || height !== options.expectHeight)) {
+        findings.push(`${label}: expected ${options.expectWidth}x${options.expectHeight}, got ${width}x${height}`)
+      }
+      const issue = statsProblem(label, stats)
+      if (issue) findings.push(issue)
+      if (options.requireSignalRed && stats.red < 24) {
+        findings.push(`${label}: Signal Red #E5484D accent missing (matching pixels=${stats.red})`)
+      }
+      return { ok: findings.length === 0, findings, kind: 'image', width, height, mean: stats.mean, std: stats.std, colors: stats.colors, red: stats.red }
+    }
+    return { ok: true, findings, kind: 'skipped' }
+  } catch (error) {
+    findings.push(`${label}: media decode failed (${error.message.split('\n')[0]})`)
+    return { ok: false, findings, kind: 'error' }
+  }
+}
+
+export function auditMediaDir(dir, { labelPrefix = '' } = {}) {
+  const results = []
+  function walk(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else {
+        const ext = path.extname(entry.name).toLowerCase()
+        if (IMAGE_EXTENSIONS.has(ext) || VIDEO_EXTENSIONS.has(ext)) {
+          const rel = path.relative(dir, full).split(path.sep).join('/')
+          const requireSignalRed = /tui-welcome\.png$/.test(entry.name)
+          const options = { label: `${labelPrefix}${rel}`, requireSignalRed }
+          if (/tui-welcome\.(png|gif)$/.test(entry.name)) {
+            options.expectWidth = 1200
+            options.expectHeight = 720
+          } else if (/tui-welcome\.(webp|webm|mp4)$/.test(entry.name)) {
+            options.expectWidth = 900
+            options.expectHeight = 540
+          }
+          results.push({ file: full, rel, ...auditMediaFile(full, options) })
+        }
+      }
+    }
+  }
+  if (fs.existsSync(dir)) walk(dir)
+  return results
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+  const target = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve('.vitepress/dist/demo')
+  const results = fs.statSync(target).isDirectory()
+    ? auditMediaDir(target)
+    : [{ file: target, ...auditMediaFile(target, { requireSignalRed: /tui-welcome\.png$/.test(target) }) }]
+  const failures = results.flatMap((item) => item.findings)
+  for (const failure of failures) console.error(`MEDIA_GATE_FAIL: ${failure}`)
+  if (failures.length) process.exit(1)
+  console.log(`MEDIA_GATE_OK: ${results.length} media asset(s) validated`)
+}

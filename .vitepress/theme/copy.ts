@@ -127,6 +127,8 @@ export interface EcosystemLogo {
     | 'acp'
     | 'lean4'
     | 'z3'
+    | 'opentelemetry'
+    | 'actions'
     | 'github'
     | 'cloudflare'
     | 'signpath'
@@ -262,6 +264,12 @@ export interface PortalCopy {
     releaseLabel: string
     releaseNotes: string
     publishedPrefix: string
+    prereleaseLabel: string
+    prereleaseTag: string
+    prereleaseHref: string
+    installLabel: string
+    osUnix: string
+    osWindows: string
   }
   showcase: {
     kicker: string
@@ -466,17 +474,23 @@ export const en: PortalCopy = {
   },
   hero: {
     kicker: 'FTOOLING / LOCAL-FIRST RUST TOOLS',
-    titleLead: 'Autonomous agent tools for the',
-    titleTail: 'hard verticals.',
-    lead: 'ftooling is a small, stubborn Rust shop. We build native, local-first tools where autonomous agents plan, edit, verify, and ship with evidence. No Python runtime, no Electron, no surprise telemetry.',
+    titleLead: 'Autonomous agent tools for',
+    titleTail: 'hard engineering.',
+    lead: 'Native Rust tools where agents plan, edit, verify, and ship with evidence. No Python runtime, no Electron, no surprise telemetry.',
     primary: 'Explore fcode',
     secondary: 'See the architecture',
-    releaseLabel: 'Latest fcode release',
+    releaseLabel: 'Stable',
     releaseNotes: 'Release notes',
     publishedPrefix: 'Published',
+    prereleaseLabel: 'Prerelease',
+    prereleaseTag: 'v1.0.7-rc.2',
+    prereleaseHref: 'https://github.com/ftooling/fcode/releases/tag/v1.0.7-rc.2',
+    installLabel: 'Choose install command',
+    osUnix: 'macOS / Linux',
+    osWindows: 'Windows',
   },
   showcase: {
-    kicker: 'REAL PRODUCT SHOWCASE',
+    kicker: 'COMMAND EXPLORER',
     title: 'Run the commands. Read the output.',
     lead: 'Four product surfaces, one daemon grammar. Switch tabs, copy a command, or replay the verified sequence.',
     tabs: [
@@ -695,16 +709,16 @@ export const en: PortalCopy = {
     ],
   },
   surfaces: {
-    kicker: 'REAL SURFACES / HOVER TO PREVIEW',
+    kicker: 'REAL SURFACES',
     title: 'One daemon. Four surfaces. Real captures.',
-    lead: 'Rest on any frame for a crisp still from v1.0.6. Hover or focus to play the real capture or step through real product screens. No mockups, no stock art, no autoplay audio.',
-    hint: 'Hover or focus to preview. Reduced-motion and Save-Data keep the still.',
+    lead: 'Four surfaces of the same fcode daemon, captured from real builds. Hover or focus a card to preview. The TUI capture comes from the v1.0.7-rc.2 prerelease.',
+    hint: '',
     cards: [
       {
         id: 'desktop',
         name: 'Desktop',
         role: 'Tauri v2 desktop app',
-        meta: 'Linux / macOS / Windows',
+        meta: 'macOS / Linux / Windows',
         accentName: 'Signal Red',
         accentHex: '#E5484D',
         summary: 'Sessions, checks matrix, per-session notes, MCP presets, and automations in one native window.',
@@ -740,7 +754,7 @@ export const en: PortalCopy = {
         meta: 'CLI + TUI',
         accentName: 'Signal Red',
         accentHex: '#E5484D',
-        summary: 'A full-screen Ratatui client over the same daemon loop. The capture plays only after you point at it.',
+        summary: 'A full-screen Ratatui client over the same daemon loop, streamed over HTTP and SSE.',
         kind: 'video',
         frames: [
           {
@@ -753,8 +767,8 @@ export const en: PortalCopy = {
           webm: '/demo/tui-welcome.webm',
           mp4: '/demo/tui-welcome.mp4',
           still: '/demo/card/tui-welcome.webp',
-          label: 'fcode Ratatui TUI welcome capture, 15 seconds',
-          alt: 'Recorded fcode Ratatui terminal UI welcome screen from v1.0.6.',
+          label: 'fcode Ratatui TUI welcome capture (v1.0.7-rc.2)',
+          alt: 'Recorded fcode Ratatui terminal UI welcome screen from v1.0.7-rc.2.',
         },
         linkLabel: 'Open fcode docs',
       },
@@ -762,7 +776,7 @@ export const en: PortalCopy = {
         id: 'swarm',
         name: 'Swarm',
         role: 'Built-in /swarm',
-        meta: 'planner / critic / worktrees',
+        meta: 'planner · critic',
         accentName: 'Signal Red',
         accentHex: '#E5484D',
         summary: 'Mission Control shows the orchestrator, planner, critic, worktree workers, messages, and file locks.',
@@ -770,7 +784,7 @@ export const en: PortalCopy = {
         frames: [
           {
             src: '/demo/card/swarm-mission.webp',
-            label: 'Mission Control',
+            label: 'Kontrol Paneli',
             alt: 'fcode desktop showing a native /swarm run with planner, critic, and worker status in Mission Control.',
           },
           {
@@ -785,7 +799,7 @@ export const en: PortalCopy = {
         id: 'verticals',
         name: 'Verticals',
         role: 'Vertical Pack v2 panels',
-        meta: 'fsecurity / fmath / freverse',
+        meta: 'fsecurity · fmath',
         accentName: 'Signal Amber',
         accentHex: '#F59E0B',
         summary: 'Host-rendered declarative panels: topbar status ledger, sidebar, workbench table, and inspector.',
@@ -808,7 +822,7 @@ export const en: PortalCopy = {
   },
   ecosystem: {
     kicker: 'ECOSYSTEM',
-    label: 'Built on & works with',
+    label: 'Infrastructure and compatible standards',
     micro: 'Built on open standards and native Rust. Connects to 330+ model providers.',
     coreTitle: 'Core & standards',
     infraTitle: 'Infrastructure & code signing',
@@ -825,9 +839,11 @@ export const en: PortalCopy = {
       { id: 'acp', name: 'ACP' },
       { id: 'lean4', name: 'Lean 4' },
       { id: 'z3', name: 'Z3' },
+      { id: 'opentelemetry', name: 'OpenTelemetry' },
     ],
     infra: [
       { id: 'github', name: 'GitHub' },
+      { id: 'actions', name: 'GitHub Actions' },
       { id: 'cloudflare', name: 'Cloudflare' },
       { id: 'signpath', name: 'SignPath Foundation' },
     ],
@@ -839,7 +855,7 @@ export const en: PortalCopy = {
     ],
   },
   facts: {
-    kicker: '07 / AT A GLANCE',
+    kicker: '06 / AT A GLANCE',
     title: 'The stack in one verifiable table.',
     lead: 'A direct definition and the real boundary of every product, with links to the source files and release checksums that back it.',
     definition:
@@ -1098,8 +1114,8 @@ export const en: PortalCopy = {
   brand: {
     kicker: '05 / NAME AND BRAND',
     title: 'Formal in code. Playful on hover.',
-    p1: 'ftooling is the formal name in packages, DNS, installers, and allowlists. Hover or tap a wordmark for the f*ck spelling: roughly the sound of a release build breaking at 2 AM.',
-    p2: 'Same pact everywhere: fcode, fsecurity, fmath, vertical-template, and freverse stay plain in binaries, repos, URLs, installers, and search results. The playful spelling never ships in a command.',
+    p1: 'Hover or tap the wordmark to reveal its playful reading. Commands, packages, and CLI output always use fcode / ftooling.',
+    p2: 'fcode, fsecurity, fmath, vertical-template, and freverse stay plain in binaries, repos, URLs, installers, and search results. The playful spelling never ships in a command.',
     familyTitle: 'Six marks, one silhouette.',
     familyNote: 'Each product keeps the notched f silhouette plus one signature: rounded bar (fcode), audit wedge (fsecurity), proof slash (fmath), stacked template bars (vertical-template), reverse chevron (freverse).',
     repoLink: 'ftooling/brand',
@@ -1115,7 +1131,7 @@ export const en: PortalCopy = {
     },
   },
   faq: {
-    kicker: '06 / FAQ',
+    kicker: '07 / FAQ',
     title: 'Straight answers.',
     lead: 'Short answers to what engineers ask before installing or citing the stack.',
     items: [
@@ -1196,15 +1212,15 @@ export const tr: PortalCopy = {
     externalLabel: 'yeni sekmede açılır',
     showcaseLabel: 'Gerçek ürün vitrini',
     showcaseTabsLabel: 'Ürün yüzeyi seç',
-    showcaseCopy: 'Komutu kopyala',
+    showcaseCopy: 'Kopyala',
     showcaseCopied: 'Kopyalandı',
     showcaseCopyAria: 'Vitrin komutunu kopyala',
-    showcaseReplay: 'Adımları oynat',
+    showcaseReplay: 'Tekrar oynat',
     showcaseReplaying: 'Oynatılıyor',
     showcaseReplayAria: 'Komut dizisini yeniden oynat',
     showcaseStepLabel: 'Adım',
     showcaseCommandLabel: 'Komut',
-    showcaseShotsLabel: 'Depodan gerçek ürün görüntüleri',
+    showcaseShotsLabel: 'Gerçek ürün kayıtları',
     showcaseSourceNote: 'Komutlar ve seçilen çıktı satırları gerçek araç çalıştırmalarından ve depo dosyalarından alındı.',
     surfacePreviewAria: '{{name}} yüzeyini önizle',
     surfaceHint: 'Önizlemek için üzerine gelin ya da odaklanın',
@@ -1222,25 +1238,31 @@ export const tr: PortalCopy = {
   },
   hero: {
     kicker: 'FTOOLING / YEREL RUST AJAN ARAÇLARI',
-    titleLead: 'Zorlu alanlar için',
-    titleTail: 'otonom ajan araçları.',
-    lead: 'ftooling, küçük ve inatçı bir Rust ekibi. Ajanların planlayıp düzenlediği, doğrulayıp kanıtla teslim ettiği yerel Rust araçları geliştiriyoruz. Python çalışma zamanı yok, Electron yok, habersiz telemetri yok.',
-    primary: 'fcode’u incele',
+    titleLead: 'Zorlu mühendislik işleri için',
+    titleTail: 'yerel ajan araçları.',
+    lead: 'Ajanların planladığı, düzenlediği, doğruladığı ve kanıtla teslim ettiği yerel Rust araçları. Python çalışma zamanı yok, Electron yok, habersiz telemetri yok.',
+    primary: 'fcode’u keşfet',
     secondary: 'Mimariyi gör',
-    releaseLabel: 'Güncel fcode sürümü',
-    releaseNotes: 'Sürüm notları',
+    releaseLabel: 'Kararlı sürüm',
+    releaseNotes: 'Swarmm notları',
     publishedPrefix: 'Yayın tarihi',
+    prereleaseLabel: 'Ön sürüm',
+    prereleaseTag: 'v1.0.7-rc.2',
+    prereleaseHref: 'https://github.com/ftooling/fcode/releases/tag/v1.0.7-rc.2',
+    installLabel: 'Kurulum komutunu seç',
+    osUnix: 'macOS / Linux',
+    osWindows: 'Windows',
   },
   showcase: {
-    kicker: 'GERÇEK ÜRÜN VİTRİNİ',
+    kicker: 'KOMUT GEZGİNİ',
     title: 'Komutları çalıştır. Çıktıyı oku.',
-    lead: 'Dört ürün yüzeyi, tek daemon dili. Sekmeleri değiştir, komutu kopyala ya da doğrulanmış diziyi yeniden oynat.',
+    lead: 'Dört ürün yüzeyi, tek daemon dili. Sekmeler arasında geçin, komutu kopyalayın ya da doğrulanmış diziyi tekrar oynatın.',
     tabs: [
       {
         id: 'fcode',
         label: 'fcode',
         role: 'Yerel Rust kodlama ajanı',
-        status: 'Yayında · {{version}}',
+        status: 'Kararlı sürüm · {{version}}',
         accentName: 'Signal Red',
         accentHex: '#E5484D',
         title: 'fcode / cli + günlük',
@@ -1268,7 +1290,7 @@ export const tr: PortalCopy = {
             note: 'Yerleşik /swarm; planlayıcı ve eleştirmeni istem hilesi değil gerçek motor oturumları olarak çalıştırır.',
           },
         ],
-        shotsLabel: 'Depodan gerçek fcode görüntüleri',
+        shotsLabel: 'Gerçek fcode kayıtları',
         shots: [
           {
             src: '/demo/desktop-dark.png',
@@ -1289,7 +1311,7 @@ export const tr: PortalCopy = {
         links: [
           { label: 'fcode dokümanları', href: fcodeHref('tr'), external: false },
           { label: 'GitHub', href: FOOTER_LINKS.github, external: true },
-          { label: 'Sürüm notları', href: FOOTER_LINKS.releases, external: true },
+          { label: 'Swarmm notları', href: FOOTER_LINKS.releases, external: true },
         ],
       },
       {
@@ -1302,7 +1324,7 @@ export const tr: PortalCopy = {
         title: 'fsecurity / /sec-audit + /hack',
         meta: 'Scope Guard + kanıt defteri',
         summary:
-          'Kapalı kalan Scope Guard, gizlenmiş kanıt defteri, SARIF 2.1.0 çıktısı ve fcode içinde /sec-audit ile /hack kipleri. v0.1.0 Linux önizleme sürümü SHA256SUMS.txt ile arşiv yayınlar; diğer platformlar kaynaktan derlenir.',
+          'Güvenli varsayılan (fail-closed) Scope Guard, gizlenmiş kanıt defteri, SARIF 2.1.0 çıktısı ve fcode içinde /sec-audit ile /hack kipleri. v0.1.0 Linux önizleme sürümü SHA256SUMS.txt ile arşiv yayınlar; diğer platformlar kaynaktan derlenir.',
         steps: [
           {
             command: 'fsecurity scope init --path scope.toml --mode active --loopback',
@@ -1354,7 +1376,7 @@ export const tr: PortalCopy = {
       {
         id: 'fmath',
         label: 'fmath',
-        role: 'Kanıt taşıyan kesin matematik dikeyi',
+        role: 'Doğrulama kanıtı üreten matematik aracı',
         status: 'Önizleme sürümü · v0.1.0',
         accentName: 'Proof Cobalt',
         accentHex: '#3B82F6',
@@ -1393,7 +1415,7 @@ export const tr: PortalCopy = {
               '"label": "Lean backend", "value": "unavailable"',
               '"label": "Z3 backend", "value": "unavailable"',
             ],
-            note: 'Arka uçlar dürüstçe algılanır; QED formal yalnızca kapalı kalan Lean 4 kapısı geçince yazılır.',
+            note: 'Arka uçlar dürüstçe algılanır; QED formal yalnızca fail-closed Lean 4 kapısı geçince yazılır.',
           },
         ],
         shotsLabel: '',
@@ -1451,16 +1473,16 @@ export const tr: PortalCopy = {
     ],
   },
   surfaces: {
-    kicker: 'GERÇEK YÜZEYLER / ÖNİZLEMEK İÇİN ÜZERİNE GELİN',
+    kicker: 'GERÇEK YÜZEYLER',
     title: 'Tek daemon. Dört yüzey. Gerçek kayıtlar.',
-    lead: 'Herhangi bir karede v1.0.6’dan keskin bir durağan görüntü sizi karşılar. Üzerine gelince ya da odaklanınca gerçek kayıt oynar veya gerçek ürün ekranları adım adım geçilir. Sahte arayüz yok, stok görsel yok, otomatik ses yok.',
-    hint: 'Önizlemek için üzerine gelin ya da odaklanın. Hareketi azaltma ve Save-Data ayarları durağan görüntüyü korur.',
+    lead: 'Aynı fcode daemon’ının dört yüzeyi, gerçek derlemelerden alınmıştır. Canlı kayıtları görmek için kartın üzerine gelin. TUI kaydı v1.0.7-rc.2 ön sürümündendir.',
+    hint: '',
     cards: [
       {
         id: 'desktop',
         name: 'Desktop',
         role: 'Tauri v2 masaüstü uygulaması',
-        meta: 'Linux / macOS / Windows',
+        meta: 'macOS / Linux / Windows',
         accentName: 'Signal Red',
         accentHex: '#E5484D',
         summary: 'Oturumlar, denetim matrisi, oturum başına notlar, MCP ön ayarları ve otomasyonlar tek yerel pencerede.',
@@ -1496,7 +1518,7 @@ export const tr: PortalCopy = {
         meta: 'CLI + TUI',
         accentName: 'Signal Red',
         accentHex: '#E5484D',
-        summary: 'Aynı daemon döngüsü üzerinde tam ekran bir Ratatui istemcisi. Kayıt yalnızca siz işaret ettikten sonra oynar.',
+        summary: 'Aynı daemon döngüsü üzerinde tam ekran Ratatui istemcisi; HTTP ve SSE ile bağlanır.',
         kind: 'video',
         frames: [
           {
@@ -1509,8 +1531,8 @@ export const tr: PortalCopy = {
           webm: '/demo/tui-welcome.webm',
           mp4: '/demo/tui-welcome.mp4',
           still: '/demo/card/tui-welcome.webp',
-          label: 'fcode Ratatui TUI karşılama kaydı, 15 saniye',
-          alt: 'fcode Ratatui terminal arayüzü karşılama ekranının v1.0.6 kaydı.',
+          label: 'fcode Ratatui TUI karşılama kaydı (v1.0.7-rc.2)',
+          alt: 'fcode Ratatui terminal arayüzü karşılama ekranının v1.0.7-rc.2 kaydı.',
         },
         linkLabel: 'fcode dokümanlarını aç',
       },
@@ -1518,21 +1540,21 @@ export const tr: PortalCopy = {
         id: 'swarm',
         name: 'Swarm',
         role: 'Yerleşik /swarm',
-        meta: 'planlayıcı / eleştirmen / worktree',
+        meta: 'planner · critic',
         accentName: 'Signal Red',
         accentHex: '#E5484D',
-        summary: 'Görev Kontrolü orkestratörü, planlayıcıyı, eleştirmeni, worktree çalışanlarını, mesajları ve dosya kilitlerini gösterir.',
+        summary: 'Kontrol Paneli orkestratörü, planlayıcıyı, eleştirmeni, worktree çalışanlarını, mesajları ve dosya kilitlerini gösterir.',
         kind: 'frames',
         frames: [
           {
             src: '/demo/card/swarm-mission.webp',
-            label: 'Görev Kontrolü',
-            alt: 'fcode masaüstü Görev Kontrolü içinde planlayıcı, eleştirmen ve çalışan durumlarıyla yerel /swarm koşusunu gösteriyor.',
+            label: 'Kontrol Paneli',
+            alt: 'fcode masaüstü Kontrol Paneli içinde planlayıcı, eleştirmen ve çalışan durumlarıyla yerel /swarm koşusunu gösteriyor.',
           },
           {
             src: '/demo/card/swarm-agents.webp',
             label: 'Ajanlar + dosya kilitleri yakın plan',
-            alt: 'fcode Görev Kontrolü panelinin ajanları, etkin çalışanları ve dosya kilitlerini gösteren yakın plan.',
+            alt: 'fcode Kontrol Paneli panelinin ajanları, etkin çalışanları ve dosya kilitlerini gösteren yakın plan.',
           },
         ],
         linkLabel: 'fcode dokümanlarını aç',
@@ -1541,10 +1563,10 @@ export const tr: PortalCopy = {
         id: 'verticals',
         name: 'Verticals',
         role: 'Vertical Pack v2 panelleri',
-        meta: 'fsecurity / fmath / freverse',
+        meta: 'fsecurity · fmath',
         accentName: 'Signal Amber',
         accentHex: '#F59E0B',
-        summary: 'Ana makinenin çizdiği bildirimsel paneller: üst çubuk durum defteri, kenar çubuğu, çalışma tezgahı tablosu ve denetçi.',
+        summary: 'Yerel paneller: üst durum çubuğu, oturum listesi, çalışma alanı ve denetçi.',
         kind: 'frames',
         frames: [
           {
@@ -1554,7 +1576,7 @@ export const tr: PortalCopy = {
           },
           {
             src: '/demo/card/verticals-status.webp',
-            label: 'Sürüm Durumu yakın plan',
+            label: 'Swarmm durumu yakın plan',
             alt: 'fcode Release Status durum defteri panelinin testler, inceleme dizileri ve çalışma alanı kilitleriyle yakın planı.',
           },
         ],
@@ -1564,7 +1586,7 @@ export const tr: PortalCopy = {
   },
   ecosystem: {
     kicker: 'EKOSİSTEM',
-    label: 'Üzerine kurulu ve birlikte çalıştığı',
+    label: 'Altyapı ve uyumlu standartlar',
     micro: 'Açık standartlar ve yerel Rust üzerine kurulu. 330+ model sağlayıcısına bağlanır.',
     coreTitle: 'Çekirdek ve standartlar',
     infraTitle: 'Altyapı ve kod imzalama',
@@ -1581,9 +1603,11 @@ export const tr: PortalCopy = {
       { id: 'acp', name: 'ACP' },
       { id: 'lean4', name: 'Lean 4' },
       { id: 'z3', name: 'Z3' },
+      { id: 'opentelemetry', name: 'OpenTelemetry' },
     ],
     infra: [
       { id: 'github', name: 'GitHub' },
+      { id: 'actions', name: 'GitHub Actions' },
       { id: 'cloudflare', name: 'Cloudflare' },
       { id: 'signpath', name: 'SignPath Foundation' },
     ],
@@ -1595,16 +1619,16 @@ export const tr: PortalCopy = {
     ],
   },
   facts: {
-    kicker: '07 / TEK BAKIŞTA',
+    kicker: '06 / TEK BAKIŞTA',
     title: 'Ürün ailesi tek doğrulanabilir tabloda.',
     lead: 'Doğrudan bir tanım ve her ürünün gerçek sınırı; arkasındaki kaynak dosyalara ve sürüm sağlama toplamlarına bağlantılarla.',
     definition:
-      'ftooling, otonom kodlama ajanları için yerel öncelikli araçlar geliştiren bir Rust yazılım kuruluşudur. Yayındaki ürünü, AGPL-3.0-or-later lisanslı yerel Rust kodlama ajanı fcode {{version}}; CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP ve yerleşik /swarm tek bir olay kaynaklı SQLite daemon’u üzerinde çalışır. fsecurity, fmath ve freverse SHA256SUMS.txt ile v0.1.0 Linux önizleme sürümleri yayınlar; vertical-template v0.1.0 kaynak şablonudur.',
+      'ftooling, otonom kodlama ajanları için yerel öncelikli araçlar geliştiren bir Rust yazılım kuruluşudur. Yayımlanan ürünü, AGPL-3.0-or-later lisanslı yerel Rust kodlama ajanı fcode {{version}}; CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP ve yerleşik /swarm tek bir olay kaynaklı SQLite daemon’u üzerinde çalışır. fsecurity, fmath ve freverse SHA256SUMS.txt ile v0.1.0 Linux önizleme sürümleri yayınlar; vertical-template v0.1.0 kaynak şablonudur.',
     columns: ['Ürün', 'Durum', 'Arayüzler / standartlar', 'Sınır'],
     rows: [
       {
         product: 'fcode',
-        status: 'Yayında · {{version}}',
+        status: 'Kararlı sürüm · {{version}}',
         interfaces: 'CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP, /swarm',
         boundary: 'Linux, macOS, Windows kurulum dosyaları; AGPL-3.0-or-later; Python, Node ya da Electron çalışma zamanı yok',
       },
@@ -1649,7 +1673,7 @@ export const tr: PortalCopy = {
       {
         num: '01',
         title: 'Olay tabanlı günlük',
-        body: 'Tek bir daemon yalnızca ekleme yapılan bir SQLite günlüğü tutar. CLI, TUI, masaüstü, MCP ve ACP istemcileri aynı geçmişi oynatır, ayrı durum tutmaz.',
+        body: 'Tüm olayların yazıldığı tek append-only SQLite WAL günlüğünü daemon yönetir. CLI, TUI, masaüstü, MCP ve ACP istemcileri aynı geçmişi oynatır, ayrı durum tutmaz.',
       },
       {
         num: '02',
@@ -1659,7 +1683,7 @@ export const tr: PortalCopy = {
       {
         num: '03',
         title: 'Yerleşik /swarm',
-        body: 'Orkestratör, planlayıcı, farklı model ailelerinden eleştirmen ve worktree çalışanları gerçek motor oturumları olarak çalışır; mantıksal dosya kilitleri ve eleştirmen vetosu devrededir.',
+        body: 'Orkestratör, planlayıcı, bağımsız model ailesiyle kod inceleme ve worktree çalışanları gerçek motor oturumları olarak çalışır; mantıksal dosya kilitleri ve eleştirmen vetosu devrededir.',
       },
       {
         num: '04',
@@ -1668,13 +1692,13 @@ export const tr: PortalCopy = {
       },
       {
         num: '05',
-        title: 'Sıfır çalışma zamanı yükü',
+        title: 'Hafif ve hızlı çalışma zamanı',
         body: 'Statik Rust ikilileri; Python, Node ya da Electron sarmalayıcısı yok. fcode --version yaklaşık 1.3 ms’de açılır, boştaki daemon yaklaşık 15.1 MiB kalır.',
       },
       {
         num: '06',
-        title: 'Kapalı kalan dikeyler',
-        body: 'Vertical Pack v2 sınırlı bildirimsel panelleri, yetenek alt kümelerini ve çalışma alanı aktarılan MCP köprülerini barındırır. Alan araçları kapsam dışı işlemi reddeder.',
+        title: 'Güvenli varsayılan (fail-closed) dikeyler',
+        body: 'Vertical Pack v2 sınırlı bildirimsel panelleri, yetenek alt kümelerini ve çalışma alanı (cwd) bağlamlı MCP köprülerini barındırır. Alan araçları kapsam dışı işlemi reddeder.',
       },
     ],
     footnote: 'Bunlar fcode motorunun yayındaki özellikleri. Ayrıntılar fcode dokümanlarında ve benchmark raporunda.',
@@ -1683,7 +1707,7 @@ export const tr: PortalCopy = {
   },
   verticals: {
     kicker: '02 / ÜRÜNLER',
-    title: 'Dört zorlu alan. Tek dil.',
+    title: 'Dört uzmanlık alanı. Tek mimari.',
     lead: 'fcode platformlar arası sürüm ikilileriyle yayında. fsecurity, fmath ve freverse sağlama toplamlı v0.1.0 önizleme sürümleri yayınlar; vertical-template v0.1.0 kaynak sürümü yayınlar. Her kart gerçek sınırını yazar.',
     accentLabel: 'Vurgu',
     licenseLabel: 'Lisans',
@@ -1691,17 +1715,17 @@ export const tr: PortalCopy = {
     highlightsLabel: 'v1.0.6 öne çıkanlar',
     capabilitiesLabel: 'Yetenekler',
     boundaryLabel: 'Sınır',
-    releasesLabel: 'Sürüm notları',
+    releasesLabel: 'Swarmm notları',
     fcode: {
       role: 'Yerel Rust kodlama ajanı',
       blurb:
         'Tek olay kaynaklı daemon; CLI, Ratatui TUI, Tauri v2 masaüstü, MCP, ACP ve yerleşik /swarm. 330+ sağlayıcı, LINE#HASH düzenlemeleri, EN/TR arayüz.',
       docs: 'fcode dokümanları',
       github: 'GitHub',
-      release: 'Sürüm notları',
+      release: 'Swarmm notları',
       platforms: 'Linux / macOS / Windows',
       highlights: [
-        'Vertical Pack v2 + bildirimsel UI panelleri: masaüstü ve TUI içinde ana makinenin çizdiği sınırlı JSON panelleri.',
+        'Vertical Pack v2 + bildirimsel UI panelleri: masaüstü ve TUI içinde host tarafından çizilen sınırlı JSON panelleri.',
         'Arka plan turları: daemon’a ait görevler pencere kapansa ya da bağlantı kopsa da SSE oynatımıyla sürer.',
         'Oturum notları: SQLite session_notes, CLI fcode notes, TUI /note, masaüstü denetçisi, transkript dışa aktarımı.',
         'MCP köprü oturum cwd değeri: stdio köprüleri yapılandırma ya da veri dizinini değil oturum çalışma alanını devralır.',
@@ -1717,7 +1741,7 @@ export const tr: PortalCopy = {
         accentName: 'Signal Amber',
         accentHex: '#F59E0B',
         blurb:
-          'Kapalı kalan Scope Guard, gizlenmiş kanıt defteri, deterministik Markdown / SARIF 2.1.0 / HackerOne çıktısı ve fcode için /sec-audit, /hack, /bounty kipleri.',
+          'Güvenli varsayılan (fail-closed) Scope Guard, gizlenmiş kanıt defteri, deterministik Markdown / SARIF 2.1.0 / HackerOne çıktısı ve fcode için /sec-audit, /hack, /bounty kipleri.',
         capabilities: [
           'Sıkı scope.toml izin ve ret listeleri, DNS sabitli SSRF kontrolleri',
           'Metadata ve link-local her zaman engelli; loopback açık bayrak ister',
@@ -1734,7 +1758,7 @@ export const tr: PortalCopy = {
       },
       {
         slug: 'fmath',
-        role: 'Kanıt taşıyan kesin matematik dikeyi',
+        role: 'Doğrulama kanıtı üreten matematik aracı',
         version: 'v0.1.0',
         status: 'Önizleme sürümü',
         accentName: 'Proof Cobalt',
@@ -1767,11 +1791,11 @@ export const tr: PortalCopy = {
         capabilities: [
           'Kipler, komutlar, MCP köprüsü ve 5 panelli doğrulanan manifest',
           'SHA-256 şema kilidi testleri ve panel sözleşmesi denetimi',
-          'Python ve Rust iskelet testleriyle kurulum betiği',
+          'Python ve Rust şablon testleriyle kurulum betiği',
           'WCAG AA kontrast kontrollü Steel Slate varsayılanları',
         ],
         boundary:
-          'v0.1.0 kaynak sürümü; ikili dosya içermez. Rust 1.90+ ile yeni dikey paketi iskelesi kurmak için kullanılır; son kullanıcı aracı değildir.',
+          'v0.1.0 kaynak sürümü; ikili dosya içermez. Rust 1.90+ ile yeni dikey paketi başlatmak için kullanılır; son kullanıcı aracı değildir.',
         links: [
           { label: 'GitHub', href: FOOTER_LINKS.verticalTemplate, external: true },
           { label: 'v0.1.0 sürümü', href: `${FOOTER_LINKS.verticalTemplate}/releases/tag/v0.1.0`, external: true },
@@ -1805,7 +1829,7 @@ export const tr: PortalCopy = {
   },
   principles: {
     kicker: '03 / ÇALIŞMA İLKELERİ',
-    title: 'Sıfır şişkinlik bir kuraldır.',
+    title: 'Hafif ve hızlı kalmak temel ilkedir.',
     lead: 'Hedef net: otonom ajanlar tam hızda, angarya yok. Şişkin çalışma zamanı, gizli telemetri ya da kanıtsız iddia yok.',
     items: [
       {
@@ -1829,12 +1853,12 @@ export const tr: PortalCopy = {
         body: 'Daemon’dan Tauri masaüstüne ve dikey araçlara kadar her şey Rust. Çalışma zamanı bağımlılık ağacında Python, Node ya da Electron sarmalayıcısı yok.',
       },
     ],
-    quote: 'Pano izlemek yerine diff okuyan mühendisler için.',
+    quote: 'Dashboard izlemek yerine diff okuyan mühendisler için.',
     quoteLabel: 'Çalışma notu',
   },
   evidence: {
     kicker: '04 / KANIT',
-    title: 'Yayında: fcode.',
+    title: 'Kararlı sürüm: fcode.',
     lead: 'Aşağıdaki her rakam herkese açık fcode deposundan ve güncel GitHub sürümünden gelir.',
     stats: [
       { id: 'release', value: '', label: 'Güncel sürüm', note: '' },
@@ -1844,7 +1868,7 @@ export const tr: PortalCopy = {
     ],
     releaseLabel: 'Güncel sürüm',
     publishedPrefix: 'Yayın tarihi',
-    releaseNotes: 'Sürüm notları',
+    releaseNotes: 'Swarmm notları',
     benchmarks: 'Benchmark sonuçları',
     standards: 'Açık standartlar',
     allReleases: 'Tüm sürümler',
@@ -1854,8 +1878,8 @@ export const tr: PortalCopy = {
   brand: {
     kicker: '05 / İSİM VE MARKA',
     title: 'Kodda resmi, üzerine gelince eğlenceli.',
-    p1: 'ftooling; paketlerde, DNS’te, kurulumlarda ve izin listelerinde resmi isim. Wordmark’a gelince ya da dokununca f*ck’li yazım çıkar: gece 02.00’de kırılan bir sürüm derlemesinin sesi.',
-    p2: 'Aynı kural her üründe geçerli. fcode, fsecurity, fmath, vertical-template ve freverse; ikililerde, depolarda, URL’lerde, kurulumlarda ve arama sonuçlarında hep sade kalır. Eğlenceli yazım isteğe bağlıdır, hiçbir komuta girmez.',
+    p1: 'Logo üzerine gelindiğinde markanın esprili açılımı görünür; komutlarda, paketlerde ve CLI çıktılarında yalnızca fcode / ftooling kullanılır.',
+    p2: 'fcode, fsecurity, fmath, vertical-template ve freverse ikililerde, depolarda, URL’lerde, kurulumlarda ve arama sonuçlarında hep sade kalır.',
     familyTitle: 'Altı işaret, tek siluet.',
     familyNote: 'Her ürün çentikli f siluetini korur ve tek bir geometrik imza ekler: fcode için yuvarlak çubuk, fsecurity için denetim üçgeni, fmath için eğik çizgi, vertical-template için katmanlı çubuklar, freverse için ters chevron.',
     repoLink: 'ftooling/brand',
@@ -1864,14 +1888,14 @@ export const tr: PortalCopy = {
     tiles: {
       ftooling: { role: 'Çatı kuruluş. Obsidian Dark ve Bone Light, Signal Red', status: 'Çatı kuruluş' },
       fcode: { role: 'Cerrahi diff’ler, hız, hızlı derleme', status: 'Yayında' },
-      fsecurity: { role: 'Kapalı kalan kapsam, kanıt defteri', status: 'Önizleme' },
+      fsecurity: { role: 'Güvenli varsayılan kapsam, kanıt defteri', status: 'Önizleme' },
       fmath: { role: 'Kesin rasyoneller, Lean 4 QED kapısı', status: 'Önizleme' },
-      'vertical-template': { role: 'Vertical Pack v2 iskelesi', status: 'Şablon' },
+      'vertical-template': { role: 'Vertical Pack v2 şablonu', status: 'Şablon' },
       freverse: { role: 'Statik tersine mühendislik, kanıt defteri', status: 'Önizleme' },
     },
   },
   faq: {
-    kicker: '06 / SSS',
+    kicker: '07 / SSS',
     title: 'Kısa ve net yanıtlar.',
     lead: 'Kurulumdan önce mühendislerin sorduğu sorulara kısa yanıtlar.',
     items: [
@@ -1889,7 +1913,7 @@ export const tr: PortalCopy = {
       },
       {
         q: 'fsecurity, fmath, freverse ve vertical-template kurulabilir mi?',
-        a: 'v0.1.0 GitHub sürümlerini yayınlarlar. fsecurity Linux x86_64 arşivi; fmath Linux fmath ve fmath-mcp ikilileriyle eklenti paketini yayınlar; freverse freverse, freverse-mcp ve eklenti paketini içeren Linux x86_64 arşivini yalnızca statik ve kapalı kalan sınırla yayınlar. Üçünde de SHA256SUMS.txt vardır ve diğer platformlarda Rust 1.90+ ile kaynaktan derlenir. vertical-template ikili dosya içermeyen v0.1.0 kaynak sürümüdür.',
+        a: 'v0.1.0 GitHub sürümlerini yayınlarlar. fsecurity Linux x86_64 arşivi; fmath Linux fmath ve fmath-mcp ikilileriyle eklenti paketini yayınlar; freverse freverse, freverse-mcp ve eklenti paketini içeren Linux x86_64 arşivini yalnızca statik ve fail-closed sınırla yayınlar. Üçünde de SHA256SUMS.txt vardır ve diğer platformlarda Rust 1.90+ ile kaynaktan derlenir. vertical-template ikili dosya içermeyen v0.1.0 kaynak sürümüdür.',
       },
       {
         q: 'Bir fcode sürümünü nasıl doğrularım?',
@@ -1898,13 +1922,13 @@ export const tr: PortalCopy = {
     ],
   },
   footer: {
-    tagline: 'Otonom ajanlar için yerel Rust araçları.',
+    tagline: 'ftooling: yerel Rust ile geliştirilen otonom mühendislik araçları.',
     productsTitle: 'Ürünler',
     orgTitle: 'Kuruluş',
     statusTitle: 'Durum',
     docs: 'fcode dokümanları',
     github: 'GitHub’da fcode',
-    releases: 'Sürümler',
+    releases: 'Swarmmler',
     benchmarks: 'Benchmark sonuçları',
     blog: 'Mühendislik blogu',
     brandRepo: 'ftooling/brand',

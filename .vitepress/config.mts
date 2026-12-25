@@ -42,7 +42,7 @@ const BLOG_TITLE: Record<BlogLocale, string> = {
 }
 const BLOG_DESCRIPTION: Record<BlogLocale, string> = {
   en: 'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
-  tr: 'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için kapalı kalan alan dikeyleri.',
+  tr: 'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri.',
 }
 const BLOG_INDEX: Record<BlogLocale, string> = {
   en: '/blog/',

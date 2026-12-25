@@ -1,16 +1,16 @@
 ---
 layout: post
 locale: tr
-title: Vertical Pack’ler ve kapalı kalan alan araçları
-description: "fcode Vertical Pack v2 sözleşmesi: ana makinenin çizdiği bildirimsel paneller, yetenek alt kümesi denetimi ve stdio MCP köprülerine oturum çalışma dizini aktarımı; fsecurity Scope Guard ve fmath kanıt kapıları üzerinden anlatım."
+title: Vertical Pack’ler ve fail-closed alan araçları
+description: "fcode Vertical Pack v2 sözleşmesi: host tarafından çizilen bildirimsel paneller, yetenek alt kümesi denetimi ve stdio MCP köprülerine oturum çalışma dizini aktarımı; fsecurity Scope Guard ve fmath kanıt kapıları üzerinden anlatım."
 date: 2026-12-23
 readingMinutes: 9
 tags: ["Vertical Pack’ler", Güvenlik, Biçimsel Yöntemler]
 ---
 
-Dosya düzenleyebilen ve terminal komutları çalıştırabilen bir kodlama ajanı genel amaçlı bir ana makinedir. Alan araçları istemden fazlasını ister: bir güvenlik denetçisi kapsam koruması ve bulgu defteri ister; bir ispat yardımcısı kesin aritmetik ve `sorry` ifadesini reddeden bir QED kapısı ister. Bunları eklemenin cazip yolu her eklenti için gömülü bir webview olurdu. Bu, keyfi arayüz sağlar ama karşılığında tarayıcı korumalı alanı, ikinci bir stil sistemi ve güvenilir denetimlerin yanında her şeyi çizebilen paneller demektir.
+Dosya düzenleyebilen ve terminal komutları çalıştırabilen bir kodlama ajanı genel amaçlı bir host’tur. Alan araçları istemden fazlasını ister: bir güvenlik denetçisi kapsam koruması ve bulgu defteri ister; bir ispat yardımcısı kesin aritmetik ve `sorry` ifadesini reddeden bir QED kapısı ister. Bunları eklemenin cazip yolu her eklenti için gömülü bir webview olurdu. Bu, keyfi arayüz sağlar ama karşılığında tarayıcı korumalı alanı, ikinci bir stil sistemi ve güvenilir denetimlerin yanında her şeyi çizebilen paneller demektir.
 
-fcode v1.0.6, `docs/adr/0017-vertical-packs-and-declarative-ui-panels.md` içinde daha sıkı yolu seçiyor: eklentiler niyetini bildirir ve sınırlı JSON döndürür; her pikseli ana makine çizer ve her denetimin sahibi odur. Masaüstü ve Ratatui TUI aynı panel verisini farklı şablonlarla işler. Masaüstü webview’inde ya da terminalde eklenti kaynaklı HTML, betik, stil veya ham CSS yoktur.
+fcode v1.0.6, `docs/adr/0017-vertical-packs-and-declarative-ui-panels.md` içinde daha sıkı yolu seçiyor: eklentiler niyetini bildirir ve sınırlı JSON döndürür; her pikseli host çizer ve her denetimin sahibi odur. Masaüstü ve Ratatui TUI aynı panel verisini farklı şablonlarla işler. Masaüstü webview’inde ya da terminalde eklenti kaynaklı HTML, betik, stil veya ham CSS yoktur.
 
 Bu yazı v2 manifest sözleşmesini, onun üzerine kurulmuş üç gerçek dikeyi (`fsecurity`, `fmath` ve `freverse`), stdio MCP köprüleri için `cwd` aktarım düzeltmesini ve tasarımın bilinçli olarak dar kaldığı yerleri ele alıyor.
 
@@ -43,21 +43,21 @@ source_command = "panel-scope-guard"
 refresh_on = "session_start"
 ```
 
-`crates/fcode-plugin/src/manifest.rs` içindeki ana makine doğrulayıcısı ve `crates/fcode-daemon/src/verticals.rs` içindeki çalışma zamanı, herhangi bir şey çalışmadan önce izin listelerini uygular:
+`crates/fcode-plugin/src/manifest.rs` içindeki host doğrulayıcısı ve `crates/fcode-daemon/src/verticals.rs` içindeki çalışma zamanı, herhangi bir şey çalışmadan önce izin listelerini uygular:
 
 - Üst düzey yetenekler kapalı bir kümeden gelmelidir: `process`, `files`, `network`, `tools.register`, `commands.register`, `middleware.tool`, `ui.settings`, `ui.panels`, `vertical.mode`, `automation.trigger`, `mcp.bridge`.
 - Bir `[vertical]` bloğu `ui.panels` gerektirir; boş olmayan `[[modes]]` `vertical.mode` gerektirir; `[[mcp_bridges]]` `mcp.bridge` gerektirir.
 - Her kipin `required_capabilities` listesi üst düzey `capabilities` listesinin alt kümesi olmalıdır. Gereksinimi eksik bir kip etkinleştirilirse `mode_capability_missing` hatası verilir.
 - `permission_profile` değerlerinden biri `ask`, `plan`, `auto-edit` ya da `swarm-auto` olabilir. Bir vertical kipi oturumun açık `runtime_mode` tavanını aşamaz.
 - Panel `slot` değeri `sidebar`, `inspector`, `topbar_badge`, `workbench_tab` olabilir. Panel `kind` değeri `status_ledger`, `key_value`, `table`, `log_stream`, `action_bar` olabilir. `refresh_on` değeri `session_start`, `turn_end`, `manual` olabilir.
-- Bir panelin tam olarak tek bir kaynağı vardır: `source_command` ya da `source_mcp_tool`, ikisi birden değil. Bildirimsel `actions` taşıyan bir `action_bar` ikisine de sahip olmayabilir çünkü yükü ana makine kendisi kurar.
+- Bir panelin tam olarak tek bir kaynağı vardır: `source_command` ya da `source_mcp_tool`, ikisi birden değil. Bildirimsel `actions` taşıyan bir `action_bar` ikisine de sahip olmayabilir çünkü yükü host kendisi kurar.
 - Komut panel kaynakları bildirilen komutu bildirilen `args` ve boş bir ek argüman vektörüyle çalıştırır. MCP panel kaynakları `{}` ile çağrılır ve bir oturum gerektirir. Bu önemlidir çünkü panel kimliğine ihtiyaç duyan `panel_snapshot` gibi bir araç genel MCP kaynağı olarak kullanılamaz; her panelin panel kimliği `args` içine gömülmüş kendi komut girdisine ihtiyacı vardır.
 
 ## Panel verisi sınırlı JSON’dur
 
-Her panel ortak bir tel biçimi döndürür: `schema_version: 1` ve bir `kind`. Ana makine yükü herhangi bir işleyici görmeden önce doğrular: en fazla 256 KiB, liste başına en fazla 500 girdi, tablo satırları sütun sayısıyla eşleşir, dize hücreleri 8192 karakterle sınırlıdır ve yalnızca bilinen ton ve düzeyler kabul edilir. Getirmelerin 15 saniye zaman aşımı vardır.
+Her panel ortak bir wire format döndürür: `schema_version: 1` ve bir `kind`. Host yükü herhangi bir işleyici görmeden önce doğrular: en fazla 256 KiB, liste başına en fazla 500 girdi, tablo satırları sütun sayısıyla eşleşir, dize hücreleri 8192 karakterle sınırlıdır ve yalnızca bilinen ton ve düzeyler kabul edilir. Getirmelerin 15 saniye zaman aşımı vardır.
 
-Ana makine işlediği her değeri kaçışlar. Bir eklenti işaretleme enjekte edemez. Vurgu rengi `#RRGGBB` olarak doğrulanır ve yalnızca ana makineye ait bir CSS özel değişkeni (`--vertical-accent`) üzerinden uygulanır. Masaüstü panelleri ana makineye ait yuvalarda işler; TUI etkin dikey rozetini başlığında gösterir ve panel verisini bir `/panels` katmanında sunar. Panel eylemleri ve kip eğik çizgi komutları her iki yüzeyden de aynı daemon API’lerini çağırır.
+Host işlediği her değeri kaçışlar. Bir eklenti işaretleme enjekte edemez. Vurgu rengi `#RRGGBB` olarak doğrulanır ve yalnızca host’a ait bir CSS özel değişkeni (`--vertical-accent`) üzerinden uygulanır. Masaüstü panelleri host’a ait yuvalarda işler; TUI etkin dikey rozetini başlığında gösterir ve panel verisini bir `/panels` katmanında sunar. Panel eylemleri ve kip eğik çizgi komutları her iki yüzeyden de aynı daemon API’lerini çağırır.
 
 Dikkate değer bir güven kuralı daha var: MCP kaynaklı paneller, onay gerektiren oturumlarda güven ister. Güvenilmeyen bir MCP aracından veri çekebilen bir panel, oturum izin verene kadar engellenir. Panel komutu ve eklenti çalışma alanı doğrulayıcıları ayrıca fcode’un kendi yapılandırma ya da veri dizinlerindeki yolları reddeder.
 
@@ -109,7 +109,7 @@ Deftere giren bir bulgu deterministik bir tekilleştirme anahtarı (`sha256(modu
 - `/hack`, `permission_profile = "ask"`: yukarıdaki Scope Guard akışı. Varsayılan pasif; etkin ve derin sondalar eşleşen kapsam bayrakları ister.
 - `/bounty`, `permission_profile = "ask"`: ilke öncelikli triyaj ve açıklama taslağı; aynı defter anahtarlarıyla yinelenenleri önleme.
 
-10 şema kilitli MCP aracı (araç şemaları `schema-lock.json` dosyasından saparsa sunucu başlamayı reddeder) ve dört panel bildirir: `scope_guard_status` (üst çubuk durum defteri), `findings_table` (denetçi tablosu), `attack_surface` (çalışma tezgahı tablosu) ve `report_actions` (ana makinenin kurduğu eylem çubuğu). `plugin_contract.rs` testi yuva ve tür izin listelerini, panel başına tek kaynağı, bildirilen komut başvurularını, yetenek alt kümelerini ve belge uyumunu denetler.
+10 şema kilitli MCP aracı (araç şemaları `schema-lock.json` dosyasından saparsa sunucu başlamayı reddeder) ve dört panel bildirir: `scope_guard_status` (üst çubuk durum defteri), `findings_table` (denetçi tablosu), `attack_surface` (çalışma tezgahı tablosu) ve `report_actions` (host’un kurduğu eylem çubuğu). `plugin_contract.rs` testi yuva ve tür izin listelerini, panel başına tek kaynağı, bildirilen komut başvurularını, yetenek alt kümelerini ve belge uyumunu denetler.
 
 Dürüst kapsam sınırı CLI’da da vardır. `fsecurity doctor`, `nuclei`, `nmap`, `ffuf`, `semgrep`, `cargo-audit` ve `osv-scanner` gibi harici araçları listeler ve eksik ikilileri kapsam boşlukları olarak bildirir. Bağdaştırıcılar araç çıktısı uydurmaz. Harici bağdaştırıcılar tipli argv alır (asla terminal yorumlayıcısı), başlatmadan önce kapsamı doğrular ve ağa çıkmak için `FSECURITY_ENABLE_DEPENDENCY_AUDIT=1` ya da `FSECURITY_ENABLE_NPM_AUDIT=1` ister.
 
@@ -148,11 +148,11 @@ $ fmath check-equiv "(x + 1)^2" "x^2 + 2*x + 2" --json
 
 `sin` ve `sqrt` örneklenir ve isteğe bağlı SymPy bağdaştırıcısı kurulup istenmedikçe `unknown` olarak kalır. Örnekleme asla ispata dönüşmez. SymPy köprüsü, Rust ayrıştırıcısının oluşturduğu izin listesine tabi bir JSON AST’yi `python3 -I -B -c` ile çalışan sabit bir betiğe gönderir; girdi üzerinde asla `sympify`, `eval` ya da `exec` çağırmaz.
 
-Lean 4 kapısı, kapalı kalma kurallarının en sıkı olduğu yerdir. `fmath verify-lean` bir kaynak dizesi ya da çalışma alanı içindeki bir dosya kabul eder, yalıtılmış geçici bir `.lean` dosyası yazar, zaman aşımı ve çıktı sınırlarını uygular ve adlandırılmış her teorem ya da lemma için `#print axioms name` ekler. Bir sonuç yalnızca tüm bunlar sağlandığında `qed_formal` olur:
+Lean 4 kapısı, fail-closed kuralların en sıkı olduğu yerdir. `fmath verify-lean` bir kaynak dizesi ya da çalışma alanı içindeki bir dosya kabul eder, yalıtılmış geçici bir `.lean` dosyası yazar, zaman aşımı ve çıktı sınırlarını uygular ve adlandırılmış her teorem ya da lemma için `#print axioms name` ekler. Bir sonuç yalnızca tüm bunlar sağlandığında `qed_formal` olur:
 
 1. Lean hata tanılaması olmadan başarıyla çıkar.
 2. Yorumlar ya da dizeler dışında hiçbir `sorry` ya da `admit` tanımlayıcısı geçmez.
-3. En az bir adlandırılmış `theorem` ya da `lemma` vardır. Yalnızca anonim `example` içeren dosyalar kapalı kalır.
+3. En az bir adlandırılmış `theorem` ya da `lemma` vardır. Yalnızca anonim `example` içeren dosyalar fail-closed reddedilir.
 4. Adlandırılmış her bildirimin bir `#print axioms` raporu vardır.
 5. Bildirilen her aksiyom onaylı izin listesindedir (varsayılan olarak `propext`, `Classical.choice`, `Quot.sound`).
 6. Hiçbir yerde `sorryAx`, `admit` ya da onaysız bir aksiyom geçmez.
@@ -181,17 +181,17 @@ Paket `/math` ve `/prove` kiplerini, 11 şema kilitli MCP aracını ve dört pan
 
 ## Şablon ve sıradaki dikey
 
-`vertical-template`, `github.com/ftooling/vertical-template` adresindeki yeniden kullanılabilir başlangıç noktasıdır. v0.1.0 sürümü ikili dosya içermeyen bir kaynak sürümüdür; yeni bir dikeyi Rust 1.90+ ve depoya işlenmiş Python betiğiyle kurun. Bir `vertical-core` kimlik ve panel sözleşmesi, `panel_snapshot` ve `vertical_info` sunan bir `rmcp` 3.14 stdio sunucusu, SHA-256 şema kilidi testleri, izin verilen her türü kapsayan beş panelli doğrulanmış bir `fcode-plugin.toml` ve Python ile Rust iskelet testleri taşıyan bir Python kurulum betiği içerir. Varsayılanları Steel Slate (`#64748B`, koyu mürekkep `#94A3B8`, açık mürekkep `#475569`) ve inceleme sırasında reddedilen mor varsayılanlar yerine kontrast testleridir.
+`vertical-template`, `github.com/ftooling/vertical-template` adresindeki yeniden kullanılabilir başlangıç noktasıdır. v0.1.0 sürümü ikili dosya içermeyen bir kaynak sürümüdür; yeni bir dikeyi Rust 1.90+ ve depoya işlenmiş Python betiğiyle kurun. Bir `vertical-core` kimlik ve panel sözleşmesi, `panel_snapshot` ve `vertical_info` sunan bir `rmcp` 3.14 stdio sunucusu, SHA-256 şema kilidi testleri, izin verilen her türü kapsayan beş panelli doğrulanmış bir `fcode-plugin.toml` ve Python ile Rust şablon testleri taşıyan bir Python kurulum betiği içerir. Varsayılanları Steel Slate (`#64748B`, koyu mürekkep `#94A3B8`, açık mürekkep `#475569`) ve inceleme sırasında reddedilen mor varsayılanlar yerine kontrast testleridir.
 
-`freverse` (`f*ckreverse`), v0.1.0’da statik öncelikli tersine mühendislik dikeyidir ve [github.com/ftooling/freverse](https://github.com/ftooling/freverse) adresinde yayınlanır. v0.1.0 GitHub sürümü `freverse`, `freverse-mcp`, eklenti paketi ve `SHA256SUMS.txt` içeren `freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz` arşivini yayınlar; diğer platformlarda Rust 1.90+ ile kaynaktan derleyin. ELF32/64, PE32/PE32+ ve Mach-O 32/64 dosyalarını saf Rust `goblin` 0.10.7 ile ayrıştırır, bölümleri Shannon entropisi ve pack şüphesiyle raporlar, sınırlı import/export/sembol ve ASCII/UTF-16LE string çıkarır, NX/PIE/RELRO/stack-canary kanıtını dürüstçe verir ve hedefleri, notları, hipotezleri `.freverse/ledger.sqlite` içinde tutar. 10 şema kilitli MCP aracı, dört bildirimsel panel (`binary_status`, `sections_entropy`, `findings_notes`, `reverse_actions`) ve `/reverse` ile `/decompile` kipleri sunar. Vurgu rengi Acid Lime `#84CC16` ve M0 sınırı katıdır: çıktılar bayt olarak ayrıştırılır, asla çalıştırılmaz, hata ayıklanmaz ya da öykünülmez; dinamik istekler `dynamic_disabled` ile kapalı kalır.
+`freverse` (`f*ckreverse`), v0.1.0’da statik öncelikli tersine mühendislik dikeyidir ve [github.com/ftooling/freverse](https://github.com/ftooling/freverse) adresinde yayınlanır. v0.1.0 GitHub sürümü `freverse`, `freverse-mcp`, eklenti paketi ve `SHA256SUMS.txt` içeren `freverse-v0.1.0-x86_64-unknown-linux-gnu.tar.gz` arşivini yayınlar; diğer platformlarda Rust 1.90+ ile kaynaktan derleyin. ELF32/64, PE32/PE32+ ve Mach-O 32/64 dosyalarını saf Rust `goblin` 0.10.7 ile ayrıştırır, bölümleri Shannon entropisi ve pack şüphesiyle raporlar, sınırlı import/export/sembol ve ASCII/UTF-16LE string çıkarır, NX/PIE/RELRO/stack-canary kanıtını dürüstçe verir ve hedefleri, notları, hipotezleri `.freverse/ledger.sqlite` içinde tutar. 10 şema kilitli MCP aracı, dört bildirimsel panel (`binary_status`, `sections_entropy`, `findings_notes`, `reverse_actions`) ve `/reverse` ile `/decompile` kipleri sunar. Vurgu rengi Acid Lime `#84CC16` ve M0 sınırı katıdır: çıktılar bayt olarak ayrıştırılır, asla çalıştırılmaz, hata ayıklanmaz ya da öykünülmez; dinamik istekler `dynamic_disabled` ile fail-closed reddedilir.
 
 ## Çalışmadan önce ne başarısız oldu
 
 İki uygulama ayrıntısını açıkta tutmakta fayda var:
 
-- **Yetenek alt kümeleri gerçek bir hatayı yakaladı.** `fsecurity`’nin `/hack` ve `/bounty` kipleri `["mcp.bridge", "network", "process"]` gerektirir, ancak ilk manifest üst düzey `capabilities` listesinde `network` değerini atlamıştı. Sözleşme testi ve ana makine doğrulayıcısı bu uyuşmazlığı `mode_capability_missing` ile reddeder. Düzeltme `network` değerini bildirmek ve `plugin_contract.rs` içine açık bir alt küme testi eklemek oldu.
-- **Panel komut argümanları manifestte yer alır.** Ana makine bir panel komutunu bildirilen argümanları ve boş bir ek argüman vektörüyle çalıştırır, MCP panel kaynaklarını `{}` ile çağırır. Genel bir `panel_snapshot` MCP aracı ana makinenin MCP kaynak yolundan panel kimliği alamaz, bu yüzden her panel `args = ["panel", "--panel", "findings_table"]` gibi kendi komut girdisini bildirir. `action_bar` panelinin hiç kaynağı yoktur; yükünü ana makine bildirilen eylemlerden kurar.
+- **Yetenek alt kümeleri gerçek bir hatayı yakaladı.** `fsecurity`’nin `/hack` ve `/bounty` kipleri `["mcp.bridge", "network", "process"]` gerektirir, ancak ilk manifest üst düzey `capabilities` listesinde `network` değerini atlamıştı. Sözleşme testi ve host doğrulayıcısı bu uyuşmazlığı `mode_capability_missing` ile reddeder. Düzeltme `network` değerini bildirmek ve `plugin_contract.rs` içine açık bir alt küme testi eklemek oldu.
+- **Panel komut argümanları manifestte yer alır.** Host bir panel komutunu bildirilen argümanları ve boş bir ek argüman vektörüyle çalıştırır, MCP panel kaynaklarını `{}` ile çağırır. Genel bir `panel_snapshot` MCP aracı host’un MCP kaynak yolundan panel kimliği alamaz, bu yüzden her panel `args = ["panel", "--panel", "findings_table"]` gibi kendi komut girdisini bildirir. `action_bar` panelinin hiç kaynağı yoktur; yükünü host bildirilen eylemlerden kurar.
 
-Ana makineye ait modelin takası, bir dikeyin kendine özgü görsel efektler ya da özel bir widget araç takımı gönderememesidir. Karşılığında masaüstü ve TUI aynı veriyi işler, eklentiler işaretleme enjekte edemez, yükler sınırlı kalır ve her yetenek tek bir manifest farkında görünür.
+Host’a ait modelin takası, bir dikeyin kendine özgü görsel efektler ya da özel bir widget araç takımı gönderememesidir. Karşılığında masaüstü ve TUI aynı veriyi işler, eklentiler işaretleme enjekte edemez, yükler sınırlı kalır ve her yetenek tek bir manifest farkında görünür.
 
-Kaynak ve sözleşmeler: [fsecurity](https://github.com/ftooling/fsecurity), [fmath](https://github.com/ftooling/fmath), [freverse](https://github.com/ftooling/freverse), [vertical-template](https://github.com/ftooling/vertical-template) ve fcode ana makinesi: <a href="https://ftooling.dev/fcode/tr/" target="_self">ftooling.dev/fcode/tr/</a>. `fsecurity`, `fmath` ve `freverse` `SHA256SUMS.txt` ile Linux v0.1.0 önizleme dosyaları yayınlar; `vertical-template` ikili dosya içermeyen bir v0.1.0 kaynak sürümü yayınlar.
+Kaynak ve sözleşmeler: [fsecurity](https://github.com/ftooling/fsecurity), [fmath](https://github.com/ftooling/fmath), [freverse](https://github.com/ftooling/freverse), [vertical-template](https://github.com/ftooling/vertical-template) ve fcode host’u: <a href="https://ftooling.dev/fcode/tr/" target="_self">ftooling.dev/fcode/tr/</a>. `fsecurity`, `fmath` ve `freverse` `SHA256SUMS.txt` ile Linux v0.1.0 önizleme dosyaları yayınlar; `vertical-template` ikili dosya içermeyen bir v0.1.0 kaynak sürümü yayınlar.

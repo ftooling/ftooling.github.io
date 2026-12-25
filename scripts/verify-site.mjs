@@ -11,6 +11,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { auditMediaDir } from './media-gate.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -733,7 +734,7 @@ const BLOG_COPY = {
     altLocale: 'en_US',
     title: 'Mühendislik blogu · ftooling',
     description:
-      'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için kapalı kalan alan dikeyleri.',
+      'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri.',
     ogImage: 'https://ftooling.dev/og-image-tr.png',
     ogAlt:
       'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve freverse v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu.',
@@ -1078,7 +1079,7 @@ function checkPortalExtras(rel, html, release, locale) {
     if (!html.includes(`data-surface-card="${id}"`)) fail(`SURFACES: ${rel} missing card ${id}`)
   }
   for (const needle of [
-    'preload="none"',
+    'preload="metadata"',
     '/demo/tui-welcome.webm',
     '/demo/tui-welcome.mp4',
     '/demo/card/desktop-sessions.webp',
@@ -1104,7 +1105,9 @@ function checkPortalExtras(rel, html, release, locale) {
     'acp',
     'lean4',
     'z3',
+    'opentelemetry',
     'github',
+    'actions',
     'cloudflare',
     'signpath',
     'openai',
@@ -1196,6 +1199,9 @@ function main() {
   checkSitemap(release)
   checkPublicFiles(release)
   checkSurfaceMediaBudget()
+  for (const result of auditMediaDir(path.join(DIST, 'demo'), { labelPrefix: 'demo/' })) {
+    for (const finding of result.findings) fail(`MEDIA_GATE: ${finding}`)
+  }
 
   if (errors.length > 0) {
     for (const item of errors) console.error(item)
