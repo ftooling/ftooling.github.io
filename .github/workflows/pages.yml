@@ -35,6 +35,10 @@ jobs:
         run: |
           corepack enable
           corepack prepare pnpm@10.15.0 --activate
+      - name: Install media gate tools (ImageMagick and ffmpeg)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends imagemagick ffmpeg
       - name: Build site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
