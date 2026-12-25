@@ -575,7 +575,11 @@ async function runThemeAndMobileFlow(browser) {
   const input = searchPage.locator('#localsearch-input')
   await input.waitFor({ state: 'visible' })
   await input.fill('benchmark')
-  await searchPage.waitForTimeout(400)
+  await searchPage
+    .locator('.VPLocalSearchBox .result')
+    .first()
+    .waitFor({ state: 'visible', timeout: 10000 })
+    .catch(() => {})
   const results = await searchPage.locator('.VPLocalSearchBox .result').count()
   record('SEARCH', results > 0, `search modal returned ${results} results for benchmark`)
   await searchPage.keyboard.press('Escape')
