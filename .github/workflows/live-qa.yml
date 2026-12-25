@@ -5,7 +5,7 @@ on:
   schedule:
     # Daily live QA watchdog at 05:30 UTC.
     - cron: "30 5 * * *"
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] post-deploy verification only; no untrusted checkout
     workflows: ["Deploy site to GitHub Pages"]
     types: [completed]
 
@@ -38,6 +38,10 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Install media gate tools (ImageMagick and ffmpeg)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends imagemagick ffmpeg
       - name: Run live QA watchdog
         run: node scripts/live-qa.mjs --json live-qa-report.json
       - name: Upload live QA report
