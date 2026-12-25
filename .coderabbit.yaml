@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Furkan Köykıran
+inheritance: true
+
+reviews:
+  tools:
+    oxc:
+      enabled: true
+    stylelint:
+      enabled: true
+  path_instructions:
+    - path: ".vitepress/theme/**"
+      instructions: |
+        Never apply CSS `text-transform: uppercase` to English brand, product, OS, or technical identifiers on Turkish pages (prevents Turkish dotted-I rendering bugs).
+        Enforce zero third-party runtime requests, self-hosted fonts only, no purple/violet/indigo gradients, and `target="_self"` on internal cross-site links (`/`, `/tr/`, `/fcode/`, `/fcode/tr/`).
+        Keep hover `<video>` elements muted, loop, playsinline with non-empty WebM/MP4 sources and `prefers-reduced-motion` safety.
+    - path: "{blog,tr/blog}/**/*.md"
+      instructions: |
+        Verify truthful release/status claims, valid frontmatter, working internal links, zero U+2014 em-dashes, and zero leaked private infrastructure or personal paths.
+        On Turkish pages (`tr/blog/`), preserve natural senior engineering Turkish tone.
+    - path: "scripts/**/*.mjs"
+      instructions: |
+        Keep media anomaly gates, Playwright QA flows, and site verification strict; never weaken thresholds or swallow errors to fake a green check.
