@@ -64,7 +64,7 @@ Sürümün diğer yarısı, daemon’un ret ve eşzamanlılık altında doğru d
 
   <rect x="524" y="232" width="326" height="68" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
   <text x="687" y="260" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12">Windows: çalışma alanına özel AppContainer</text>
-  <text x="687" y="280" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">ACL’ler + yetenek SID’leri + kapanışta öldüren Job Object</text>
+  <text x="687" y="280" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">ACL + yetenek SID + kapanışta Job Object</text>
 </svg>
 <figcaption>Daemon bir aracın kendi kendini sınırlandırmasını istemez. Yerel shell komutlarını, tek başarı yolu alt süreci yerel işletim sistemi sandbox’ında çalıştırmak olan tek bir yardımcıdan geçirir.</figcaption>
 </figure>

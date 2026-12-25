@@ -3076,6 +3076,7 @@ body.menu-open {
 }
 
 .post-body div[class*='language-'] {
+  position: relative;
   margin-top: 1.4rem;
   overflow: hidden;
   border: 1px solid var(--ft-code-border);
@@ -3083,9 +3084,72 @@ body.menu-open {
   background: var(--ft-code-bg);
 }
 
+.post-body div[class*='language-'] > span.lang {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.85rem;
+  right: auto;
+  z-index: 2;
+  font-family: var(--ft-font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ft-text-3);
+  pointer-events: none;
+}
+
+.post-body div[class*='language-'] > button.copy {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.65rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 44px;
+  height: 24px;
+  padding: 0 0.45rem;
+  border: 1px solid var(--ft-border);
+  border-radius: 4px;
+  background: var(--ft-bg-alt);
+  font-family: var(--ft-font-mono);
+  font-size: 0.62rem;
+  line-height: 1;
+  color: var(--ft-text-2);
+  cursor: pointer;
+  opacity: 0.9;
+}
+
+.post-body div[class*='language-'] > button.copy::after {
+  content: 'Copy';
+}
+
+.post-body div[class*='language-'] > button.copy.copied {
+  border-color: var(--ft-accent);
+  color: var(--ft-accent-ink);
+}
+
+.post-body div[class*='language-'] > button.copy.copied::after {
+  content: 'Copied';
+}
+
+html[lang^='tr'] .post-body div[class*='language-'] > button.copy::after {
+  content: 'Kopyala';
+}
+
+html[lang^='tr'] .post-body div[class*='language-'] > button.copy.copied::after {
+  content: 'Kopyalandı';
+}
+
+.post-body div[class*='language-'] > button.copy:hover {
+  border-color: var(--ft-accent);
+  color: var(--ft-text-1);
+}
+
 .post-body div[class*='language-'] pre {
   margin: 0;
-  padding: 1rem 1.05rem;
+  padding: 2.15rem 1.05rem 1rem;
   overflow-x: auto;
   background: transparent;
   font-family: var(--ft-font-mono);
@@ -3247,22 +3311,30 @@ body.menu-open {
 .post-body .post-compare table {
   display: table;
   width: 100%;
-  min-width: 700px;
+  min-width: 0;
   margin: 0;
   overflow: visible;
   border-collapse: collapse;
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: 0.76rem;
+  line-height: 1.48;
+  table-layout: auto;
 }
 
 .post-body .post-compare th,
 .post-body .post-compare td {
-  padding: 0.62rem 0.72rem;
+  padding: 0.5rem 0.55rem;
   border: 0;
   border-right: 1px solid var(--ft-border);
   border-bottom: 1px solid var(--ft-border);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .post-body .post-compare table {
+    min-width: 620px;
+  }
 }
 
 .post-body .post-compare th {
@@ -3435,10 +3507,11 @@ body.menu-open {
 .post-cta-command code {
   flex: 1;
   min-width: 0;
-  overflow-x: auto;
-  white-space: nowrap;
+  overflow-x: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-family: var(--ft-font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   line-height: 1.5;
   color: var(--ft-text-1);
 }
