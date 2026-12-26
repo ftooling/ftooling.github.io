@@ -504,7 +504,7 @@ export const en: PortalCopy = {
         title: 'fcode / cli + journal',
         meta: 'CLI / TUI / Desktop',
         summary:
-          'One event-sourced daemon behind the CLI, Ratatui TUI, and Tauri v2 desktop app. v1.0.6 adds Vertical Pack v2 panels, session notes, detached turns, and MCP bridge session cwd.',
+          'One event-sourced daemon behind the CLI, Ratatui TUI, and Tauri v2 desktop app. v1.0.7 adds OS shell sandboxing, multi-repo diagnostics, active-turn queueing, native black-box evals, and hardened installers.',
         steps: [
           {
             command: 'fcode --version',
@@ -760,7 +760,7 @@ export const en: PortalCopy = {
           {
             src: '/demo/card/tui-welcome.webp',
             label: 'Welcome capture',
-            alt: 'fcode Ratatui terminal UI welcome screen showing version 1.0.6 and a session prompt.',
+            alt: 'fcode Ratatui terminal UI welcome screen with a session prompt.',
           },
         ],
         video: {
@@ -948,7 +948,7 @@ export const en: PortalCopy = {
     accentLabel: 'Accent',
     licenseLabel: 'License',
     statusShipped: 'Shipped',
-    highlightsLabel: 'v1.0.6 highlights',
+    highlightsLabel: 'v1.0.7 highlights',
     capabilitiesLabel: 'Capabilities',
     boundaryLabel: 'Boundary',
     releasesLabel: 'Release notes',
@@ -961,10 +961,10 @@ export const en: PortalCopy = {
       release: 'Release notes',
       platforms: 'Linux / macOS / Windows',
       highlights: [
-        'Vertical Pack v2 + declarative UI panels: host-rendered, bounded JSON panels in Desktop and TUI.',
-        'Detached background turns: daemon-owned tasks survive window close or disconnect with SSE replay.',
-        'Per-session notes: SQLite session_notes, CLI fcode notes, TUI /note, Desktop inspector, transcript export.',
-        'MCP bridge session cwd: stdio bridges inherit the canonical session workspace, never config or data dirs.',
+        'OS shell sandboxing: Linux Landlock, macOS Seatbelt SBPL, and Windows AppContainer inside a kill-on-close Job Object.',
+        'Multi-repo diagnostics and active-turn queueing: canonical active-repo selection and FIFO enqueueing on HTTP 409 SessionBusy.',
+        'Native black-box evals: zero-Python crates/fcode-eval runs 5 scenarios against real binaries with CTRF output.',
+        'Hardened installers and checksums: install.sh and install.ps1 parse bare and ./ SHA256SUMS.txt formats with fail-closed checks.',
         'SignPath Foundation test-signing verified. Production Authenticode activates once the HSM release certificate is issued; verify SHA256SUMS.txt today.',
       ],
     },
@@ -1153,7 +1153,7 @@ export const en: PortalCopy = {
       },
       {
         q: 'How do I verify an fcode release?',
-        a: 'Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.6 artifacts are verified with SHA-256 checksums.',
+        a: 'Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.7 artifacts are verified with SHA-256 checksums.',
       },
     ],
   },
@@ -1268,7 +1268,7 @@ export const tr: PortalCopy = {
         title: 'fcode / cli + günlük',
         meta: 'CLI / TUI / Masaüstü',
         summary:
-          'CLI, Ratatui TUI ve Tauri v2 masaüstü uygulamasının arkasında tek olay kaynaklı daemon. v1.0.6; Vertical Pack v2 panelleri, oturum notları, arka plan turları ve MCP köprü oturumu çalışma dizini (cwd) ekler.',
+          'CLI, Ratatui TUI ve Tauri v2 masaüstü uygulamasının arkasında tek olay kaynaklı daemon. v1.0.7; işletim sistemi sandbox yalıtımı, çoklu depo tanılaması, aktif tur kuyruğu, yerel kara kutu eval paketi ve sertleştirilmiş kurulum betiklerini ekler.',
         steps: [
           {
             command: 'fcode --version',
@@ -1524,7 +1524,7 @@ export const tr: PortalCopy = {
           {
             src: '/demo/card/tui-welcome.webp',
             label: 'Karşılama kaydı',
-            alt: 'fcode Ratatui terminal arayüzü karşılama ekranı 1.0.6 sürümünü ve oturum istemini gösteriyor.',
+            alt: 'fcode Ratatui terminal arayüzü karşılama ekranı ve oturum istemi.',
           },
         ],
         video: {
@@ -1712,7 +1712,7 @@ export const tr: PortalCopy = {
     accentLabel: 'Vurgu',
     licenseLabel: 'Lisans',
     statusShipped: 'Yayında',
-    highlightsLabel: 'v1.0.6 öne çıkanlar',
+    highlightsLabel: 'v1.0.7 öne çıkanlar',
     capabilitiesLabel: 'Yetenekler',
     boundaryLabel: 'Sınır',
     releasesLabel: 'Sürüm notları',
@@ -1725,10 +1725,10 @@ export const tr: PortalCopy = {
       release: 'Sürüm notları',
       platforms: 'Linux / macOS / Windows',
       highlights: [
-        'Vertical Pack v2 + bildirimsel UI panelleri: masaüstü ve TUI içinde host tarafından çizilen sınırlı JSON panelleri.',
-        'Arka plan turları: daemon’a ait görevler pencere kapansa ya da bağlantı kopsa da SSE oynatımıyla sürer.',
-        'Oturum notları: SQLite session_notes, CLI fcode notes, TUI /note, masaüstü denetçisi, transkript dışa aktarımı.',
-        'MCP köprü oturumu çalışma dizini (cwd): stdio köprüleri yapılandırma ya da veri dizinini değil oturum çalışma alanını devralır.',
+        'İşletim sistemi shell sandbox: Linux Landlock, macOS Seatbelt SBPL ve Windows AppContainer (kill-on-close Job Object).',
+        'Çoklu depo tanılaması ve aktif tur kuyruğu: kanonik depo seçimi ve HTTP 409 SessionBusy durumunda FIFO kuyruklama.',
+        'Yerel kara kutu eval paketi: Python gerektirmeyen crates/fcode-eval gerçek ikililerle 5 senaryoyu CTRF çıktısıyla çalıştırır.',
+        'Sertleştirilmiş kurulum betikleri: install.sh ve install.ps1 hem yalın hem ./ önekli SHA256SUMS.txt satırlarını fail-closed doğrular.',
         'SignPath Foundation test imzalama doğrulandı. Üretim Authenticode imzalama HSM sürüm sertifikası çıkınca açılır; bugün SHA256SUMS.txt ile doğrula.',
       ],
     },
@@ -1917,7 +1917,7 @@ export const tr: PortalCopy = {
       },
       {
         q: 'Bir fcode sürümünü nasıl doğrularım?',
-        a: 'Arşivleri ya da kurulum dosyalarını GitHub sürüm sayfasından indir ve SHA256SUMS.txt dosyasını doğrula. Kurulum betikleri PATH’e dokunmadan önce sağlama toplamını kontrol eder. SignPath Foundation fcode’u onayladı ve GitHub Actions test imzalaması doğrulandı; üretim Authenticode imzalama HSM sürüm sertifikası çıkınca açılır, bu yüzden v1.0.6 dosyaları SHA-256 sağlama toplamıyla doğrulanır.',
+        a: 'Arşivleri ya da kurulum dosyalarını GitHub sürüm sayfasından indir ve SHA256SUMS.txt dosyasını doğrula. Kurulum betikleri PATH’e dokunmadan önce sağlama toplamını kontrol eder. SignPath Foundation fcode’u onayladı ve GitHub Actions test imzalaması doğrulandı; üretim Authenticode imzalama HSM sürüm sertifikası çıkınca açılır, bu yüzden v1.0.7 dosyaları SHA-256 sağlama toplamıyla doğrulanır.',
       },
     ],
   },

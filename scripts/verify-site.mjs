@@ -633,7 +633,7 @@ function checkPublicFiles(release) {
     'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
     'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
     'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
-    'v1.0.7-rc.3',
+    'crates/fcode-eval',
     'os-independent-placeholder-never',
   ]) {
     if (needle === 'os-independent-placeholder-never') continue
@@ -677,7 +677,7 @@ function checkPublicFiles(release) {
       'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
       'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
-      'v1.0.7-rc.3',
+      'v1.0.7',
       'crates/fcode-eval',
       'https://ftooling.dev/fcode/tr/',
       'https://ftooling.dev/fcode/security',
@@ -695,6 +695,9 @@ function checkPublicFiles(release) {
     const versionLines = [...full.matchAll(/^- Version: (.+)$/gm)].map((match) => match[1].trim())
     if (versionLines.length !== 1 || versionLines[0] !== release.version) {
       fail(`LLMS_FULL: version lines drift (${versionLines.join(', ')})`)
+    }
+    if ((release.prerelease || /-/.test(release.tag)) && /latest stable/i.test(full)) {
+      fail(`LLMS_FULL: prerelease tag ${release.tag} must not be labeled latest stable`)
     }
     // The EN FAQ is mirrored in llms-full; keep it byte-synced with the page's JSON-LD.
     const enHtmlFile = path.join(DIST, 'index.html')

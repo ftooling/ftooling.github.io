@@ -59,10 +59,10 @@ Kodlama ajanı kimlik bilgilerinize, depolara ve shell’e yakın çalışır. B
   <text x="328" y="232" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">varsayılan olarak yerel</text>
   <text x="328" y="250" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">açık sağlayıcı izin listesi</text>
 
-  <path d="M 434 102 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
-  <path d="M 434 218 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
-  <path d="M 434 144 H 472 V 88 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
-  <path d="M 434 176 H 472 V 232 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
+  <path d="M 434 95 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
+  <path d="M 434 239 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
+  <path d="M 434 156 H 770 V 142" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
+  <path d="M 434 178 H 770 V 192" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch-tr)"></path>
 
   <rect x="512" y="52" width="164" height="86" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
   <text x="594" y="82" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="11">SQLite WAL</text>
@@ -117,7 +117,7 @@ Telemetri aynı kuralı izler. İsteğe bağlıdır ve varsayılan olarak kapal�
 | Düzenleme doğrulaması | `LINE#HASH` her satırda SHA-256 özetinin ilk 8 küçük harfli onaltılık karakterini çapalar; tüm partiyi yazmadan önce doğrular ve araç çağrısı başına ön kontrol noktası saklar | Sıklıkla dize değiştirme ya da satır yaması; doğrulama, atomik değiştirme davranışı ve geri alma kapsamı uygulamaya göre değişir |
 | Protokol desteği | `rmcp 3.14.0` üzerinde SHA-256 şema kilitli araçlarla stdio MCP sunucusu, `agent-client-protocol 5.9.0` üzerinde ACP, loopback HTTP/SSE, yerleşik `/swarm` | MCP yaygındır; ACP desteği daha seyrektir; taşıma ve şema davranışı projeye göre değişir |
 | Alan paketleri | Yetenek alt kümeleri, `256 KiB` sınırlı bildirimsel paneller, host sahipli çizim ve çalışma alanını devralan stdio MCP köprüleriyle Vertical Pack v2 manifesti | Eklenti ya da uzantı API’leri, MCP sunucuları veya özel araç kayıtları; arayüz sandbox’ı ve yetenek denetimi değişir |
-| Sürüm sınırı | Linux, macOS ve Windows için SHA-256 özetleriyle doğrulanan kararlı kurulumlar; canlı kararlı sürümün yanında v1.0.7-rc.3 ön sürüm kanalı | Dağıtım modeli değişir: npm/pip kurulumu, bağımsız çalışma zamanı ya da satıcı yönetimli hizmet |
+| Sürüm sınırı | Linux, macOS ve Windows için SHA-256 özetleriyle doğrulanan kararlı kurulumlar (`v1.0.7` kararlı Latest) | Dağıtım modeli değişir: npm/pip kurulumu, bağımsız çalışma zamanı ya da satıcı yönetimli hizmet |
 | Lisans | AGPL-3.0-or-later | Projeye göre değişir: MIT, Apache-2.0, kaynağı açık ya da tescilli |
 
 </div>
@@ -154,13 +154,13 @@ fcode yerel bir araçtır. Ekip yönetimli uzak hesaplama, tarayıcı ya da ince
 
 <p class="post-box-title">Takas saha notu: yerel öncelikli sözün bakım maliyeti</p>
 
-v1.0.7-rc.2 ve v1.0.7-rc.3 denetimleri, yerel öncelikli sınırın bir slogan değil bakım taahhüdü olduğunu en açık gösteren örnektir. Windows AppContainer yardımcısı çalışma alanı için tek ACE eklerken `SE_DACL_PROTECTED` ve NULL DACL’leri korumak zorundaydı; `\\.\NUL` izni de Git for Windows’un `NUL` açabilmesi için cihaz erişimini gevşetmeden `0x20` çalıştırma bitini dışarıda bırakmalıydı. `ask` kipindeki Python onay yolunun ikinci bir kip denetimine ihtiyacı vardı; böylece oturum onayı `swarm-auto` kipine geçince yaşayamazdı (CWE-863). SSH ve WSL oturumları bu istisnayı tamamen reddetmeliydi, çünkü uzak yürütme yerel sandbox’ı paylaşmıyordu (CWE-693). Etkin depo seçimi her ilke kurulumundan önce kanonik yeniden doğrulama ister; aksi halde sembolik bağlantı takası çalışma alanından kaçabilirdi (CWE-61). Masaüstü tarafında yerel Tauri köprüsü HTTP 409 `SessionBusy` yanıtını `status: 0` yapıyordu; yapılandırılmış hata kodu durumdan bağımsız tanınana kadar kuyruk kurtarması çalışmadı. Bu hataların hiçbiri mutlu yol demosunda görünmez. Hepsi mimarinin sahiplendiğini söylediği sınırın tam üzerinde oturur.
+v1.0.7 sürüm adayı denetimleri (rc.2 ile rc.4 arası), yerel öncelikli sınırın bir slogan değil bakım taahhüdü olduğunu en açık gösteren örnektir. Windows AppContainer yardımcısı çalışma alanı için tek ACE eklerken `SE_DACL_PROTECTED` ve NULL DACL’leri korumak zorundaydı; `\\.\NUL` izni de Git for Windows’un `NUL` açabilmesi için cihaz erişimini gevşetmeden `0x20` çalıştırma bitini dışarıda bırakmalıydı. `ask` kipindeki Python onay yolunun ikinci bir kip denetimine ihtiyacı vardı; böylece oturum onayı `swarm-auto` kipine geçince yaşayamazdı (CWE-863). SSH ve WSL oturumları bu istisnayı tamamen reddetmeliydi, çünkü uzak yürütme yerel sandbox’ı paylaşmıyordu (CWE-693). Etkin depo seçimi her ilke kurulumundan önce kanonik yeniden doğrulama ister; aksi halde sembolik bağlantı takası çalışma alanından kaçabilirdi (CWE-61). Masaüstü tarafında yerel Tauri köprüsü HTTP 409 `SessionBusy` yanıtını `status: 0` yapıyordu; yapılandırılmış hata kodu durumdan bağımsız tanınana kadar kuyruk kurtarması çalışmadı. Bu hataların hiçbiri mutlu yol demosunda görünmez. Hepsi mimarinin sahiplendiğini söylediği sınırın tam üzerinde oturur.
 
 </div>
 
 ## Bugün ne yayınlanıyor?
 
-fcode Linux, macOS ve Windows için kurulum ve özet dosyalarıyla platformlar arası GA üründür. Bu yazının yazıldığı anda en son kararlı sürüm v1.0.6, v1.0.7-rc.3 ise `/release.json` içinde izlenen en son kararlı sürümün yerini almayan bir ön sürümdür. `fsecurity`, `fmath` ve `freverse` `SHA256SUMS.txt` ile Linux v0.1.0 önizleme dosyaları yayınlar; `vertical-template` ikili dosya içermeyen bir v0.1.0 kaynak sürümü yayınlar.
+fcode Linux, macOS ve Windows için kurulum ve özet dosyalarıyla platformlar arası GA üründür. Güncel kararlı sürüm `/release.json` içinde canlı izlenir (`v1.0.7` Latest’tir). `fsecurity`, `fmath` ve `freverse` `SHA256SUMS.txt` ile Linux v0.1.0 önizleme dosyaları yayınlar; `vertical-template` ikili dosya içermeyen bir v0.1.0 kaynak sürümü yayınlar.
 
 Günlük şeması tek oturuşta incelenebilecek kadar küçüktür: `sessions` ve yalnızca ekleme yapılan `events` tablosu, `PRAGMA user_version` ile ileriye taşınır. Daemon SQLite’ı WAL kipinde, `synchronous=NORMAL`, `foreign_keys=ON`, `wal_autocheckpoint=1000` ve 5 saniyelik `busy_timeout` ile açar:
 

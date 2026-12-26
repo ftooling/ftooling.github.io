@@ -76,6 +76,7 @@ const UI = {
       'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
     copyCommand: 'Copy install command',
     copied: 'Copied',
+    copyFailed: 'Copy failed',
     githubRepo: 'fcode on GitHub',
     feedback: 'Report an issue',
     docsLink: 'Read the fcode docs',
@@ -140,6 +141,7 @@ const UI = {
       'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
     copyCommand: 'Kurulum komutunu kopyala',
     copied: 'Kopyalandı',
+    copyFailed: 'Kopyalanamadı',
     githubRepo: 'GitHub’da fcode',
     feedback: 'Sorun bildir',
     docsLink: 'fcode dokümanlarını oku',
@@ -640,12 +642,14 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="post-cta-copy"
+                  :class="{ 'is-copied': copyState === 'copied', 'is-failed': copyState === 'failed' }"
                   :aria-label="ui.copyCommand"
-                  :title="ui.copyCommand"
+                  :title="copyState === 'failed' ? ui.copyFailed : ui.copyCommand"
+                  aria-live="polite"
                   @click="copyInstallCommand"
                 >
                   <Icon :name="copyState === 'copied' ? 'check' : 'copy'" />
-                  <span>{{ copyState === 'copied' ? ui.copied : '' }}</span>
+                  <span>{{ copyState === 'copied' ? ui.copied : copyState === 'failed' ? ui.copyFailed : '' }}</span>
                 </button>
               </div>
               <div class="post-cta-links">

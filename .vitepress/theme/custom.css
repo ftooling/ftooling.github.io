@@ -3536,6 +3536,11 @@ html[lang^='tr'] .post-body div[class*='language-'] > button.copy.copied::after 
   color: var(--ft-text-1);
 }
 
+.post-cta-copy.is-failed {
+  border-color: var(--ft-accent);
+  color: var(--ft-accent-ink);
+}
+
 .post-cta-copy span {
   font-family: var(--ft-font-mono);
   font-size: 0.68rem;

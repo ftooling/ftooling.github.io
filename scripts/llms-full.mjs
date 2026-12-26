@@ -13,6 +13,10 @@ export function buildLlmsFull(release) {
   const name = release.name || `fcode ${tag}`
   const publishedAt = release.publishedAt || 'unknown'
   const publishedDay = release.publishedAt ? release.publishedAt.slice(0, 10) : 'unknown'
+  const isPrerelease = Boolean(release.prerelease) || /-/.test(tag)
+  const channelLine = isPrerelease
+    ? 'prerelease (does not replace Latest)'
+    : 'latest stable (non-prerelease)'
   const htmlUrl = release.htmlUrl
   const checksumsUrl =
     release.checksumsUrl || `${REPO}/releases/download/${tag}/SHA256SUMS.txt`
@@ -47,8 +51,7 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 - Version: ${version}
 - Release name: ${name}
 - Published: ${publishedDay} (${publishedAt})
-- Channel: latest stable (non-prerelease); v1.0.7-rc.3 is a prerelease and does not replace Latest
-- Pre-release note: v1.0.7-rc.3 published 2026-12-25T15:44:29Z at https://github.com/ftooling/fcode/releases/tag/v1.0.7-rc.3 (OS shell sandboxing for Linux, macOS, and Windows; native crates/fcode-eval black-box harness; structured ToolPolicyDenied and SessionBusy handling)
+- Channel: ${channelLine}
 - Release notes: ${htmlUrl}
 - Checksums: ${checksumsUrl}
 - License: AGPL-3.0-or-later
@@ -82,7 +85,7 @@ fcode is a native Rust coding-agent harness: human intent in, verified software 
 - MCP bridge session cwd: McpServerConfig.cwd validates an existing canonical directory, rejects NUL/control characters, rejects fcode config and data directories, and StdioTransport spawns children with current_dir set to the canonical session workspace.
 - Windows Job Object (KILL_ON_JOB_CLOSE) assignment for external MCP and plugin child process trees.
 
-### v1.0.7-rc.3 pre-release highlights
+### v1.0.7 highlights
 
 - OS shell sandboxing: daemon-managed shell tools route through fcode-daemon sandbox-exec. Linux applies Landlock HardRequirement, macOS builds a Seatbelt SBPL profile through /usr/bin/sandbox-exec, and Windows launches a per-workspace AppContainer profile inside a kill-on-close Job Object. Helper or setup failure exits 126 and never runs unsandboxed.
 - Native black-box evals: crates/fcode-eval is a zero-Python Rust harness that drives real daemon and CLI binaries against temporary git fixtures and a loopback OpenAI-compatible stub. It runs multi_repo, policy_denied, active_turn_queue, edit_verify_undo, and swarm_dedup, supports --mode stub|live, --filter, and --json, and writes a CTRF-compatible schema_version 1 report.
@@ -246,7 +249,7 @@ Q: Are fsecurity, fmath, freverse, and vertical-template available to install?
 A: They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; fmath ships Linux fmath and fmath-mcp binaries plus the plugin bundle; freverse ships a Linux x86_64 tarball with freverse, freverse-mcp, and the plugin pack, static-only and fail-closed. All three include SHA256SUMS.txt and build from source with Rust 1.90+ on other platforms. vertical-template is a v0.1.0 source release with no binary assets.
 
 Q: How do I verify an fcode release?
-A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.6 artifacts are verified with SHA-256 checksums.
+A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.7 artifacts are verified with SHA-256 checksums.
 
 The Turkish portal at ${SITE}/tr/ carries the same FAQ in Turkish, and the Turkish engineering blog at ${SITE}/tr/blog/ carries every post with the same benchmark numbers, code, and boundaries as the English edition.
 
