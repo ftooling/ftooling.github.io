@@ -39,8 +39,8 @@ const SITE = 'https://ftooling.dev'
 const GITHUB = 'https://github.com/ftooling'
 const repoUrl = 'https://github.com/ftooling/fcode'
 const BLOG_TITLE: Record<BlogLocale, string> = {
-  en: 'Engineering blog · ftooling',
-  tr: 'Mühendislik blogu · ftooling',
+  en: 'Engineering blog · ftooling tools',
+  tr: 'Mühendislik blogu · ftooling araçları',
 }
 const BLOG_DESCRIPTION: Record<BlogLocale, string> = {
   en: 'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',

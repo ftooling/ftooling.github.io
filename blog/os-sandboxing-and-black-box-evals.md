@@ -1,7 +1,7 @@
 ---
 layout: post
 title: OS sandboxing and black-box evals
-description: "How fcode confines shell tools with Linux Landlock, macOS Seatbelt, and Windows AppContainer, and how the zero-Python crates/fcode-eval harness runs five black-box scenarios against real daemon and CLI binaries with CTRF JSON output."
+description: "How fcode confines shell tools with Linux Landlock, macOS Seatbelt, and Windows AppContainer, and how crates/fcode-eval runs five black-box scenarios."
 date: 2026-12-25
 readingMinutes: 12
 tags: [Security, Sandboxing, Testing, Rust]

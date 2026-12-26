@@ -1707,7 +1707,7 @@ const BLOG_POSTS = {
     {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      title: 'Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler',
+      title: 'Tek SQLite WAL daemon’u ve hash doğrulama',
       date: '2026-12-23',
       updated: '2026-12-25',
       needles: [
@@ -1723,7 +1723,7 @@ const BLOG_POSTS = {
     {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
-      title: 'Vertical Pack’ler ve alan araçlarında fail-closed mimari',
+      title: 'Vertical Pack’ler ve fail-closed dikeyler',
       date: '2026-12-23',
       updated: '2026-12-25',
       needles: [
@@ -1743,7 +1743,7 @@ const BLOG_POSTS = {
     {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/tr/blog/os-sandboxing-and-black-box-evals',
-      title: 'İşletim sistemi sandbox’ları ve kara kutu değerlendirmeleri',
+      title: 'Sandbox’lar ve kara kutu değerlendirmeleri',
       date: '2026-12-25',
       needles: [
         'Landlock',
@@ -1793,7 +1793,7 @@ const BLOG_COPY = {
     rssTitle: 'ftooling engineering blog',
     rssLanguage: 'en-us',
     h1: 'Notes from a small Rust shop.',
-    pageTitle: 'Engineering blog · ftooling',
+    pageTitle: 'Engineering blog · ftooling tools',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
     ogImage: 'https://ftooling.dev/og-image-en.png',
@@ -1805,7 +1805,7 @@ const BLOG_COPY = {
     rssTitle: 'ftooling mühendislik blogu',
     rssLanguage: 'tr-tr',
     h1: 'Yerel Rust araçlarından mühendislik notları.',
-    pageTitle: 'Mühendislik blogu · ftooling',
+    pageTitle: 'Mühendislik blogu · ftooling araçları',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
     ogImage: 'https://ftooling.dev/og-image-tr.png',

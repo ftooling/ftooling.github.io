@@ -1,7 +1,7 @@
 ---
 layout: post
 title: One SQLite WAL daemon and anchored edits
-description: "Why fcode routes the CLI, Ratatui TUI, Tauri v2 desktop, MCP, and ACP through one single-writer SQLite WAL daemon, how LINE#HASH edits fail closed on stale anchors, and how checkpoints and SIGKILL lock recovery hold the line."
+description: "Why fcode routes the CLI, TUI, desktop, MCP, and ACP through one single-writer SQLite WAL daemon, and how LINE#HASH edits fail closed on stale anchors."
 date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 11

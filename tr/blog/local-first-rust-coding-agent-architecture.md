@@ -2,7 +2,7 @@
 layout: post
 locale: tr
 title: Yerel öncelikli Rust kodlama ajanı mimarisi
-description: "fcode’u yerel öncelikli bir kodlama ajanı yapan şey: CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP arkasında tek yerel Rust daemon, SQLite WAL günlüğü, OS sandbox’lı shell araçları, LINE#HASH düzenleme doğrulaması, Vertical Pack v2 ve dürüst Rust takasları."
+description: "fcode’u yerel öncelikli bir kodlama ajanı yapan şey: CLI, TUI ve masaüstü arkasında tek Rust daemon, SQLite WAL günlüğü ve LINE#HASH düzenleme doğrulaması."
 date: 2026-12-25
 readingMinutes: 11
 tags: [Mimari, Rust, "Yerel öncelikli"]
