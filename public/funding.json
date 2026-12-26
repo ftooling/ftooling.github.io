@@ -1,0 +1,62 @@
+{
+  "version": "v1.0.0",
+  "entity": {
+    "name": "ftooling",
+    "type": "individual",
+    "role": "maintainer",
+    "email": "hello@ftooling.dev",
+    "description": "Independent open-source developer tooling organization maintaining fcode and companion local-first Rust vertical packs.",
+    "webpageUrl": {
+      "url": "https://ftooling.dev/"
+    }
+  },
+  "projects": [
+    {
+      "guid": "fcode",
+      "name": "fcode",
+      "description": "Local-first native Rust coding-agent harness (CLI, Ratatui TUI, Tauri v2 desktop, SQLite WAL daemon, OS sandboxes, MCP, ACP, and /swarm).",
+      "webpageUrl": {
+        "url": "https://ftooling.dev/fcode/"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/ftooling/fcode"
+      },
+      "licenses": [
+        "spdx:AGPL-3.0-or-later"
+      ],
+      "tags": [
+        "rust",
+        "developer-tools",
+        "cli",
+        "tui",
+        "sandboxing",
+        "mcp",
+        "coding-agent"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "github-sponsors",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/furkankoykiran",
+        "description": "GitHub Sponsors for ftooling / fcode ongoing development and security hardening."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "oss-security-hardening",
+        "status": "active",
+        "name": "fcode Sandboxing & Reliability",
+        "description": "Funding supports cross-platform OS confinement (Landlock network rules, Seatbelt, AppContainer), MCP child-process sandboxing, and reproducible CTRF evaluations.",
+        "amount": 500,
+        "currency": "EUR",
+        "frequency": "monthly",
+        "channels": [
+          "github-sponsors"
+        ]
+      }
+    ]
+  }
+}

@@ -100,7 +100,7 @@ const UI = {
     template: 'vertical-template · v0.1.0 source release',
     freverse: 'freverse · v0.1.0 preview',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
-    privacy: 'No trackers. No third-party scripts.',
+    privacy: '100% tracker-free local binaries. Docs site uses privacy-configured analytics.',
   },
   tr: {
     skip: 'İçeriğe geç',
@@ -165,7 +165,7 @@ const UI = {
     template: 'vertical-template · v0.1.0 kaynak sürümü',
     freverse: 'freverse · v0.1.0 önizleme',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
-    privacy: 'İzleyici yok. Üçüncü taraf betiği yok.',
+    privacy: 'Yerel ikililer %100 izleyicisizdir. Dokümantasyon sitesi gizlilik odaklı analitik kullanır.',
   },
 } as const
 
