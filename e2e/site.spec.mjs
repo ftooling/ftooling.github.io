@@ -1079,7 +1079,7 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
-        'v1.0.7-rc.3',
+        'crates/fcode-eval',
       ],
     ],
     [
@@ -1107,7 +1107,7 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
-        'v1.0.7-rc.3',
+        'v1.0.7',
         'crates/fcode-eval',
         'https://ftooling.dev/fcode/tr/',
       ],
@@ -1533,7 +1533,7 @@ test('interactive product showcase switches tabs, copies commands, replays steps
   await reducedContext.close()
 })
 
-test('ecosystem catalog shows fcode v1.0.6 highlights and honest public product cards', async ({
+test('ecosystem catalog shows fcode v1.0.7 highlights and honest public product cards', async ({
   page,
 }) => {
   const tracker = trackPage(page)
@@ -1542,10 +1542,10 @@ test('ecosystem catalog shows fcode v1.0.6 highlights and honest public product 
   await expect(page.locator('.highlight-list li')).toHaveCount(5)
   const highlightText = await page.locator('.highlight-list').innerText()
   for (const needle of [
-    'Vertical Pack v2',
-    'Detached background turns',
-    'Per-session notes',
-    'MCP bridge session cwd',
+    'OS shell sandboxing',
+    'Multi-repo diagnostics',
+    'crates/fcode-eval',
+    'Hardened installers and checksums',
     'SignPath Foundation test-signing verified',
   ]) {
     expect(highlightText).toContain(needle)

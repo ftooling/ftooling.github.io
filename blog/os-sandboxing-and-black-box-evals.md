@@ -13,7 +13,7 @@ tags: [Security, Sandboxing, Testing, Rust]
 
 A shell tool that can run `cargo` or `git` needs to read toolchain files and write build output. It should not be able to rewrite your SSH keys, read cloud credentials, or reach the network when the policy says offline. An allowlist of program names is not enough for that boundary. The operating system has to enforce it.
 
-v1.0.6 confined Linux shell commands with Landlock and failed closed on macOS and Windows. The v1.0.7-rc.3 pre-release (while v1.0.6 remains Latest) closes the platform gap: daemon-managed shell execution now runs through one `fcode-daemon sandbox-exec` helper that applies Linux Landlock, wraps macOS Seatbelt through `/usr/bin/sandbox-exec`, and launches Windows children in a per-workspace AppContainer. If the helper or sandbox setup fails, the command exits 126 and never runs unsandboxed.
+v1.0.6 confined Linux shell commands with Landlock and failed closed on macOS and Windows. v1.0.7 closes the platform gap: daemon-managed shell execution now runs through one `fcode-daemon sandbox-exec` helper that applies Linux Landlock, wraps macOS Seatbelt through `/usr/bin/sandbox-exec`, and launches Windows children in a per-workspace AppContainer. If the helper or sandbox setup fails, the command exits 126 and never runs unsandboxed.
 
 The other half of the release is how we prove the daemon still behaves under denial and concurrency. `crates/fcode-eval` is a zero-Python native Rust black-box harness. It spawns the real daemon and CLI binaries against temporary git fixtures and a loopback OpenAI-compatible stub, then emits a CTRF-compatible JSON scorecard. Nothing imports internal `fcode-core` APIs; every assertion crosses HTTP, CLI, or disk boundaries.
 
@@ -95,15 +95,15 @@ pub struct SandboxPolicy {
 
 </div>
 
-Two boundaries belong in the same paragraph as the table. First, the desktop PTY keeps the existing Linux Landlock helper path; Windows and macOS PTY sessions still use the fixed shell command surface documented in the Security Model, while daemon-managed shell tool execution is sandboxed on all three targets. Second, the sandbox limits filesystem and network reach, not code intent. An allowlisted `cargo`, `pnpm`, or `git` command can still execute project-defined build scripts inside the workspace. Treat untrusted repositories as untrusted input and use a VM or container for adversarial code.
+Two boundaries belong in the same paragraph as the table. First, the desktop PTY keeps the existing Linux Landlock helper path; Windows and macOS PTY sessions still use the fixed shell command surface documented in the Security Model, while daemon-managed shell tool execution is sandboxed on all three targets. Second, the sandbox limits what the OS mechanisms actually enforce (filesystem access on Linux Landlock without socket filtering; filesystem and network reach on macOS Seatbelt and Windows AppContainer), not code intent. An allowlisted `cargo`, `pnpm`, or `git` command can still execute project-defined build scripts inside the workspace. Treat untrusted repositories as untrusted input and use a VM or container for adversarial code.
 
 ## What failed during the v1.0.7 audits
 
-The v1.0.7-rc.2 and v1.0.7-rc.3 cycle had two adversarial audit passes plus CodeRabbit Advanced Tier review. Most of the findings were not feature gaps. They were places where a security boundary looked correct in the happy path and failed under a mode change, a symlink swap, an unusual DACL, or a transport detail.
+The v1.0.7 release candidate cycle (rc.2 through rc.4) had multiple adversarial audit passes plus CodeRabbit Advanced Tier review. Most of the findings were not feature gaps. They were places where a security boundary looked correct in the happy path and failed under a mode change, a symlink swap, an unusual DACL, or a transport detail.
 
 <div class="post-warstory">
 
-<p class="post-box-title">War story: bugs caught during v1.0.7-rc.2 and v1.0.7-rc.3 audits</p>
+<p class="post-box-title">War story: bugs caught during v1.0.7 audits</p>
 
 - **Preserve `SE_DACL_PROTECTED` and NULL DACLs.** The Windows confinement helper merges one ACE for the workspace AppContainer SID into existing DACLs. An early version could drop the protected-DACL control bit or pass a NULL DACL as `OldAcl` to `SetEntriesInAclW`, replacing a present NULL DACL (which grants everyone access) with an ACL containing only the AppContainer traverse grant. Host applications could lose access to parent directories. The fix reads the descriptor control bits, reapplies `SE_DACL_PROTECTED` and `SE_DACL_AUTO_INHERITED` when observed, and treats a present NULL DACL as already allowing the requested access in both the handle and ancestor grant paths.
 - **No execute bit on `\\.\NUL`.** Some Windows builds omit AppContainer package SIDs from the `\Device\Null` DACL, so Git for Windows and compiler subprocesses fail with `Permission denied` when they open `NUL` or `/dev/null`. The best-effort grant adds read/write access for this workspace's SID, not `FILE_ALL_ACCESS`, and explicitly omits the `0x20` `FILE_EXECUTE`/`FILE_TRAVERSE` bit. Existing matching ACEs are reused instead of appended, and without `WRITE_DAC` the host DACL stays untouched.

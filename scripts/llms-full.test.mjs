@@ -48,7 +48,7 @@ test('llms-full injects live release fields', () => {
     'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
     'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
     'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
-    'v1.0.7-rc.3',
+    'v1.0.7',
     'crates/fcode-eval',
     'https://ftooling.dev/fcode/tr/',
     'https://ftooling.dev/fcode/security',
@@ -78,4 +78,16 @@ test('llms-full keeps source and preview boundaries honest', () => {
   assert.ok(text.includes('static-only and fail-closed'))
   assert.ok(text.includes('dynamic_disabled'))
   assert.ok(text.includes('Production Authenticode signing activates once the SignPath HSM release certificate is issued'))
+})
+
+test('llms-full never labels a prerelease tag as latest stable', () => {
+  const pre = buildLlmsFull({
+    ...sample,
+    tag: 'v1.0.7-rc.4',
+    version: '1.0.7-rc.4',
+    name: 'fcode v1.0.7-rc.4',
+    prerelease: true,
+  })
+  assert.ok(pre.includes('Channel: prerelease (does not replace Latest)'))
+  assert.equal(pre.toLowerCase().includes('latest stable'), false)
 })

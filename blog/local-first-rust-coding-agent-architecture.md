@@ -58,10 +58,10 @@ A coding agent sits close to your credentials, repositories, and shell. That pos
   <text x="328" y="232" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">local by default</text>
   <text x="328" y="250" text-anchor="middle" fill="var(--ft-text-3)" font-family="IBM Plex Mono, monospace" font-size="10">explicit provider allowlist</text>
 
-  <path d="M 434 102 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
-  <path d="M 434 218 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
-  <path d="M 434 144 H 472 V 88 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
-  <path d="M 434 176 H 472 V 232 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
+  <path d="M 434 95 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
+  <path d="M 434 239 H 508" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
+  <path d="M 434 156 H 770 V 142" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
+  <path d="M 434 178 H 770 V 192" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-arch)"></path>
 
   <rect x="512" y="52" width="164" height="86" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1"></rect>
   <text x="594" y="82" text-anchor="middle" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="11">SQLite WAL</text>
@@ -116,7 +116,7 @@ Telemetry follows the same rule. It is opt-in and disabled by default. `DO_NOT_T
 | Edit verification | `LINE#HASH` anchors the first 8 lowercase hex chars of SHA-256 per line; validates the whole batch before writing and stores pre-write checkpoints per tool call | Often string replacement or line patches; validation, atomic replace behavior, and undo scope vary by implementation |
 | Protocol support | Stdio MCP server on `rmcp 3.14.0` with SHA-256 locked tool schemas, ACP on `agent-client-protocol 5.9.0`, loopback HTTP/SSE, built-in `/swarm` | MCP is common; ACP support is less common; transport and schema behavior vary by project |
 | Domain packs | Vertical Pack v2 manifest with capability subsets, `256 KiB` bounded declarative panels, host-owned rendering, and workspace-forwarded stdio MCP bridges | Plugin or extension APIs, MCP servers, or custom tool registries; UI sandboxing and capability enforcement vary |
-| Release boundary | Cross-platform stable installers for Linux, macOS, and Windows verified with SHA-256 checksums; pre-release channel for v1.0.7-rc.3 alongside the live stable release | Distribution model varies: npm/pip install, standalone runtime, or vendor-managed service |
+| Release boundary | Cross-platform stable installers for Linux, macOS, and Windows verified with SHA-256 checksums (`v1.0.7` stable Latest) | Distribution model varies: npm/pip install, standalone runtime, or vendor-managed service |
 | License | AGPL-3.0-or-later | Varies: MIT, Apache-2.0, source-available, or proprietary depending on the project |
 
 </div>
@@ -153,13 +153,13 @@ fcode is a local tool. A cloud IDE can be the better fit when the team wants man
 
 <p class="post-box-title">Trade-off war story: what the local-first promise costs in maintenance</p>
 
-The v1.0.7-rc.2 and v1.0.7-rc.3 audits are the clearest example of why a local-first boundary is a maintenance commitment, not a slogan. The Windows AppContainer helper had to preserve `SE_DACL_PROTECTED` and NULL DACLs when merging one workspace ACE, and its `\\.\NUL` grant had to omit the `0x20` execute bit so Git for Windows could open `NUL` without loosening device access. The `ask`-mode Python approval path needed a second mode check so a session approval could not survive a switch to `swarm-auto` (CWE-863), and SSH/WSL sessions had to deny that exception outright because remote execution did not share the local sandbox (CWE-693). Active-repository selection needed canonical revalidation before every policy build so a symlink swap could not escape the workspace (CWE-61). On the desktop side, the native Tauri bridge turned an HTTP 409 `SessionBusy` into `status: 0`, which broke queue recovery until the structured error code was recognized independently of the status. None of those bugs show up in a happy-path demo. All of them sit on the exact boundary the architecture claims to own.
+The v1.0.7 release candidate audits (rc.2 through rc.4) are the clearest example of why a local-first boundary is a maintenance commitment, not a slogan. The Windows AppContainer helper had to preserve `SE_DACL_PROTECTED` and NULL DACLs when merging one workspace ACE, and its `\\.\NUL` grant had to omit the `0x20` execute bit so Git for Windows could open `NUL` without loosening device access. The `ask`-mode Python approval path needed a second mode check so a session approval could not survive a switch to `swarm-auto` (CWE-863), and SSH/WSL sessions had to deny that exception outright because remote execution did not share the local sandbox (CWE-693). Active-repository selection needed canonical revalidation before every policy build so a symlink swap could not escape the workspace (CWE-61). On the desktop side, the native Tauri bridge turned an HTTP 409 `SessionBusy` into `status: 0`, which broke queue recovery until the structured error code was recognized independently of the status. None of those bugs show up in a happy-path demo. All of them sit on the exact boundary the architecture claims to own.
 
 </div>
 
 ## What ships today
 
-fcode is the cross-platform GA product with Linux, macOS, and Windows installers and checksums. At the time of writing, the latest stable release is v1.0.6 and v1.0.7-rc.3 is a pre-release that does not replace the Latest stable release tracked at `/release.json`. `fsecurity`, `fmath`, and `freverse` publish v0.1.0 Linux preview artifacts with `SHA256SUMS.txt`; `vertical-template` publishes a v0.1.0 source release with no binary assets.
+fcode is the cross-platform GA product with Linux, macOS, and Windows installers and checksums. The current stable release is tracked live at `/release.json` (`v1.0.7` is Latest). `fsecurity`, `fmath`, and `freverse` publish v0.1.0 Linux preview artifacts with `SHA256SUMS.txt`; `vertical-template` publishes a v0.1.0 source release with no binary assets.
 
 The journal schema is small enough to inspect in one sitting: `sessions` plus an append-only `events` table, migrated forward through `PRAGMA user_version`. The daemon opens SQLite in WAL mode with `synchronous=NORMAL`, `foreign_keys=ON`, `wal_autocheckpoint=1000`, and a 5 second `busy_timeout`:
 

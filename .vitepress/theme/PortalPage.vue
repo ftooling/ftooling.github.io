@@ -415,6 +415,7 @@ onBeforeUnmount(() => {
               <span class="sr-only">({{ copy.ui.externalLabel }})</span>
             </a>
             <a
+              v-if="copy.hero.prereleaseTag && !copy.hero.prereleaseTag.startsWith(release.tag + '-')"
               class="hero-release-meta hero-release-pre"
               :href="copy.hero.prereleaseHref"
               target="_blank"
