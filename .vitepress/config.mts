@@ -354,6 +354,10 @@ const themeInit = `(function(){try{var t=localStorage.getItem('ft-theme');if(t!=
 // bookmarks and crawlers) are never redirected away.
 const localeMemory = `(function(){try{var k='ftooling-locale',p=location.pathname;var s=localStorage.getItem(k);if(p==='/'&&s==='tr'){location.replace('/tr/'+location.search+location.hash);return;}if(p==='/tr'||p.indexOf('/tr/')===0){localStorage.setItem(k,'tr');}else if(p==='/'||p.indexOf('/blog/')===0){localStorage.setItem(k,'en');}}catch(e){}})();`
 
+// Official Microsoft Clarity inline loader for project zyxkvr3xge. The loader
+// only queues calls and injects the tag script from https://www.clarity.ms.
+const clarityAnalytics = `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zyxkvr3xge");`
+
 export default defineConfig({
   title: 'ftooling',
   titleTemplate: false,
@@ -430,6 +434,7 @@ export default defineConfig({
     ],
     ['script', {}, themeInit],
     ['script', {}, localeMemory],
+    ['script', {}, clarityAnalytics],
   ],
   transformHead({ pageData }): HeadConfig[] {
     const rel = pageData.relativePath

@@ -1178,7 +1178,7 @@ export const en: PortalCopy = {
     freverseStatus: 'freverse · v0.1.0 preview',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
-    privacyNote: 'No trackers. No third-party scripts.',
+    privacyNote: '100% tracker-free local binaries. Docs site uses privacy-configured analytics.',
   },
 }
 
@@ -1942,7 +1942,7 @@ export const tr: PortalCopy = {
     freverseStatus: 'freverse · v0.1.0 önizleme',
     license: 'AGPL-3.0-or-later',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
-    privacyNote: 'İzleyici yok. Üçüncü taraf betiği yok.',
+    privacyNote: 'Yerel ikililer %100 izleyicisizdir. Dokümantasyon sitesi gizlilik odaklı analitik kullanır.',
   },
 }
 
