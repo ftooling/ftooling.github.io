@@ -79,7 +79,7 @@
     {
       "slug": "vertical-packs-and-fail-closed-domain-tools",
       "path": "/tr/blog/vertical-packs-and-fail-closed-domain-tools",
-      "title": "Vertical Pack’ler ve fail-closed dikeyler",
+      "title": "Vertical Pack’ler, fail-closed alan araçları",
       "description": "fcode Vertical Pack v2: host tarafından çizilen sınırlı paneller, yetenek alt kümesi denetimi ve fsecurity, fmath, freverse için v0.1.0 sınırları.",
       "tldr": "Eklentiler niyeti bildirir ve sınırlı JSON döndürür; her pikseli host çizer. Yetenek alt kümeleri kipleri kapıda denetler, stdio köprüleri kanonik oturum çalışma dizinini devralır ve her dikey gerçek v0.1.0 sınırını açıkça yazar.",
       "date": "2026-12-23",
@@ -94,7 +94,7 @@
     {
       "slug": "os-sandboxing-and-black-box-evals",
       "path": "/tr/blog/os-sandboxing-and-black-box-evals",
-      "title": "Sandbox’lar ve kara kutu değerlendirmeleri",
+      "title": "OS sandbox’ları ve kara kutu senaryoları",
       "description": "fcode shell araçlarını Linux Landlock, macOS Seatbelt ve Windows AppContainer ile sınırlar; Python’suz crates/fcode-eval beş kara kutu senaryosunu çalıştırır.",
       "tldr": "Linux Landlock, macOS Seatbelt ve Windows AppContainer tek bir fail-closed sandbox-exec yardımcısının arkasında çalışır. Beş yerel Rust kara kutu senaryosu gerçek daemon ve CLI’yı dener ve CTRF JSON üretir.",
       "date": "2026-12-25",

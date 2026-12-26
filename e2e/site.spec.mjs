@@ -1723,7 +1723,7 @@ const BLOG_POSTS = {
     {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
-      title: 'Vertical Pack’ler ve fail-closed dikeyler',
+      title: 'Vertical Pack’ler, fail-closed alan araçları',
       date: '2026-12-23',
       updated: '2026-12-25',
       needles: [
@@ -1743,7 +1743,7 @@ const BLOG_POSTS = {
     {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/tr/blog/os-sandboxing-and-black-box-evals',
-      title: 'Sandbox’lar ve kara kutu değerlendirmeleri',
+      title: 'OS sandbox’ları ve kara kutu senaryoları',
       date: '2026-12-25',
       needles: [
         'Landlock',

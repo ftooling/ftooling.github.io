@@ -1,7 +1,7 @@
 ---
 layout: post
 locale: tr
-title: Sandbox’lar ve kara kutu değerlendirmeleri
+title: OS sandbox’ları ve kara kutu senaryoları
 description: "fcode shell araçlarını Linux Landlock, macOS Seatbelt ve Windows AppContainer ile sınırlar; Python’suz crates/fcode-eval beş kara kutu senaryosunu çalıştırır."
 date: 2026-12-25
 readingMinutes: 12

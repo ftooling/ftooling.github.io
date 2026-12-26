@@ -1,7 +1,7 @@
 ---
 layout: post
 locale: tr
-title: Vertical Pack’ler ve fail-closed dikeyler
+title: Vertical Pack’ler, fail-closed alan araçları
 description: "fcode Vertical Pack v2: host tarafından çizilen sınırlı paneller, yetenek alt kümesi denetimi ve fsecurity, fmath, freverse için v0.1.0 sınırları."
 date: 2026-12-23
 updated: 2026-12-25
