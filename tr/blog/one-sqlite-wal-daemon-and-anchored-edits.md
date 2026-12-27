@@ -1,8 +1,8 @@
 ---
 layout: post
 locale: tr
-title: Tek SQLite WAL daemon’u ve hash doğrulamalı düzenlemeler
-description: "fcode CLI, Ratatui TUI, Tauri v2 masaüstü, MCP ve ACP yüzeylerini neden tek yazıcılı SQLite WAL daemon’unun arkasında topluyor; LINE#HASH düzenlemeleri eski hash’te neden hiçbir bayt yazmadan reddediyor; kontrol noktaları ve SIGKILL sonrası kilit kurtarması bu sınırı nasıl koruyor."
+title: Tek SQLite WAL daemon’u ve hash doğrulama
+description: "fcode neden CLI, TUI, masaüstü, MCP ve ACP yüzeylerini tek yazıcılı SQLite WAL daemon’unda topluyor ve LINE#HASH düzenlemeleri eski hash’te nasıl reddediyor?"
 date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 11

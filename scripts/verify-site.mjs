@@ -5,13 +5,15 @@
 // Repository and built-output verification for ftooling.dev.
 // Run after pnpm build. Fails on stale versions, em-dashes, hype phrases,
 // broken internal links, missing metadata, structured data drift, FAQ schema
-// without visible parity, sitemap regressions, or social/IndexNow drift.
+// without visible parity, sitemap regressions, social/IndexNow drift, or SEO
+// title/description lengths outside the snippet budgets.
 
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { auditMediaDir } from './media-gate.mjs'
+import { auditSeoLengths } from './seo-lengths.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -740,7 +742,7 @@ const BLOG_COPY = {
     inLanguage: 'en-US',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
-    title: 'Engineering blog · ftooling',
+    title: 'Engineering blog · ftooling tools',
     description:
       'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
     ogImage: 'https://ftooling.dev/og-image-en.png',
@@ -758,7 +760,7 @@ const BLOG_COPY = {
     inLanguage: 'tr-TR',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
-    title: 'Mühendislik blogu · ftooling',
+    title: 'Mühendislik blogu · ftooling araçları',
     description:
       'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri.',
     ogImage: 'https://ftooling.dev/og-image-tr.png',
@@ -1248,7 +1250,7 @@ function main() {
     inLanguage: 'en-US',
     title: 'ftooling · local-first Rust agent tools',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, freverse, and vertical-template.',
+      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship: fcode, fsecurity, fmath, freverse, and vertical-template.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
@@ -1261,7 +1263,7 @@ function main() {
     inLanguage: 'tr-TR',
     title: 'ftooling · yerel Rust ajan araçları',
     description:
-      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath, freverse ve vertical-template.',
+      'ftooling, otonom ajanların planlayıp düzenlediği, doğruladığı ve teslim ettiği yerel Rust araçları: fcode, fsecurity, fmath, freverse ve vertical-template.',
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
@@ -1281,6 +1283,7 @@ function main() {
 
   checkSitemap(release)
   checkPublicFiles(release)
+  for (const finding of auditSeoLengths(DIST).violations) fail(finding)
   checkSurfaceMediaBudget()
   for (const result of auditMediaDir(path.join(DIST, 'demo'), { labelPrefix: 'demo/' })) {
     for (const finding of result.findings) fail(`MEDIA_GATE: ${finding}`)

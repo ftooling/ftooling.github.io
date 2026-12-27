@@ -39,8 +39,8 @@ const SITE = 'https://ftooling.dev'
 const GITHUB = 'https://github.com/ftooling'
 const repoUrl = 'https://github.com/ftooling/fcode'
 const BLOG_TITLE: Record<BlogLocale, string> = {
-  en: 'Engineering blog · ftooling',
-  tr: 'Mühendislik blogu · ftooling',
+  en: 'Engineering blog · ftooling tools',
+  tr: 'Mühendislik blogu · ftooling araçları',
 }
 const BLOG_DESCRIPTION: Record<BlogLocale, string> = {
   en: 'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
@@ -356,7 +356,8 @@ const localeMemory = `(function(){try{var k='ftooling-locale',p=location.pathnam
 
 // Official Microsoft Clarity inline loader for project zyxkvr3xge. The loader
 // only queues calls and injects the tag script from https://www.clarity.ms.
-const clarityAnalytics = `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "zyxkvr3xge");`
+// It is restricted to production hosts only and respects doNotTrack signals.
+const clarityAnalytics = `(function(c,l,a,r,i,t,y){if(location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'&&location.hostname!=='[::1]'&&!location.hostname.endsWith('.local')&&window.navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window, document, "clarity", "script", "zyxkvr3xge");`
 
 export default defineConfig({
   title: 'ftooling',

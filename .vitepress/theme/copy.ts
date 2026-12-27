@@ -422,7 +422,7 @@ export const en: PortalCopy = {
   meta: {
     title: 'ftooling · local-first Rust agent tools',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship across hard technical verticals: fcode, fsecurity, fmath, freverse, and vertical-template.',
+      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship: fcode, fsecurity, fmath, freverse, and vertical-template.',
     ogLocale: 'en_US',
     ogImageAlt:
       'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and freverse ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template.',
@@ -1186,7 +1186,7 @@ export const tr: PortalCopy = {
   meta: {
     title: 'ftooling · yerel Rust ajan araçları',
     description:
-      'ftooling, otonom ajanların zorlu teknik alanlarda planlayıp düzenlemesi, doğrulaması ve kanıtla teslim etmesi için yerel Rust araçları geliştirir: fcode, fsecurity, fmath, freverse ve vertical-template.',
+      'ftooling, otonom ajanların planlayıp düzenlediği, doğruladığı ve teslim ettiği yerel Rust araçları: fcode, fsecurity, fmath, freverse ve vertical-template.',
     ogLocale: 'tr_TR',
     ogImageAlt:
       'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve freverse v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu.',

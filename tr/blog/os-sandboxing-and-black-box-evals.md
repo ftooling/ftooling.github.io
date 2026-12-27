@@ -1,8 +1,8 @@
 ---
 layout: post
 locale: tr
-title: İşletim sistemi sandbox’ları ve kara kutu değerlendirmeleri
-description: "fcode shell araçlarını Linux Landlock, macOS Seatbelt ve Windows AppContainer ile nasıl sınırlandırıyor; Python’suz crates/fcode-eval harness’ı gerçek daemon ve CLI ikililerine karşı beş kara kutu senaryosunu nasıl çalıştırıp CTRF JSON çıktısı üretiyor."
+title: OS sandbox’ları ve kara kutu senaryoları
+description: "fcode shell araçlarını Linux Landlock, macOS Seatbelt ve Windows AppContainer ile sınırlar; Python’suz crates/fcode-eval beş kara kutu senaryosunu çalıştırır."
 date: 2026-12-25
 readingMinutes: 12
 tags: [Güvenlik, Sandbox, Test, Rust]

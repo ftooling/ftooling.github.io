@@ -1,7 +1,7 @@
 ---
 layout: post
 title: Vertical packs and fail-closed domain tools
-description: "How the fcode Vertical Pack v2 contract keeps domain UI host-rendered and bounded, enforces capability subsets, forwards the session cwd to stdio MCP bridges, and ships fsecurity, fmath, and freverse with explicit v0.1.0 limits."
+description: "How fcode Vertical Pack v2 keeps domain UI host-rendered and bounded, enforces capability subsets, and ships fsecurity, fmath, and freverse at v0.1.0 limits."
 date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 10

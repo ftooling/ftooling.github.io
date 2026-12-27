@@ -1,8 +1,8 @@
 ---
 layout: post
 locale: tr
-title: Vertical Pack’ler ve alan araçlarında fail-closed mimari
-description: "fcode Vertical Pack v2 sözleşmesi: host tarafından çizilen bildirimsel ve sınırlı paneller, yetenek alt kümesi denetimi, stdio MCP köprülerine kanonik oturum çalışma dizini aktarımı ve fsecurity, fmath, freverse için açık v0.1.0 sınırları."
+title: Vertical Pack’ler, fail-closed alan araçları
+description: "fcode Vertical Pack v2: host tarafından çizilen sınırlı paneller, yetenek alt kümesi denetimi ve fsecurity, fmath, freverse için v0.1.0 sınırları."
 date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 10

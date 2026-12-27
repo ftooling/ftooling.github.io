@@ -1,7 +1,7 @@
 ---
 layout: post
 title: Local-first Rust coding agent architecture
-description: "What makes fcode a local-first coding agent: one native Rust daemon behind CLI, Ratatui TUI, Tauri v2 desktop, MCP, and ACP, with a SQLite WAL journal, OS-sandboxed shell tools, LINE#HASH edit verification, Vertical Pack v2, and honest native Rust trade-offs."
+description: "What makes fcode a local-first coding agent: one native Rust daemon behind CLI, TUI, desktop, MCP, and ACP, with a SQLite WAL journal and LINE#HASH edits."
 date: 2026-12-25
 readingMinutes: 11
 tags: [Architecture, Rust, Local-first]
