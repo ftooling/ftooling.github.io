@@ -2267,6 +2267,97 @@ test('ecosystem logo strip is honest, monochrome, bilingual, and fully self-host
   expectClean(tracker)
 })
 
+test('hero action buttons fill the column on phones in EN and TR', async ({ page }) => {
+  const heroMetrics = () =>
+    page.evaluate(() => {
+      const column = document.querySelector('.container.hero-inner')
+      const buttons = [...document.querySelectorAll('.hero-actions .btn')]
+      const columnRect = column.getBoundingClientRect()
+      const columnStyle = getComputedStyle(column)
+      const paddingLeft = Number.parseFloat(columnStyle.paddingLeft)
+      const paddingRight = Number.parseFloat(columnStyle.paddingRight)
+      // The hero column is the content box of .container.hero-inner, inside its gutter padding.
+      const columnLeft = columnRect.left + paddingLeft
+      const columnRight = columnRect.right - paddingRight
+      return {
+        columnLeft,
+        columnRight,
+        columnWidth: columnRight - columnLeft,
+        buttons: buttons.map((button) => {
+          const rect = button.getBoundingClientRect()
+          const style = getComputedStyle(button)
+          return {
+            text: button.textContent.trim().replace(/\s+/g, ' '),
+            x: rect.x,
+            y: rect.y,
+            right: rect.right,
+            width: rect.width,
+            height: rect.height,
+            fontSize: Number.parseFloat(style.fontSize),
+            letterSpacingPx: Number.parseFloat(style.letterSpacing),
+            paddingLeft: Number.parseFloat(style.paddingLeft),
+            paddingRight: Number.parseFloat(style.paddingRight),
+            scrollWidth: button.scrollWidth,
+            clientWidth: button.clientWidth,
+            isPrimary: button.classList.contains('btn-primary'),
+          }
+        }),
+      }
+    })
+
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const p of ['/', '/tr/']) {
+      await page.goto(`${ORIGIN}${p}`, { waitUntil: 'networkidle' })
+      await expect(page.locator('.hero-actions .btn')).toHaveCount(2)
+      const metrics = await heroMetrics()
+      const [first, second] = metrics.buttons
+      const at = `${p} at ${width}px`
+      expect(first.isPrimary, `${at}: primary button first`).toBe(true)
+      expect(first.height, `${at}: first button height >= 44`).toBeGreaterThanOrEqual(44)
+      expect(second.height, `${at}: second button height >= 44`).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(first.height - second.height), `${at}: buttons have equal height`).toBeLessThanOrEqual(1)
+
+      for (const button of metrics.buttons) {
+        expect(
+          button.scrollWidth,
+          `${at}: "${button.text}" label is not clipped`,
+        ).toBeLessThanOrEqual(button.clientWidth)
+        expect(button.paddingLeft, `${at}: "${button.text}" left padding`).toBeGreaterThanOrEqual(10)
+        expect(button.paddingRight, `${at}: "${button.text}" right padding`).toBeGreaterThanOrEqual(10)
+        // .btn sets letter-spacing: -0.01em; the phone rules must not go beyond it.
+        expect(
+          button.letterSpacingPx,
+          `${at}: "${button.text}" letter spacing`,
+        ).toBeGreaterThanOrEqual(-0.01 * button.fontSize - 0.01)
+      }
+
+      if (width < 360) {
+        expect(Math.abs(first.x - metrics.columnLeft), `${at}: first button spans the column`).toBeLessThanOrEqual(1)
+        expect(Math.abs(first.right - metrics.columnRight), `${at}: first button reaches the column edge`).toBeLessThanOrEqual(1)
+        expect(Math.abs(second.x - metrics.columnLeft), `${at}: second button spans the column`).toBeLessThanOrEqual(1)
+        expect(Math.abs(second.right - metrics.columnRight), `${at}: second button reaches the column edge`).toBeLessThanOrEqual(1)
+        expect(second.y, `${at}: buttons stack vertically`).toBeGreaterThan(first.y + first.height)
+      } else {
+        expect(Math.abs(first.y - second.y), `${at}: buttons share one row`).toBeLessThanOrEqual(2)
+        expect(second.x, `${at}: secondary button follows the primary`).toBeGreaterThan(first.x)
+        expect(Math.abs(first.x - metrics.columnLeft), `${at}: first button starts at the column edge`).toBeLessThanOrEqual(1)
+        expect(Math.abs(second.right - metrics.columnRight), `${at}: last button ends at the column edge`).toBeLessThanOrEqual(1)
+        const minFontSize = width >= 390 ? 15 : 14
+        for (const button of metrics.buttons) {
+          expect(button.fontSize, `${at}: "${button.text}" font size`).toBeGreaterThanOrEqual(minFontSize)
+        }
+      }
+
+      const overflow = await page.evaluate(() => ({
+        doc: document.documentElement.scrollWidth,
+        inner: window.innerWidth,
+      }))
+      expect(overflow.doc, `${at}: no horizontal page scroll`).toBeLessThanOrEqual(overflow.inner + 1)
+    }
+  }
+})
+
 test('fact sheet exposes direct definitions, live release version, and localized fcode links', async ({
   page,
 }) => {
