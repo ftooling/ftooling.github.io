@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Furkan Köykıran
 
 // Live release metadata is generated at build time by scripts/fetch-release.mjs.
-// Fresh github-api builds make zero third-party requests. Fallback/env builds and
-// metadata older than the freshness window retry the GitHub API once on mount.
+// Fresh github-api builds make no request to the GitHub API. Fallback/env builds
+// and metadata older than the freshness window retry the GitHub API once on mount.
 
 import generated from '../generated/release.json'
 

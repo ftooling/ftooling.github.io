@@ -47,6 +47,7 @@ jobs:
           pnpm test:release
           pnpm test:llms
           pnpm test:blog
+          pnpm test:approved-third-party
           pnpm build
           pnpm verify
       - name: Install Playwright Chromium

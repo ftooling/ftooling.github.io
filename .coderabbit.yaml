@@ -13,7 +13,7 @@ reviews:
     - path: ".vitepress/theme/**"
       instructions: |
         Never apply CSS `text-transform: uppercase` to English brand, product, OS, or technical identifiers on Turkish pages (prevents Turkish dotted-I rendering bugs).
-        Enforce zero third-party runtime requests, self-hosted fonts only, no purple/violet/indigo gradients, and `target="_self"` on internal cross-site links (`/`, `/tr/`, `/fcode/`, `/fcode/tr/`).
+        Microsoft Clarity on the production host (`ftooling.dev`) is the only allowed third-party runtime request, and it must stay skipped on every other host and when Do Not Track or Global Privacy Control is set. Self-hosted fonts only, no purple/violet/indigo gradients, and `target="_self"` on internal cross-site links (`/`, `/tr/`, `/fcode/`, `/fcode/tr/`).
         Keep hover `<video>` elements muted, loop, playsinline with non-empty WebM/MP4 sources and `prefers-reduced-motion` safety.
     - path: "{blog,tr/blog}/**/*.md"
       instructions: |

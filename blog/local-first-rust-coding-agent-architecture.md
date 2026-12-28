@@ -98,7 +98,7 @@ Tool execution is local too. File tools resolve paths through a canonical worksp
 
 Model calls are explicit. fcode registers providers whose keys already exist in the environment and probes loopback ports for local OpenAI-compatible servers. `/connect` searches a catalog of 330+ providers, and every provider carries an explicit model list. An unlisted model fails with `ModelNotAllowed` before any HTTP request is built. Inference can be a remote provider you configure or a local server on loopback; local-first means the daemon, state, credentials, and execution boundary stay under your control.
 
-Telemetry follows the same rule. It is opt-in and disabled by default. `DO_NOT_TRACK=1` or `FCODE_TELEMETRY=0` disables diagnostics globally. Local usage accounting lives in a local SQLite `TelemetryStore`; OTLP export is opt-in and off by default. The portal and blog ship no trackers and no third-party runtime scripts.
+Telemetry follows the same rule. It is opt-in and disabled by default. `DO_NOT_TRACK=1` or `FCODE_TELEMETRY=0` disables diagnostics globally. Local usage accounting lives in a local SQLite `TelemetryStore`; OTLP export is opt-in and off by default. The portal and blog are static and self-hosted, and they load one third-party script: Microsoft Clarity on `ftooling.dev`, skipped when the browser sends Do Not Track or Global Privacy Control.
 
 ## How does `fcode` compare to runtime-based coding agents?
 
