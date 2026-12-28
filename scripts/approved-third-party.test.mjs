@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
+import vm from 'node:vm'
 import {
   isApprovedThirdPartyRequest,
   partitionThirdPartyRequests,
@@ -47,13 +48,54 @@ test('refuses lookalikes, wrong projects, and non-Clarity endpoints', () => {
   assert.deepEqual(unexpected, refused)
 })
 
-test('inline Clarity loader checks Do Not Track and Global Privacy Control', () => {
+const TAG_URL = 'https://www.clarity.ms/tag/zyxkvr3xge'
+
+// Runs the inline loader from .vitepress/config.mts in a sandbox with stub
+// browser globals and returns the src of every script it injected.
+function injectedSources(hostname, signals = {}) {
   const config = fs.readFileSync(new URL('../.vitepress/config.mts', import.meta.url), 'utf8')
-  assert.match(config, /const clarityAnalytics = `.*zyxkvr3xge.*`/s)
-  assert.match(config, /window\.navigator\.doNotTrack!=='1'/)
-  assert.match(config, /window\.doNotTrack!=='1'/)
-  assert.match(config, /window\.navigator\.globalPrivacyControl!==true/)
-  // Restricted to production hosts, not localhost.
-  assert.match(config, /location\.hostname!=='localhost'/)
-  assert.match(config, /location\.hostname!=='127\.0\.0\.1'/)
+  const match = config.match(/const clarityAnalytics = `([\s\S]*?)`\n/)
+  assert.ok(match, 'inline clarityAnalytics loader not found in .vitepress/config.mts')
+  const injected = []
+  const sandbox = {
+    location: { hostname },
+    document: {
+      createElement: () => ({}),
+      getElementsByTagName: () => [{ parentNode: { insertBefore: (node) => injected.push(node.src) } }],
+    },
+  }
+  sandbox.window = {
+    navigator: {
+      doNotTrack: signals.doNotTrack ?? null,
+      globalPrivacyControl: signals.globalPrivacyControl ?? false,
+    },
+    doNotTrack: signals.windowDoNotTrack ?? null,
+  }
+  vm.runInNewContext(match[1], sandbox)
+  return injected
+}
+
+test('inline Clarity loader injects on the production host only', () => {
+  assert.deepEqual(injectedSources('ftooling.dev'), [TAG_URL])
+  for (const hostname of [
+    'localhost',
+    '127.0.0.1',
+    '[::1]',
+    'ftooling.local',
+    '192.168.1.5',
+    'preview.example.com',
+    'ftooling.dev.evil.example',
+  ]) {
+    assert.deepEqual(injectedSources(hostname), [], hostname)
+  }
+})
+
+test('inline Clarity loader stays out when Do Not Track or Global Privacy Control is set', () => {
+  for (const signals of [
+    { doNotTrack: '1' },
+    { windowDoNotTrack: '1' },
+    { globalPrivacyControl: true },
+  ]) {
+    assert.deepEqual(injectedSources('ftooling.dev', signals), [], JSON.stringify(signals))
+  }
 })

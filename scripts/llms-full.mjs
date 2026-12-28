@@ -60,7 +60,7 @@ fcode is the only cross-platform GA product, with Linux, macOS, and Windows inst
 
 ## Organization: ftooling
 
-ftooling is a small, stubborn Rust shop. It builds native, local-first tools where autonomous agents plan, edit, verify, and ship with evidence. The portal at ${SITE}/ is bilingual (English at /, Turkish at /tr/) and static. It loads the approved Microsoft Clarity project (zyxkvr3xge) on production hosts only and only when Do Not Track and Global Privacy Control are not enabled; it loads no other third-party scripts. The engineering blog is bilingual too: English at ${SITE}/blog/ and Turkish at ${SITE}/tr/blog/, with a bidirectional EN/TR switcher and a shared locale preference key (ftooling-locale). Product links from Turkish pages point at ${SITE}/fcode/tr/ and English pages point at ${SITE}/fcode/.
+ftooling is a small, stubborn Rust shop. It builds native, local-first tools where autonomous agents plan, edit, verify, and ship with evidence. The portal at ${SITE}/ is bilingual (English at /, Turkish at /tr/) and static. It loads the approved Microsoft Clarity project (zyxkvr3xge) on the production host (ftooling.dev) only and only when Do Not Track and Global Privacy Control are not enabled; it loads no other third-party scripts. The engineering blog is bilingual too: English at ${SITE}/blog/ and Turkish at ${SITE}/tr/blog/, with a bidirectional EN/TR switcher and a shared locale preference key (ftooling-locale). Product links from Turkish pages point at ${SITE}/fcode/tr/ and English pages point at ${SITE}/fcode/.
 
 - Parent organization: ftooling (active)
 - License: AGPL-3.0-or-later

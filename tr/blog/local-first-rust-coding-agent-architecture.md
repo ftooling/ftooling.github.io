@@ -99,7 +99,7 @@ Araç yürütmesi de yereldir. Dosya araçları yolları kanonik çalışma alan
 
 Model çağrıları açıktır. fcode ortamda anahtarı bulunan sağlayıcıları kaydeder ve loopback bağlantı noktalarında yerel OpenAI uyumlu sunucuları yoklar. `/connect` 330+ sağlayıcılı bir katalogda arama yapar ve her sağlayıcı açık bir model listesi taşır. Listede olmayan bir model herhangi bir HTTP isteği kurulmadan `ModelNotAllowed` ile reddedilir. Çıkarım yapılandırdığınız uzak bir sağlayıcıda ya da loopback’teki yerel bir sunucuda olabilir; yerel öncelikli olmak daemon’un, durumun, kimlik bilgilerinin ve yürütme sınırının sizin denetiminizde kalmasıdır.
 
-Telemetri aynı kuralı izler. İsteğe bağlıdır ve varsayılan olarak kapalıdır. `DO_NOT_TRACK=1` ya da `FCODE_TELEMETRY=0` tanılamayı global olarak kapatır. Yerel kullanım muhasebesi yerel bir SQLite `TelemetryStore` içinde yaşar; OTLP dışa aktarımı isteğe bağlıdır ve varsayılan olarak kapalıdır. Portal ve blog izleyici ya da üçüncü taraf çalışma zamanı betiği göndermez.
+Telemetri aynı kuralı izler. İsteğe bağlıdır ve varsayılan olarak kapalıdır. `DO_NOT_TRACK=1` ya da `FCODE_TELEMETRY=0` tanılamayı global olarak kapatır. Yerel kullanım muhasebesi yerel bir SQLite `TelemetryStore` içinde yaşar; OTLP dışa aktarımı isteğe bağlıdır ve varsayılan olarak kapalıdır. Portal ve blog statik sayfalardır ve varlıkları kendi sunucularından servis edilir; tek bir üçüncü taraf betik yüklerler: `ftooling.dev` üzerinde Microsoft Clarity. Tarayıcı Do Not Track ya da Global Privacy Control gönderiyorsa o da yüklenmez.
 
 ## `fcode`, çalışma zamanı tabanlı kodlama ajanlarından nasıl ayrılır?
 
