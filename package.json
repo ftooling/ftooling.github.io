@@ -12,6 +12,7 @@
     "verify": "node scripts/verify-site.mjs",
     "test:release": "node --test scripts/fetch-release.test.mjs",
     "test:llms": "node --test scripts/llms-full.test.mjs",
+    "test:approved-third-party": "node --test scripts/approved-third-party.test.mjs",
     "test:e2e": "playwright test --config e2e/playwright.config.mjs",
     "release:refresh": "node scripts/fetch-release.mjs --update-fallback",
     "screenshots": "node scripts/capture-screenshots.mjs",

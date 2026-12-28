@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { auditMediaFile } from './media-gate.mjs'
+import { partitionThirdPartyRequests } from './approved-third-party.mjs'
 import { chromium } from 'playwright'
 
 const args = process.argv.slice(2)
@@ -95,11 +96,8 @@ function trackPage(page, label) {
 function assertCleanTracker(tracker, area) {
   record(area, tracker.errors.length === 0, `console/page errors: ${tracker.errors.join(' | ')}`)
   record(area, tracker.badResponses.length === 0, `HTTP >=400 responses: ${tracker.badResponses.join(' | ')}`)
-  record(
-    area,
-    tracker.externalRequests.length === 0,
-    `unexpected third-party requests: ${[...new Set(tracker.externalRequests)].join(' | ')}`,
-  )
+  const { unexpected } = partitionThirdPartyRequests(tracker.externalRequests, ORIGIN)
+  record(area, unexpected.length === 0, `unexpected third-party requests: ${unexpected.join(' | ')}`)
 }
 
 async function assertNoOverflow(page, label) {
@@ -244,7 +242,7 @@ async function auditRoutes(browser) {
     if (dotted.length) routeFailures.push(`Turkish dotted brand tokens: ${dotted.join(', ')}`)
     const newErrors = tracker.errors.slice(before)
     const newBad = tracker.badResponses.slice(before)
-    const newExternal = tracker.externalRequests.slice(before)
+    const newExternal = partitionThirdPartyRequests(tracker.externalRequests.slice(before), ORIGIN).unexpected
     if (newErrors.length) routeFailures.push(`console errors: ${newErrors.join(' | ')}`)
     if (newBad.length) routeFailures.push(`HTTP >=400: ${newBad.join(' | ')}`)
     if (newExternal.length) routeFailures.push(`third-party requests: ${newExternal.join(' | ')}`)
@@ -681,10 +679,10 @@ async function runVisualMatrix(browser) {
         }
         const trackerErrors = tracker.errors.slice()
         const trackerBad = tracker.badResponses.slice()
-        const trackerExternal = tracker.externalRequests.slice()
+        const trackerExternal = partitionThirdPartyRequests(tracker.externalRequests, ORIGIN)
         record(label, trackerErrors.length === 0, `console errors: ${trackerErrors.join(' | ')}`)
         record(label, trackerBad.length === 0, `HTTP >=400: ${trackerBad.join(' | ')}`)
-        record(label, trackerExternal.length === 0, `third-party requests: ${trackerExternal.join(' | ')}`)
+        record(label, trackerExternal.unexpected.length === 0, `unexpected third-party requests: ${trackerExternal.unexpected.join(' | ')}`)
         await context.close()
       }
     }
