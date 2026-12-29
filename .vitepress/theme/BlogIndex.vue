@@ -14,7 +14,6 @@ interface BlogPostSummary {
   path: string
   title: string
   description: string
-  tldr: string
   date: string
   updated?: string
   readingMinutes: number
@@ -29,27 +28,25 @@ const locale = computed<Locale>(() =>
 const COPY = {
   en: {
     kicker: 'ENGINEERING BLOG',
-    title: 'Notes from a small Rust shop.',
-    lead: 'Architecture trade-offs, failure modes, and measurements from fcode and the ftooling verticals. No release hype: every number points at the file or CI run that produced it.',
+    title: 'How fcode works.',
+    lead: 'Short posts about the coding agent I build. One idea each.',
     rss: 'RSS feed',
     rssHref: '/blog/rss.xml',
     minRead: 'min read',
     postsLabel: 'Posts',
     featuredLabel: 'Featured post',
-    tldrLabel: 'TL;DR',
     readPost: 'Read post',
     moreLabel: 'More engineering posts',
   },
   tr: {
     kicker: 'MÜHENDİSLİK BLOGU',
-    title: 'Yerel Rust araçlarından mühendislik notları.',
-    lead: 'fcode ve ftooling dikeylerinden mimari tercihler, hata biçimleri ve ölçümler. Sürüm abartısı yok: her sayı, onu üreten dosyaya ya da CI koşusuna işaret eder.',
+    title: 'fcode nasıl çalışıyor?',
+    lead: 'Yaptığım kodlama ajanı üzerine kısa yazılar. Her yazıda tek bir konu.',
     rss: 'RSS akışı',
     rssHref: '/tr/blog/rss.xml',
     minRead: 'dk okuma',
     postsLabel: 'Yazılar',
     featuredLabel: 'Öne çıkan yazı',
-    tldrLabel: 'Kısa özet',
     readPost: 'Yazıyı oku',
     moreLabel: 'Diğer mühendislik yazıları',
   },
@@ -126,15 +123,11 @@ function formatDate(iso: string): string {
               <a :href="featured.path">{{ featured.title }}</a>
             </h2>
             <p class="blog-featured-dek">{{ featured.description }}</p>
-          </div>
-          <aside class="blog-featured-tldr">
-            <p class="blog-tldr-label">{{ copy.tldrLabel }}</p>
-            <p>{{ featured.tldr }}</p>
             <a class="text-link blog-read-link" :href="featured.path">
               {{ copy.readPost }}
               <Icon name="arrow-right" />
             </a>
-          </aside>
+          </div>
         </div>
       </article>
 
@@ -164,10 +157,6 @@ function formatDate(iso: string): string {
           </div>
           <h2 class="blog-card-title"><a :href="post.path">{{ post.title }}</a></h2>
           <p class="blog-card-dek">{{ post.description }}</p>
-          <p class="blog-card-tldr">
-            <span class="blog-tldr-label">{{ copy.tldrLabel }}</span>
-            {{ post.tldr }}
-          </p>
           <a class="text-link blog-read-link" :href="post.path">
             {{ copy.readPost }}
             <Icon name="arrow-right" />

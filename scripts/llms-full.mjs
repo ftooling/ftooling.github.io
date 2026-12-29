@@ -215,8 +215,8 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Index (TR): ${SITE}/tr/blog/
 - RSS (EN): ${SITE}/blog/rss.xml
 - RSS (TR): ${SITE}/tr/blog/rss.xml
-- My coding agent can't overwrite your edit (EN): ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits. fcode tags every line it reads and rejects an edit to a line that changed in the meantime.
-- Ajan senin değişikliğini ezemez (TR): ${SITE}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits. fcode okuduğu her satırı işaretler ve arada değişen satıra gelen düzenlemeyi reddeder.
+- You changed line 12 before your agent did (EN): ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits. fcode tags every line it reads and rejects a line edit if that line changed in the meantime.
+- Ajandan önce 12. satırı sen değiştirdin (TR): ${SITE}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits. fcode okuduğu her satırı işaretler ve o satır arada değiştiyse satır düzenlemesini reddeder.
 - The security add-on that says no (EN): ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools. fsecurity, an add-on for fcode, refuses to test any address missing from its scope file.
 - Güvenlik eklentisi hayır demeyi biliyor (TR): ${SITE}/tr/blog/vertical-packs-and-fail-closed-domain-tools. fcode eklentisi fsecurity, kapsam dosyasında olmayan hiçbir adresi test etmez.
 - Your coding agent can't read your SSH keys (EN): ${SITE}/blog/os-sandboxing-and-black-box-evals. What the Linux, macOS and Windows sandbox keeps away from agent commands, and what it does not.

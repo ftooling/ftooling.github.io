@@ -783,7 +783,7 @@ const BLOG_COPY = {
     altLocale: 'tr_TR',
     title: 'Engineering blog · ftooling tools',
     description:
-      'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
+      'Short posts about fcode, a local coding agent written in Rust: your files, your keys, its sandbox and its add-ons. One idea in each post.',
     ogImage: 'https://ftooling.dev/og-image-en.png',
     ogAlt:
       'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and freverse ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template.',
@@ -801,7 +801,7 @@ const BLOG_COPY = {
     altLocale: 'en_US',
     title: 'Mühendislik blogu · ftooling araçları',
     description:
-      'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri.',
+      'Rust ile yazılmış yerel kodlama ajanı fcode üzerine kısa yazılar: dosyaların, anahtarların, sandbox ve eklentiler. Her yazıda tek konu.',
     ogImage: 'https://ftooling.dev/og-image-tr.png',
     ogAlt:
       'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve freverse v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu.',
@@ -1039,7 +1039,6 @@ function checkBlogPages() {
       if (!html.includes(`href="${copy.index}"`)) fail(`DIST_BLOG: ${locale} index missing blog nav link`)
       if (!html.includes('class="blog-featured"')) fail(`DIST_BLOG: ${locale} index missing featured card`)
       if (!html.includes('class="blog-grid"')) fail(`DIST_BLOG: ${locale} index missing post grid`)
-      if (!html.includes('blog-tldr-label')) fail(`DIST_BLOG: ${locale} index missing TL;DR preview`)
       if (!html.includes('lang-switch')) fail(`DIST_BLOG: ${locale} index missing language switcher`)
       const counter = locale === 'tr' ? '/blog/' : '/tr/blog/'
       if (!html.includes(`href="${counter}"`)) fail(`DIST_BLOG: ${locale} index missing counterpart link ${counter}`)

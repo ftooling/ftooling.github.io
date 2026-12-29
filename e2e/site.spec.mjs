@@ -1633,7 +1633,7 @@ const BLOG_POSTS = {
     {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      title: "My coding agent can't overwrite your edit",
+      title: 'You changed line 12 before your agent did',
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1688,7 +1688,7 @@ const BLOG_POSTS = {
     {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      title: 'Ajan senin değişikliğini ezemez',
+      title: 'Ajandan önce 12. satırı sen değiştirdin',
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1747,7 +1747,7 @@ const BLOG_COPY = {
     rss: '/blog/rss.xml',
     rssTitle: 'ftooling engineering blog',
     rssLanguage: 'en-us',
-    h1: 'Notes from a small Rust shop.',
+    h1: 'How fcode works.',
     pageTitle: 'Engineering blog · ftooling tools',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
@@ -1759,7 +1759,7 @@ const BLOG_COPY = {
     rss: '/tr/blog/rss.xml',
     rssTitle: 'ftooling mühendislik blogu',
     rssLanguage: 'tr-tr',
-    h1: 'Yerel Rust araçlarından mühendislik notları.',
+    h1: 'fcode nasıl çalışıyor?',
     pageTitle: 'Mühendislik blogu · ftooling araçları',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
@@ -1849,7 +1849,6 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
         '.blog-card-dek',
         '.blog-featured-meta time',
         '.blog-card-meta time',
-        '.blog-tldr-label',
         '.blog-hero .section-lead',
         '.footer-tagline',
       ]),

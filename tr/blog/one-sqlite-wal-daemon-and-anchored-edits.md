@@ -1,14 +1,14 @@
 ---
 layout: post
-title: Ajan senin değişikliğini ezemez
-description: "Rust ile yazdığım kodlama ajanı fcode, okuduğu her satırı işaretler. O satırı önce sen değiştirirsen ajanın düzenlemesi reddedilir, emeğin kalır."
+title: Ajandan önce 12. satırı sen değiştirdin
+description: "Rust ile yazdığım kodlama ajanı fcode okuduğu her satırı işaretler. Eski işaretle gelen satır düzenlemesi reddedilir. Tüm dosya yazımı kontrolsüz."
 date: 2026-12-23
 updated: 2026-12-30
 readingMinutes: 3
 tags: [Rust, Düzenleme, Kodlama ajanı]
 ---
 
-Rust ile yazdığım kodlama ajanı fcode'da, az önce değiştirdiğin satıra gelen düzenleme reddedilir. Senin yazdığın kalır.
+Ajanın 12. satırı değiştirmek istiyor, sen az önce değiştirdin. Rust ile yazdığım kodlama ajanı fcode'da o satır düzenlemesi reddedilir.
 
 ## Her satırın bir parmak izi var
 
@@ -94,15 +94,17 @@ Bu komut saklanan kopyayı geri koyar, git commit atmış olman gerekmez.
 
 Ajan bazen uzun uzun düşünür. Sen o sırada aynı dosyada bir şeyler düzeltmek isteyebilirsin.
 
-Rahat ol: değiştirdiğin satıra eski bilgiyle yazamaz. En kötü ihtimalle reddedilir ve dosyayı yeniden okur.
+Satır düzenlemesiyle gelirse değiştirdiğin satıra eski bilgiyle yazamaz. Reddedilir ve dosyayı yeniden okur.
 
 ## Bir şey ayarlaman gerekmiyor
 
-fcode'un dosya araçları zaten böyle çalışıyor. Açmayı hatırlaman gereken bir ayar ya da kuracağın bir eklenti yok.
+fcode'da satır düzenlemeleri zaten böyle çalışıyor. Açmayı hatırlaman gereken bir ayar ya da kuracağın bir eklenti yok.
 
-Terminal, masaüstü uygulaması ve editörler bu araçları ortak kullanıyor. Yani hangisinde çalışırsan çalış aynı kural seni korur.
+Terminal, masaüstü uygulaması ve editörler bu aracı ortak kullanıyor. Yani satır düzenlemelerinde hepsinde aynı kural geçerli.
 
 ## Neyi yakalamaz
+
+Ajan bir dosyayı baştan sona yeniden de yazabilir, orada henüz böyle bir kontrol yok. `/undo` o durumda da senin sürümünü geri getirir.
 
 Kontrol yalnızca düzenlenen satırlara bakar. Düzenlemenin dayandığı başka bir yeri değiştirdiysen bunu fark etmez.
 

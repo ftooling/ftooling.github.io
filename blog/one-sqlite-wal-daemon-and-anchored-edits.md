@@ -1,14 +1,14 @@
 ---
 layout: post
-title: My coding agent can't overwrite your edit
-description: "fcode, a coding agent written in Rust, tags each line it reads. If you change that line first, the agent edit is rejected and your work stays."
+title: You changed line 12 before your agent did
+description: "fcode, a coding agent written in Rust, tags each line it reads. A line edit based on an old tag is rejected. Whole-file writes are not checked yet."
 date: 2026-12-23
 updated: 2026-12-30
 readingMinutes: 3
 tags: [Rust, Editing, Coding agent]
 ---
 
-In fcode, my coding agent written in Rust, an edit to a line you just changed is rejected. Your version stays.
+Your agent wants to edit line 12, and you just changed it. In fcode, my coding agent written in Rust, that line edit is rejected.
 
 ## Every line gets a fingerprint
 
@@ -92,11 +92,13 @@ That puts the saved copy back, without needing a git commit.
 
 ## You don't have to set anything up
 
-This is how the file tools in fcode work. There is no switch to remember and no plugin to install.
+This is how line edits in fcode work. There is no switch to remember and no plugin to install.
 
-The terminal app, the desktop app and editors share these tools. So the same rule covers you in all of them.
+The terminal app, the desktop app and editors share this tool. So the same rule covers line edits in all of them.
 
 ## What it does not catch
+
+The agent can also write a whole file at once, and that has no such check yet. `/undo` brings your version back there too.
 
 The check only covers the lines being edited. If you changed something the edit depends on, elsewhere, it will not notice.
 
