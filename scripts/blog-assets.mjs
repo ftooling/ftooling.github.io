@@ -22,14 +22,14 @@ const PHOTO_DESCRIPTIONS = {
     'one-sqlite-wal-daemon-and-anchored-edits': 'Photo of two red pencils lying on dark paper.',
     'os-sandboxing-and-black-box-evals': 'Photo of an old padlock closed on a wooden door, tinted amber.',
     'vertical-packs-and-fail-closed-domain-tools': 'Photo of a round no entry road sign, tinted red.',
-    'kill-command-ended-my-session': 'Photo of white dominoes falling in a row on dark cloth, tinted red.',
+    'kill-command-ended-my-session': 'Illustration of a pulled-out warm red electrical plug with bare metal prongs on a dark slate floor, its cable trailing behind, and a row of unlit black desk lamps fading into the deep blue-black background.',
   },
   tr: {
     'local-first-rust-coding-agent-architecture': 'Karanlık bir odada açık duran dizüstü bilgisayarın mavi tonlu fotoğrafı.',
     'one-sqlite-wal-daemon-and-anchored-edits': 'Koyu bir kâğıdın üzerinde duran iki kırmızı kalemin fotoğrafı.',
     'os-sandboxing-and-black-box-evals': 'Ahşap bir kapıya takılı eski bir asma kilidin kehribar tonlu fotoğrafı.',
     'vertical-packs-and-fail-closed-domain-tools': 'Yuvarlak bir girilmez trafik levhasının kırmızı tonlu fotoğrafı.',
-    'kill-command-ended-my-session': 'Koyu bir kumaş üzerinde sırayla devrilen beyaz dominoların kırmızı tonlu fotoğrafı.',
+    'kill-command-ended-my-session': 'Koyu kayrak bir zeminde duran, çıplak metal uçları görünen sıcak kırmızı bir elektrik fişi, arkasında uzanan kablo ve koyu mavi-siyah arka planda kaybolan sıra sıra yanmayan siyah masa lambalarının illüstrasyonu.',
   },
 }
 

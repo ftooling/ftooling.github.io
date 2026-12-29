@@ -1,80 +1,79 @@
 ---
 layout: post
-title: The kill command ended my session
-description: "fcode 1.0.5 to 1.0.9 on Linux could signal your other processes when an MCP server closed or a plugin timed out. Version 1.0.10 stops only the child's group."
+title: The kill command ended my session on Ubuntu
+description: "On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end your other programs when a helper closed. Version 1.0.10 keeps the stop inside the child group."
 date: 2026-12-31
 updated: 2026-12-31
 readingMinutes: 3
 tags: [Rust, Linux, Reliability]
 ---
 
-A teardown bug in fcode 1.0.5 to 1.0.9 on Linux could end other programs you had open. I wrote that teardown, and on Ubuntu 24.04 a closed MCP server or a plugin timeout was enough to set it off.
+I closed a small helper program inside fcode and my whole session ended with it. fcode is the coding agent I build, and on Linux versions 1.0.5 to 1.0.9 a closed MCP server or a plugin timeout could end every program running as my user.
 
-## Two normal actions went wrong
+## The minus sign asks for the whole group
 
-Close a stdio MCP server, or let a plugin command reach its timeout. On Unix, both paths asked the system to stop the child and its helpers.
-
-A child can start helpers of its own, and those helpers belong to the same group. A process group kill takes the child's process id with a minus sign in front. The code ran the external `kill` program from procps with `-KILL` and `-<pid>` instead.
-
-On Ubuntu 24.04, procps is version 4.0.4. That `kill` misreads the negative form. It could signal other processes running as your user, or leave children running.
-
-<figure class="post-diagram">
-<svg viewBox="0 0 340 226" role="img" aria-label="fcode sends SIGKILL only to the child's process group. Processes of the same user in other groups are not touched. Pid 0 and pid 1 are refused, and the child is reaped last." style="max-width:420px;margin:0 auto">
-  <defs>
-    <marker id="arrow-kill" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
-    </marker>
-  </defs>
-  <rect x="110" y="8" width="120" height="40" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
-  <text x="170" y="33" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">fcode</text>
-  <path d="M 118 48 V 82" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill)"></path>
-  <text x="126" y="70" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11">SIGKILL</text>
-  <path d="M 222 48 V 82" fill="none" stroke="var(--ft-text-2)" stroke-width="1.5" stroke-dasharray="4 4"></path>
-  <text x="230" y="70" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11">not touched</text>
-  <rect x="8" y="86" width="156" height="74" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
-  <text x="86" y="107" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">child group</text>
-  <text x="86" y="126" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">MCP server / plugin</text>
-  <text x="86" y="143" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">and its children</text>
-  <rect x="176" y="86" width="156" height="74" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
-  <text x="254" y="107" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">other processes</text>
-  <text x="254" y="126" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">same user</text>
-  <text x="254" y="143" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">spared</text>
-  <text x="170" y="190" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">pid 0 and pid 1 refused</text>
-  <text x="170" y="212" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">child reaped last</text>
-</svg>
-</figure>
-
-## What the old path ran
-
-This is the shape of the command, with a placeholder. Do not run it.
+A child process can start helpers of its own, and they share its process group. To stop the whole group, you put a minus sign in front of the child's process number. The minus sign turns the number into a request for a whole group. The old teardown ran the external `kill` program with that negative number. An MCP server is a small helper program that fcode talks to. A plugin command is another helper it starts for a task.
 
 ```bash
 # Illustration only. Do not paste or run this line.
 kill -KILL -<child-pid>
 ```
 
-The minus sign is the part that asks for a whole process group. On the affected procps version, that request reached processes outside the group.
+## Ubuntu 24.04 reads the minus sign wrong
 
-## The fix stays inside one group
+Ubuntu 24.04 ships with procps 4.0.4, and that version of kill reads the negative form wrong. The request could reach processes outside the child's group or leave the child's helpers alive. So closing one MCP helper could signal other programs running as the same user. Those programs had nothing to do with fcode or the closed server. A browser or editor running as the same user could get the signal too.
 
-Version 1.0.10, released on 2026-12-28, stops using the external program. fcode now calls the kernel `kill` system call directly through one shared helper, `fcode-winjob::kill_process_group`.
+<figure class="post-diagram">
+<svg viewBox="0 0 640 260" role="img" aria-label="Before the fix, fcode calls the external kill program with a negative process id, the misread sign reaches other programs of the same user, and the session can end. After the fix, fcode calls the kernel kill system call, stops only the child group, spares other programs, and refuses process 0 and process 1." style="max-width:640px;margin:0 auto">
+  <defs>
+    <marker id="arrow-kill-before-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
+    </marker>
+    <marker id="arrow-kill-after-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
+    </marker>
+  </defs>
+  <line x1="320" y1="14" x2="320" y2="246" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"></line>
+  <text x="160" y="26" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="600" text-anchor="middle">Before</text>
+  <rect x="74" y="38" width="172" height="32" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="160" y="59" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">fcode</text>
+  <path d="M 160 70 V 94" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-before-en)"></path>
+  <rect x="74" y="98" width="172" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="160" y="120" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">external kill</text>
+  <path d="M 160 132 V 146 H 78 V 164" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-before-en)"></path>
+  <path d="M 160 132 V 146 H 252 V 164" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-before-en)"></path>
+  <rect x="22" y="168" width="112" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="78" y="193" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">child group</text>
+  <rect x="186" y="168" width="132" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="252" y="186" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">other programs</text>
+  <text x="252" y="200" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">same user</text>
+  <text x="160" y="238" fill="var(--ft-accent)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">my session can end</text>
+  <text x="480" y="26" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="600" text-anchor="middle">After</text>
+  <rect x="394" y="38" width="172" height="32" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="480" y="59" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">fcode</text>
+  <path d="M 480 70 V 94" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-after-en)"></path>
+  <rect x="394" y="98" width="172" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="480" y="120" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">kernel kill</text>
+  <path d="M 480 132 V 146 H 402 V 164" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-after-en)"></path>
+  <path d="M 480 132 V 146 H 570 V 164" fill="none" stroke="var(--ft-text-2)" stroke-width="1.5" stroke-dasharray="4 4"></path>
+  <rect x="346" y="168" width="112" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="402" y="186" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">child group</text>
+  <text x="402" y="200" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">stops</text>
+  <rect x="514" y="168" width="112" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="570" y="186" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">other programs</text>
+  <text x="570" y="200" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">not touched</text>
+  <text x="480" y="238" fill="var(--ft-accent)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">only the group stops</text>
+</svg>
+</figure>
 
-The helper refuses pid 0 and pid 1. It also refuses numbers that do not fit a positive process id. A group that is already gone counts as success.
+## The fix stops only the child group
 
-MCP client close and teardown both use the helper. Plugin commands do too. Plugin teardown now stops the group, starts the kill if needed, and reaps the child last. A background helper in the same group is stopped with it. Timeout teardown no longer signals a group after the child was reaped.
+Version 1.0.10, released on 2026-12-28, stops calling the external program; MCP close and plugin teardown now use one shared helper that asks the kernel directly, stops the child's group, waits for the child to exit last, and refuses process 0, process 1 and numbers too large to be a process id. A group that is already gone counts as success, and Windows paths did not change.
 
-Windows code paths did not change.
+The new tests start a child with a grandchild, keep a process in another group alive, pass zero, one and out-of-range numbers, and check that a background helper stops writing after a timeout. One case stays open: a declared command can still wait without a limit when a background child keeps its output open.
 
-## Tests cover the group boundary
+## Check your version on Linux
 
-The new tests start a child that owns a grandchild. After the group is killed, the test checks that the grandchild is gone and its output pipe closes. Another test checks that a process in a different group stays alive. A third passes pid 0, pid 1 and out-of-range values and expects a refusal. The plugin test also runs a background helper that keeps stdout open, then checks that it stops writing after the timeout.
+If you run Linux with procps 4.0.4, check the fcode version on that machine. The affected range is 1.0.5 to 1.0.9; update to 1.0.10 or newer. The release notes keep that range to Linux with procps 4.0.4.
 
-## One case stayed open
-
-The fix notes one case it did not change. A declared command can still wait without a limit when a background child keeps its output open.
-
-## Check your version
-
-If you use Linux with procps 4.0.4, check the fcode version on the affected machines. The release notes list 1.0.5 to 1.0.9 as the affected range. Update to 1.0.10 or newer.
-
-The full change is in [PR #103](https://github.com/ftooling/fcode/pull/103). The <a href="https://ftooling.dev/fcode/" target="_self">fcode docs</a> cover installation, and [all engineering posts](/blog/) live on the blog.
+The <a href="https://ftooling.dev/fcode/" target="_self">fcode docs</a> cover installation, and [all engineering posts](/blog/) live on the blog. The full change is in [PR #103](https://github.com/ftooling/fcode/pull/103).

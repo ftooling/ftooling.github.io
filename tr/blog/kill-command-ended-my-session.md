@@ -1,82 +1,79 @@
 ---
 layout: post
-title: kill komutu oturumumu bitirdi
-description: "Linux'ta fcode 1.0.5 ile 1.0.9, kapanan MCP sunucusunda ya da eklenti zaman aşımında başka süreçlere sinyal gönderebiliyordu. 1.0.10 düzeltiyor."
+title: kill komutu Ubuntu'da oturumumu bitirdi
+description: "Ubuntu 24.04'te fcode 1.0.5 ile 1.0.9, kapanan yardımcı yüzünden başka programlarını da bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunun içinde tutuyor."
 date: 2026-12-31
 updated: 2026-12-31
 readingMinutes: 3
 tags: [Rust, Linux, Güvenilirlik]
 ---
 
-Linux'ta fcode 1.0.5 ile 1.0.9 arası, açık olan başka programlarını sonlandırabiliyordu. O sonlandırma kodunu ben yazdım ve Ubuntu 24.04'te kapanan bir MCP sunucusu ya da eklenti zaman aşımı bunu başlatmaya yetiyordu.
+fcode içinde küçük bir yardımcı programı kapattım ve bütün oturumum onunla bitti. fcode, geliştirdiğim kodlama ajanı; Linux'ta 1.0.5 ile 1.0.9 arasındaki sürümlerde kapanan bir MCP sunucusu ya da eklenti zaman aşımı, aynı kullanıcıya ait bütün programları sonlandırabiliyordu.
 
-## İki normal işlem ters gitti
+## Eksi işareti bütün grubu ister
 
-Stdio MCP sunucusunu kapat ya da bir eklenti komutunun zaman aşımına uğramasını bekle. Unix'te bu iki yol da sistemden çocuğu ve yardımcılarını durdurmasını istiyordu. Eski kod, kapanan MCP sunucusunun ya da zaman aşımına uğrayan eklentinin arkasındaki yardımcıları da durdurmayı amaçlıyordu.
-
-Bir çocuk kendi yardımcılarını başlatabilir; bu yardımcılar da aynı gruba dahildir. Süreç grubunu öldürmek için çocuğun süreç kimliği eksi işaretiyle verilir. Kod ise procps içindeki harici `kill` programını `-KILL` ve `-<pid>` ile çalıştırıyordu.
-
-Ubuntu 24.04'te procps sürümü 4.0.4. Bu `kill`, eksi işaretli biçimi yanlış okuyor. Senin kullanıcınla çalışan başka süreçlere sinyal gönderebiliyor, çocukları da arkada bırakabiliyordu. Yanlış okunan tek bir komut, yalnızca MCP sunucusunu ya da eklentiyi değil, aynı kullanıcıya ait başka işleri de etkileyebiliyordu.
-
-<figure class="post-diagram">
-<svg viewBox="0 0 340 226" role="img" aria-label="fcode SIGKILL sinyalini yalnızca çocuğun süreç grubuna gönderir. Aynı kullanıcının başka gruplardaki süreçlerine dokunulmaz. Pid 0 ve pid 1 reddedilir, çocuk en son toplanır." style="max-width:420px;margin:0 auto">
-  <defs>
-    <marker id="arrow-kill-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
-    </marker>
-  </defs>
-  <rect x="110" y="8" width="120" height="40" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
-  <text x="170" y="33" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">fcode</text>
-  <path d="M 118 48 V 82" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-tr)"></path>
-  <text x="126" y="70" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11">SIGKILL</text>
-  <path d="M 222 48 V 82" fill="none" stroke="var(--ft-text-2)" stroke-width="1.5" stroke-dasharray="4 4"></path>
-  <text x="230" y="70" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11">dokunulmaz</text>
-  <rect x="8" y="86" width="156" height="74" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
-  <text x="86" y="107" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">çocuk grubu</text>
-  <text x="86" y="126" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">MCP sunucusu / eklenti</text>
-  <text x="86" y="143" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">ve alt süreçleri</text>
-  <rect x="176" y="86" width="156" height="74" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
-  <text x="254" y="107" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">diğer süreçler</text>
-  <text x="254" y="126" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">aynı kullanıcı</text>
-  <text x="254" y="143" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">korunur</text>
-  <text x="170" y="190" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">pid 0 ve 1 reddedilir</text>
-  <text x="170" y="212" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">çocuk en son toplanır</text>
-</svg>
-</figure>
-
-## Eski yolun çalıştırdığı komut
-
-Aşağıdakiler komutun biçimi, yer tutucuyla birlikte. Çalıştırma.
+Bir alt süreç kendi yardımcılarını başlatabilir; bu yardımcılar onunla aynı süreç grubundadır. Bütün grubu durdurmak için çocuğun süreç numarasının önüne eksi işareti koyulur. Eksi işareti, numarayı bütün bir grup için istek haline getirir. Aynı gruptaki süreçler birlikte durdurulur. Eski sonlandırma kodu harici `kill` programını bu negatif numarayla çalıştırıyordu. MCP sunucusu, fcode'un konuştuğu küçük bir yardımcı programdır. Eklenti komutu ise bir görev için başlattığı başka bir yardımcıdır.
 
 ```bash
 # Yalnızca örnek. Bu satırı kopyalayıp çalıştırma.
 kill -KILL -<child-pid>
 ```
 
-Eksi işareti bütün bir süreç grubunu istediğini söyler. Etkilenen procps sürümünde bu istek grubun dışındaki süreçlere de ulaşıyordu.
+## Ubuntu 24.04 eksi işaretini yanlış okuyor
 
-## Düzeltme tek grubun içinde kalıyor
+Ubuntu 24.04'te procps sürümü 4.0.4. Bu sürümdeki kill, eksi işaretli biçimi yanlış okuyor. İstek çocuğun grubunun dışındaki süreçlere ulaşabiliyor ya da çocuğun yardımcılarını ayakta bırakabiliyordu. Yani tek bir MCP yardımcısını kapatmak, aynı kullanıcıyla çalışan başka programlara sinyal gönderebiliyordu. O programların ne fcode ile ne de kapanan sunucuyla ilgisi vardı. Kapanan yardımcı küçük bir sunucuydu; buna karşılık gelen hata bütün bir oturumu etkileyebiliyordu. Bir programı kapatmak, hiç ilgisi olmayan başka bir programı da kapatabiliyordu.
 
-2026-12-28 tarihli 1.0.10 sürümü harici programı bırakıyor. fcode artık çekirdeğin `kill` sistem çağrısını tek bir ortak yardımcı üzerinden, `fcode-winjob::kill_process_group` ile doğrudan çağırıyor.
+<figure class="post-diagram">
+<svg viewBox="0 0 640 260" role="img" aria-label="Düzeltmeden önce fcode harici kill programını eksi işaretli süreç kimliğiyle çağırır, yanlış okunan işaret aynı kullanıcının diğer programlarına ulaşır ve oturum bitebilir. Düzeltmeden sonra fcode çekirdeğin kill sistem çağrısını çağırır, yalnızca çocuk grubunu durdurur, diğer programlara dokunmaz ve süreç 0 ile süreç 1'i reddeder." style="max-width:640px;margin:0 auto">
+  <defs>
+    <marker id="arrow-kill-before-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
+    </marker>
+    <marker id="arrow-kill-after-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
+    </marker>
+  </defs>
+  <line x1="320" y1="14" x2="320" y2="246" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"></line>
+  <text x="160" y="26" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="600" text-anchor="middle">Önce</text>
+  <rect x="74" y="38" width="172" height="32" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="160" y="59" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">fcode</text>
+  <path d="M 160 70 V 94" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-before-tr)"></path>
+  <rect x="74" y="98" width="172" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="160" y="120" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">harici kill</text>
+  <path d="M 160 132 V 146 H 78 V 164" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-before-tr)"></path>
+  <path d="M 160 132 V 146 H 252 V 164" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-before-tr)"></path>
+  <rect x="22" y="168" width="112" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="78" y="193" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">çocuk grubu</text>
+  <rect x="186" y="168" width="132" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="252" y="186" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">diğer programlar</text>
+  <text x="252" y="200" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">aynı kullanıcı</text>
+  <text x="160" y="238" fill="var(--ft-accent)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">oturumum bitebilir</text>
+  <text x="480" y="26" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="600" text-anchor="middle">Sonra</text>
+  <rect x="394" y="38" width="172" height="32" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="480" y="59" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">fcode</text>
+  <path d="M 480 70 V 94" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-after-tr)"></path>
+  <rect x="394" y="98" width="172" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="480" y="120" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="14" text-anchor="middle">çekirdek kill</text>
+  <path d="M 480 132 V 146 H 402 V 164" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-kill-after-tr)"></path>
+  <path d="M 480 132 V 146 H 570 V 164" fill="none" stroke="var(--ft-text-2)" stroke-width="1.5" stroke-dasharray="4 4"></path>
+  <rect x="346" y="168" width="112" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="402" y="186" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">çocuk grubu</text>
+  <text x="402" y="200" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">durur</text>
+  <rect x="514" y="168" width="112" height="42" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="570" y="186" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">diğer programlar</text>
+  <text x="570" y="200" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">dokunulmaz</text>
+  <text x="480" y="238" fill="var(--ft-accent)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">yalnızca grup durur</text>
+</svg>
+</figure>
 
-Yardımcı pid 0 ve pid 1'i reddediyor. Pozitif bir süreç kimliğine sığmayan sayıları da reddediyor. Zaten gitmiş bir grup başarı sayılıyor.
+## Düzeltme yalnızca çocuk grubunu durduruyor
 
-MCP istemcisinin kapanışı ve sonlandırması bu yardımcıyı kullanıyor. Eklenti komutları da kullanıyor. Eklenti sonlandırması artık önce grubu durduruyor, gerekirse öldürmeyi başlatıyor, çocuğu en son topluyor. Aynı gruptaki arka plan yardımcısı da onunla duruyor. Zaman aşımı sonlandırması, çocuk toplandıktan sonra gruba sinyal göndermiyor.
+2026-12-28 tarihli 1.0.10 sürümü harici programı çağırmayı bırakıyor; MCP kapanışı ve eklenti sonlandırması artık tek bir ortak yardımcıyla doğrudan çekirdeğe soruyor, çocuğun grubunu durduruyor, çocuğun çıkmasını en son bekliyor ve süreç 0, süreç 1 ile süreç kimliğine sığmayan sayıları reddediyor. Zaten gitmiş bir grup başarı sayılıyor ve Windows yolları değişmedi. Böylece kapanan yardımcının grubu dışında hiçbir sürece dokunulmuyor.
 
-Böylece kapanan istemcinin ya da zaman aşımına uğrayan komutun arkasında süreç kalmıyor.
-
-Windows kod yolları değişmedi.
-
-## Testler grup sınırını kapsıyor
-
-Yeni testler bir alt süreci olan bir çocuk başlatıyor. Grup öldürüldükten sonra test alt sürecin gittiğini ve çıktı borusunun kapandığını kontrol ediyor. Başka bir test başka gruptaki sürecin yaşadığını doğruluyor. Üçüncü test pid 0, pid 1 ve aralık dışı değerlerin reddedilmesini bekliyor. Eklenti testi de çıktısını açık tutan bir arka plan yardımcısı çalıştırıp zaman aşımından sonra yazmayı bıraktığını kontrol ediyor.
-
-## Açık kalan bir durum var
-
-Düzeltme, değiştirmediği bir durumu da not ediyor. Bildirilen bir komut, arka plandaki bir çocuk çıktısını açık tutarsa süresiz bekleyebiliyor.
+Yeni testler alt süreci olan bir çocuk başlatıyor, başka gruptaki bir sürecin yaşadığını doğruluyor, sıfır, bir ve aralık dışı sayıları deniyor ve arka plandaki yardımcının zaman aşımından sonra yazmayı bıraktığını kontrol ediyor. Testlerden biri de alt sürecin çıktı borusunun grup durunca kapandığına bakıyor. Bir durum değişmedi: bildirilen bir komut, arka plandaki çocuk çıktısını açık tutarsa hâlâ süresiz bekleyebiliyor.
 
 ## Sürümünü kontrol et
 
-Linux'ta procps 4.0.4 kullanıyorsan etkilenen makinelerdeki fcode sürümüne bak. Sürüm notları etkilenen aralığı 1.0.5 ile 1.0.9 olarak veriyor. Bu sayılar yalnızca Linux ve bu procps sürümü için geçerli. Güncelleme yalnızca bu aralıktaki sürümleri kullanan makineler için gerekli. 1.0.10 ya da daha yeni bir sürüme geç.
+Linux'ta procps 4.0.4 kullanıyorsan o makinedeki fcode sürümüne bak. Etkilenen aralık 1.0.5 ile 1.0.9; 1.0.10 ya da daha yeni bir sürüme geç. Sürüm notları bu aralığı Linux ve procps 4.0.4 ile sınırlıyor. Güncellemeden sonra durdurma yalnızca kendi grubunda kalır.
 
-Bütün değişiklik [PR #103](https://github.com/ftooling/fcode/pull/103) içinde. Kurulumu <a href="https://ftooling.dev/fcode/tr/" target="_self">fcode dokümanları</a> anlatıyor; diğer yazılar [mühendislik blogunda](/tr/blog/).
+Kurulumu <a href="https://ftooling.dev/fcode/tr/" target="_self">fcode dokümanları</a> anlatıyor; diğer yazılar [mühendislik blogunda](/tr/blog/). Değişikliğin tamamı [PR #103](https://github.com/ftooling/fcode/pull/103) içinde.
