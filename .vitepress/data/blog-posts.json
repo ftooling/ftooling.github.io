@@ -55,6 +55,20 @@
         "Rust",
         "Architecture"
       ]
+    },
+    {
+      "slug": "nobody-read-the-output",
+      "path": "/blog/nobody-read-the-output",
+      "title": "Nobody read the output",
+      "description": "On Windows, fcode doctor in PowerShell could hang for 120 seconds. The daemon child held the pipe open. The fix is on main, not in a release yet.",
+      "date": "2027-01-02",
+      "updated": "2027-01-02",
+      "readingMinutes": 3,
+      "tags": [
+        "Windows",
+        "Rust",
+        "Reliability"
+      ]
     }
   ],
   "tr": [
@@ -112,6 +126,20 @@
         "Yerel öncelikli",
         "Rust",
         "Mimari"
+      ]
+    },
+    {
+      "slug": "nobody-read-the-output",
+      "path": "/tr/blog/nobody-read-the-output",
+      "title": "Çıktıyı kimse okumadı",
+      "description": "Windows'ta PowerShell'de fcode doctor 120 saniye takıldı. Daemon alt süreci boruyu açık tutuyordu. Düzeltme main dalında, henüz sürümde değil.",
+      "date": "2027-01-02",
+      "updated": "2027-01-02",
+      "readingMinutes": 3,
+      "tags": [
+        "Windows",
+        "Rust",
+        "Güvenilirlik"
       ]
     }
   ]

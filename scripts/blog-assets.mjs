@@ -22,12 +22,14 @@ const PHOTO_DESCRIPTIONS = {
     'one-sqlite-wal-daemon-and-anchored-edits': 'Photo of two red pencils lying on dark paper.',
     'os-sandboxing-and-black-box-evals': 'Photo of an old padlock closed on a wooden door, tinted amber.',
     'vertical-packs-and-fail-closed-domain-tools': 'Photo of a round no entry road sign, tinted red.',
+    'nobody-read-the-output': 'Photo of a garden hose lying on concrete, tinted blue.',
   },
   tr: {
     'local-first-rust-coding-agent-architecture': 'Karanlık bir odada açık duran dizüstü bilgisayarın mavi tonlu fotoğrafı.',
     'one-sqlite-wal-daemon-and-anchored-edits': 'Koyu bir kâğıdın üzerinde duran iki kırmızı kalemin fotoğrafı.',
     'os-sandboxing-and-black-box-evals': 'Ahşap bir kapıya takılı eski bir asma kilidin kehribar tonlu fotoğrafı.',
     'vertical-packs-and-fail-closed-domain-tools': 'Yuvarlak bir girilmez trafik levhasının kırmızı tonlu fotoğrafı.',
+    'nobody-read-the-output': 'Beton bir zeminde duran bahçe hortumunun mavi tonlu fotoğrafı.',
   },
 }
 

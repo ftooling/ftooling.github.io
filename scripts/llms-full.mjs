@@ -223,6 +223,8 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Kodlama ajanın SSH anahtarını okuyamaz (TR): ${SITE}/tr/blog/os-sandboxing-and-black-box-evals. Linux, macOS ve Windows sandbox'ı ajan komutlarını neyden uzak tutuyor, neyi tutmuyor.
 - Your coding agent lives on your computer (EN): ${SITE}/blog/local-first-rust-coding-agent-architecture. Where your sessions live, what leaves your machine, and what still hurts in a local Rust coding agent.
 - Kodlama ajanın kendi bilgisayarında yaşar (TR): ${SITE}/tr/blog/local-first-rust-coding-agent-architecture. Oturumların nerede durduğu, makinenden neyin çıktığı ve yerel bir Rust ajanında hâlâ can sıkan yanlar.
+- Nobody read the output (EN): ${SITE}/blog/nobody-read-the-output. On Windows, fcode doctor in PowerShell could hang for 120 seconds when the daemon child inherited the pipe. The fix is on main and ships with the next version.
+- Çıktıyı kimse okumadı (TR): ${SITE}/tr/blog/nobody-read-the-output. Windows'ta PowerShell'de fcode doctor, daemon alt süreci boruyu devralınca 120 saniye takılabiliyordu. Düzeltme main dalında ve bir sonraki sürümle gelecek.
 
 ## Brand and naming contract
 
