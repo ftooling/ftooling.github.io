@@ -158,6 +158,36 @@ for (const format of FORMATS) {
     assert.ok(result.findings.some((finding) => finding.includes('content fell back to blank')))
   })
 
+  test(`rejects ${format} animations with a long blank dark start`, () => {
+    const frames = Array.from({ length: 20 }, (_, index) =>
+      index < 18 ? solidFrame(30, 30, 46) : terminalFrame(60),
+    )
+    const result = auditMediaFile(encode(`late-dark-${format}`, frames, format))
+    assert.equal(result.ok, false)
+    assert.ok(result.findings.some((finding) => finding.includes('real content starts too late')))
+  })
+
+  test(`rejects ${format} animations that start near-white before dark content`, () => {
+    const frames = Array.from({ length: FRAME_COUNT }, (_, index) =>
+      index < 10 ? solidFrame(255, 255, 255) : terminalFrame(60),
+    )
+    const result = auditMediaFile(encode(`white-start-${format}`, frames, format))
+    assert.equal(result.ok, false)
+    assert.ok(result.findings.some((finding) => finding.includes('near-white start before dark content')))
+  })
+
+  test(`rejects near-white starts even within ${format} animations' first quarter`, () => {
+    const glyphCounts = [8, 20, 32, 44, 56, 68, 80, 92, 104, 116]
+    const frames = [
+      solidFrame(255, 255, 255),
+      solidFrame(255, 255, 255),
+      ...glyphCounts.map((count) => terminalFrame(count)),
+    ]
+    const result = auditMediaFile(encode(`short-white-start-${format}`, frames, format))
+    assert.equal(result.ok, false)
+    assert.ok(result.findings.some((finding) => finding.includes('near-white start before dark content')))
+  })
+
   test(`accepts sparse dark terminal-like text that grows in ${format} animations`, () => {
     const visibleGlyphs = [1, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88]
     const frames = visibleGlyphs.map((count) => terminalFrame(count))

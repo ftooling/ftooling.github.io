@@ -18,6 +18,8 @@ export const NEAR_BLACK_MEAN = 0.04
 export const BLANK_STD = 0.04
 export const MIN_COLORS = 16
 export const MIN_CONTENT_SHARE = 0.02
+export const MIN_START_CONTENT_SHARE = 0.001
+export const MAX_START_RATIO = 0.25
 export const MIN_MOTION_SHARE = 0.005
 export const COLOR_DIFF_THRESHOLD = 32
 const LUMINANCE = [0.2126, 0.7152, 0.0722]
@@ -219,6 +221,18 @@ export function auditMediaFile(file, options = {}) {
       }
       if (stats.every((frame) => frame.mean < NEAR_BLACK_MEAN && frame.std < BLANK_STD)) {
         findings.push(`${label}: near-black blank animation`)
+      }
+      const firstNonWhite = stats.findIndex((frame) => frame.mean <= NEAR_WHITE_MEAN)
+      if (firstNonWhite > 0 && stats.some((frame) => frame.mean < 0.5)) {
+        findings.push(
+          `${label}: near-white start before dark content (leading near-white frames=${firstNonWhite})`,
+        )
+      }
+      const firstContentIndex = stats.findIndex((frame) => frame.contentShare >= MIN_START_CONTENT_SHARE)
+      if (firstContentIndex !== -1 && firstContentIndex > frames.length * MAX_START_RATIO) {
+        findings.push(
+          `${label}: real content starts too late (frame ${firstContentIndex} of ${frames.length}, ${((firstContentIndex / frames.length) * 100).toFixed(1)}% > ${(MAX_START_RATIO * 100).toFixed(0)}%)`,
+        )
       }
       const sampled = [...new Set([0, Math.floor(frames.length / 4), Math.floor(frames.length / 2), Math.floor((3 * frames.length) / 4), frames.length - 1])]
       const firstContent = stats[0].contentShare
