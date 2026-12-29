@@ -22,14 +22,14 @@ const PHOTO_DESCRIPTIONS = {
     'one-sqlite-wal-daemon-and-anchored-edits': 'Photo of two red pencils lying on dark paper.',
     'os-sandboxing-and-black-box-evals': 'Photo of an old padlock closed on a wooden door, tinted amber.',
     'vertical-packs-and-fail-closed-domain-tools': 'Photo of a round no entry road sign, tinted red.',
-    'nobody-read-the-output': 'Photo of a garden hose lying on concrete, tinted blue.',
+    'nobody-read-the-output': 'Illustration of an open red water tap pouring water into a full glass that overflows onto a dark table, against a deep blue-black background.',
   },
   tr: {
     'local-first-rust-coding-agent-architecture': 'Karanlık bir odada açık duran dizüstü bilgisayarın mavi tonlu fotoğrafı.',
     'one-sqlite-wal-daemon-and-anchored-edits': 'Koyu bir kâğıdın üzerinde duran iki kırmızı kalemin fotoğrafı.',
     'os-sandboxing-and-black-box-evals': 'Ahşap bir kapıya takılı eski bir asma kilidin kehribar tonlu fotoğrafı.',
     'vertical-packs-and-fail-closed-domain-tools': 'Yuvarlak bir girilmez trafik levhasının kırmızı tonlu fotoğrafı.',
-    'nobody-read-the-output': 'Beton bir zeminde duran bahçe hortumunun mavi tonlu fotoğrafı.',
+    'nobody-read-the-output': 'Koyu mavi-siyah bir arka planda, açık kırmızı bir musluktan koyu renkli masaya dolup taşan bir bardağa akan suyun illüstrasyonu.',
   },
 }
 

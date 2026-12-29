@@ -1,66 +1,75 @@
 ---
 layout: post
-title: Çıktıyı kimse okumadı
-description: "Windows'ta PowerShell'de fcode doctor 120 saniye takıldı. Daemon alt süreci boruyu açık tutuyordu. Düzeltme main dalında, henüz sürümde değil."
+title: PowerShell komutu neden hiç dönmüyor?
+description: "PowerShell'de bir komut, alt süreç çıktı borusunu açık tutunca takılabilir. fcode bir kodlama ajanı ve düzeltme bir sonraki sürümle geliyor."
 date: 2027-01-02
 updated: 2027-01-02
 readingMinutes: 3
 tags: [Windows, Rust, Güvenilirlik]
 ---
 
-Windows'ta `fcode doctor | Out-Null` komutu 120 saniye sonra hâlâ dönmemişti. Çalıştıran kişi komutu elle durdurdu. #112 numaralı konu, fcode 1.0.10 (`a0f4aed`) resmi `x86_64-pc-windows-msvc` arşivi, Windows 11 Pro ve PowerShell 7 üzerindeki takılmayı anlatıyor. Komuttan önce daemon çalışmıyordu.
+PowerShell'de `fcode doctor | Out-Null` komutunu çalıştırdım ve 120 saniye sonra istem hâlâ geri gelmemişti. fcode, geliştirdiğim kodlama ajanı; komut işini bitirmişti ama arka plandaki yardımcı süreç çıktı borusunu açık tutuyordu.
 
-## Boru her yazıcıyı bekler
+## Açık bırakılan musluk boruyu bekletir
 
-`fcode doctor`, çalışan daemon yoksa yenisini başlatır. PowerShell'de `Out-Null` komutun çıktısını bir borudan okuyup atar. Komut, o borunun yazma ucunu tutan her süreç kendi ucunu kapatana kadar bitmez.
+Boru, birinin açık bıraktığı musluktur. Okuyan uç son damlayı bekler. Borunun bittiğini ancak her yazan kendi ucunu kapatınca görür. `Out-Null` çıktıyı okuyup atar ama yine de o ucu bekler. Komut da onunla birlikte bekler. Bu yüzden komutun bitmesi, çıktıyı üreten her sürecin işini gerçekten bırakmasına bağlıdır. Raporda doktor komutu, daemon denilen arka plan yardımcısını Windows 11 Pro ve PowerShell 7 üzerinde yeni bir alt süreç olarak başlattı. Alt süreç borunun yazma ucunu devraldı. Yaşadığı sürece o ucu açık tuttu. Kimse çıktıyı okumuyordu, ama boru açık kaldı. Aynı sorun, çıktısı bir boruya yönlendirilen her komutta yeniden ortaya çıkabilir.
 
-Windows'ta alt süreçler devralınabilir tanıtıcıları varsayılan olarak devralır. PowerShell borusunun yazma ucuyla başlayan bir alt süreç, yaşadığı sürece boruyu açık tutar. Kimse çıktıyı okumasa bile.
+## Windows alt sürece boruyu da veriyor
 
-Rapor bunu olası neden olarak gösteriyor. Daemon, PowerShell borusunun yazma ucunu devralmıştı; `fcode doctor` da hâlâ çalışan bir daemonu bekledi.
+Windows'ta bir alt süreç, ebeveyninin devralınabilir tüm tanıtıcılarını birlikte alır. Buna PowerShell'in komuta verdiği borunun yazma ucu da dahildir. Daemon o boruyu kullanmıyordu, ama işletim sistemi yine de onu geçirdi. Linux'ta daemon kendi süreç grubunda başlıyor. Windows'ta da ayrı çalışıyor, üstelik başlatmadan önce standart tanıtıcıların çocuğa geçmesini engelleyen bir adım daha gerekiyor. Başka bir deyişle alt süreç, kendisine verilmeyen bir çıktı yolunu da yanında taşıyordu. Devralınan o tanıtıcı, boruyu daemonun bütün ömrü boyunca açık tutmaya yetti.
 
 <figure class="post-diagram">
-<svg viewBox="0 0 340 232" role="img" aria-label="PowerShell, fcode doctor komutunu Out-Null üzerinden çalıştırır. Daemon boş stdin ile başlar, stdout ve stderr dosyalarını daemon.log'a yazar ve boru tanıtıcısı devralmaz. Böylece boru kapanır ve istem geri döner. Daemon, daemon.pid dosyasını HTTP portunu ve IPC dinleyicisini bağladıktan sonra yazar." style="max-width:420px;margin:0 auto">
+<svg viewBox="0 0 560 250" role="img" aria-label="Düzeltmeden önce PowerShell fcode doctor komutunu çalıştırır ve daemon borunun yazma ucunu devraldığı için istem bekler. Düzeltmeden sonra daemon boruyu devralmadan bir günlük dosyasına yazar, böylece boru kapanır ve istem geri döner." style="max-width:560px;margin:0 auto">
   <defs>
-    <marker id="arrow-pipe-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+    <marker id="arrow-pipe-before-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
+    </marker>
+    <marker id="arrow-pipe-after-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
     </marker>
   </defs>
-  <rect x="44" y="8" width="252" height="40" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
-  <text x="170" y="33" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">PowerShell | Out-Null</text>
-  <path d="M 170 48 V 86" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-pipe-tr)"></path>
-  <text x="178" y="70" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11">boru devralınmaz</text>
-  <rect x="60" y="90" width="220" height="82" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
-  <text x="170" y="112" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">daemon</text>
-  <text x="170" y="132" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">stdin boş</text>
-  <text x="170" y="150" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">stdout ve stderr daemon.log'a</text>
-  <text x="170" y="200" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="12" text-anchor="middle">boru kapanır, istem döner</text>
-  <text x="170" y="222" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="11" text-anchor="middle">daemon.pid port ve IPC bağlandıktan sonra</text>
+  <line x1="280" y1="16" x2="280" y2="234" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"></line>
+  <text x="140" y="24" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="17" font-weight="600" text-anchor="middle">Önce</text>
+  <rect x="64" y="40" width="152" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="140" y="63" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" text-anchor="middle">PowerShell</text>
+  <path d="M 140 74 V 100" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-pipe-before-tr)"></path>
+  <text x="126" y="93" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="end">boru</text>
+  <rect x="52" y="104" width="176" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="140" y="127" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" text-anchor="middle">fcode doctor</text>
+  <path d="M 140 138 V 158" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-pipe-before-tr)"></path>
+  <rect x="76" y="162" width="128" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="140" y="185" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" text-anchor="middle">daemon</text>
+  <path d="M 204 179 H 250 V 86 H 148" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-pipe-before-tr)"></path>
+  <text x="176" y="152" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="13" text-anchor="middle">boruyu açık tutar</text>
+  <text x="140" y="228" fill="var(--ft-accent)" font-family="IBM Plex Mono, monospace" font-size="15" text-anchor="middle">istem bekler</text>
+  <text x="420" y="24" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="17" font-weight="600" text-anchor="middle">Sonra</text>
+  <rect x="344" y="40" width="152" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="420" y="63" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" text-anchor="middle">PowerShell</text>
+  <path d="M 420 74 V 100" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-pipe-after-tr)"></path>
+  <text x="434" y="93" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="13">boru kapanır</text>
+  <rect x="332" y="104" width="176" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="currentColor" stroke-width="1.5"></rect>
+  <text x="420" y="127" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" text-anchor="middle">fcode doctor</text>
+  <path d="M 420 138 V 158" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-pipe-after-tr)"></path>
+  <rect x="336" y="162" width="128" height="34" rx="6" fill="var(--ft-bg-soft)" stroke="var(--ft-accent)" stroke-width="1.5"></rect>
+  <text x="400" y="185" fill="var(--ft-text-1)" font-family="IBM Plex Mono, monospace" font-size="16" text-anchor="middle">daemon</text>
+  <path d="M 464 179 H 492" fill="none" stroke="var(--ft-accent)" stroke-width="1.5" marker-end="url(#arrow-pipe-after-tr)"></path>
+  <text x="497" y="183" fill="var(--ft-text-2)" font-family="IBM Plex Mono, monospace" font-size="12">günlük</text>
+  <text x="420" y="228" fill="var(--ft-accent)" font-family="IBM Plex Mono, monospace" font-size="15" text-anchor="middle">istem döner</text>
 </svg>
 </figure>
 
-## Daemon boruyu almadan başlıyor
+## Daemon artık boruyu tutmuyor
 
-Düzeltme `ensure_daemon` içinde. `std::process::Command` komutunu `OsStr` yollarıyla kuruyor. Alt sürecin stdin'i boş; stdout ve stderr `daemon.log` dosyasına yazıyor. Unix'te kendi süreç grubunda başlıyor. Windows'ta `CREATE_NO_WINDOW (0x0800_0000)` ve `CREATE_NEW_PROCESS_GROUP (0x0000_0200)` bayraklarını alıyor.
-
-Windows başlatmasından hemen önce `fcode_winjob::clear_standard_handle_inheritance()`, geçerli sürecin stdin, stdout ve stderr tanıtıcılarındaki `HANDLE_FLAG_INHERIT` bayrağını temizliyor. Geçersiz ya da boş tanıtıcıları atlıyor; bayat `ERROR_INVALID_HANDLE` hatasını zaten temiz sayıyor. Sonra `drop(child)` daemonu işletim sistemine bırakıyor.
-
-## Pid dosyasını artık daemon yazıyor
-
-Aynı değişiklik `daemon.pid` dosyasını kimin yazacağını da belirliyor. Daemon dosyayı `<--db klasörü>/daemon.pid` yoluna, HTTP portunu ve IPC dinleyicisini bağladıktan sonra yazıyor. CLI ve masaüstü uygulaması artık o dosyaya yazmıyor. Böylece iki daemon birlikte başlarsa portu kaybeden, çalışan daemonun pid dosyasının yerine kendi pid'ini koyamıyor.
-
-Masaüstü güncelleme kapanışı da bir süreci durdurmadan önce daha fazlasına bakıyor. Pid'in `fcode-daemon.exe` olup olmadığını ve normalize edilmiş `--db` yolunun eşleşip eşleşmediğini doğruluyor. Veritabanı yolu ortam üzerinden geçiriliyor.
-
-## 120 saniyelik regresyon testi
-
-`crates/fcode-daemon/tests/cli_daemon_pipes.rs` dosyası 120 saniyelik `START_DEADLINE` ile bir regresyon testi ekliyor. Test pid temizliğini, aynı portta ikinci daemonun pid'i değiştirmeden çıkmasını, Linux'ta stdin'in `/dev/null` ile karşılaştırılmasını ve `FCODE_IPC_SOCKET` geçersiz kılmasını kapsıyor.
-
-## Ne zaman geliyor
+Düzeltme daemonun girişini boş bırakıyor ve çıktısını bir günlük dosyasına yazıyor. Windows'ta başlatmadan hemen önce ebeveyn, kendi üç standart tanıtıcısındaki devralma bayrağını temizliyor. Böylece daemon çağıranın borusunu tutamıyor ve komut bitince boru kapanıyor. Bu değişiklik, arka plandaki yardımcı sürecin çıktısını veya girişini komutu çalıştıran terminale bağlamamasını sağlıyor. Bu küçük fark, çıktıyı bekleyen her çağıranın istemini geri getiriyor. Daemon pid dosyasını artık yalnızca portu ve dinleyicisi bağlandıktan sonra yazıyor; 120 saniyelik bir regresyon testi de istemin geri döndüğünü kontrol ediyor. Düzeltme birleşti ve bir sonraki sürümle geliyor.
 
 ```powershell
-# Windows PowerShell 7'de bildirilen komut.
+# Windows PowerShell 7'de takılan komut.
 fcode doctor | Out-Null
 ```
 
-[PR #134](https://github.com/ftooling/fcode/pull/134), 2026-12-29'da `b96ca8bc49746c7f181002cb270fc36df10d9e5f` commitiyle birleşti. Kayıt, değişiklik günlüğünde Unreleased altında duruyor. Yani bir sonraki sürümle gelecek ve henüz bir sürümde yok. O zamana kadar Windows'ta `fcode doctor` takılırsa rapor boruyu neyin açık tuttuğunu anlatıyor.
+## Kendi programında iki şeyi kontrol et
 
-Rapor [konu #112](https://github.com/ftooling/fcode/issues/112) içinde. Kurulumu <a href="https://ftooling.dev/fcode/tr/" target="_self">fcode dokümanları</a> anlatıyor; diğer yazılar [mühendislik blogunda](/tr/blog/).
+- Arka planda bir alt süreç başlatıyorsan ve çıktısını kimse okumayacaksa girişini boş bırak, çıktısını bir günlük dosyasına yaz. Böylece okuyucu, kimsenin kullanmadığı bir uç yüzünden beklemez.
+- Windows'ta başlatmadan önce standart tanıtıcılarının devralma bayrağını temizle; yoksa alt süreç senin borunu açık tutabilir. Bu adımı atlarsan aynı takılma senin programında da görülebilir.
+
+Kurulumu <a href="https://ftooling.dev/fcode/tr/" target="_self">fcode dokümanları</a> anlatıyor, diğer yazılar [mühendislik blogunda](/tr/blog/). Kod [PR #134](https://github.com/ftooling/fcode/pull/134) içinde.

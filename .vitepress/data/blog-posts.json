@@ -59,8 +59,8 @@
     {
       "slug": "nobody-read-the-output",
       "path": "/blog/nobody-read-the-output",
-      "title": "Nobody read the output",
-      "description": "On Windows, fcode doctor in PowerShell could hang for 120 seconds. The daemon child held the pipe open. The fix is on main, not in a release yet.",
+      "title": "Why your PowerShell command never returns",
+      "description": "A PowerShell command can hang when a child process keeps its output pipe open. fcode is a coding agent, and the fix ships with the next version.",
       "date": "2027-01-02",
       "updated": "2027-01-02",
       "readingMinutes": 3,
@@ -131,8 +131,8 @@
     {
       "slug": "nobody-read-the-output",
       "path": "/tr/blog/nobody-read-the-output",
-      "title": "Çıktıyı kimse okumadı",
-      "description": "Windows'ta PowerShell'de fcode doctor 120 saniye takıldı. Daemon alt süreci boruyu açık tutuyordu. Düzeltme main dalında, henüz sürümde değil.",
+      "title": "PowerShell komutu neden hiç dönmüyor?",
+      "description": "PowerShell'de bir komut, alt süreç çıktı borusunu açık tutunca takılabilir. fcode bir kodlama ajanı ve düzeltme bir sonraki sürümle geliyor.",
       "date": "2027-01-02",
       "updated": "2027-01-02",
       "readingMinutes": 3,
