@@ -12,7 +12,7 @@ tags: [Mimari, Rust, "Yerel öncelikli"]
 <p><strong>Tanım:</strong> fcode yerel öncelikli bir kodlama ajanıdır; çünkü oturum durumu, SQLite WAL günlüğü, çalışma alanı kilitleri, düzenleme kontrol noktaları ve araç yürütmesi sizin makinenizde tek bir yerel Rust daemon’un sahipliğindedir. Model anahtarları ortamınızdan okunur ve istekler yalnızca sizin yapılandırdığınız sağlayıcıya gider; bağımlılık ağacında Python, Node ya da Electron çalışma zamanı yoktur.</p>
 </div>
 
-fcode, Rust ile yazılmış açık kaynak bir kodlama ajanıdır. Kodlama ajanı kimlik bilgilerinize, depolara ve shell’e yakın çalışır. Bu konum çalışma zamanı sınırını uygulama ayrıntısı değil ürün kararı yapar. fcode tek yazıcı olarak yerel daemon’u seçen yerel Rust çekirdeğini tercih eder. CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP istemcileri ve ACP istemcileri bu daemon’un ince yüzeyleridir.
+Kodlama ajanı kimlik bilgilerinize, depolara ve shell’e yakın çalışır. Bu konum çalışma zamanı sınırını uygulama ayrıntısı değil ürün kararı yapar. Rust ile yazılmış açık kaynak bir kodlama ajanı olan fcode, tek yazıcı olarak yerel daemon’u seçen yerel çekirdeği tercih eder. CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP istemcileri ve ACP istemcileri bu daemon’un ince yüzeyleridir.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode Tauri v2 masaüstü uygulamasında oturum çalışma alanı ve kontroller matrisi." width="720" height="450" loading="lazy" decoding="async">

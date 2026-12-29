@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Furkan Köykıran
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { COPY } from './theme/copy.ts'
 import { blogPreviewAlt, blogPreviewPath } from '../scripts/blog-assets.mjs'
@@ -347,6 +349,49 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
   return head
 }
 
+const DEV_COVERS_ROOT = fileURLToPath(new URL('./dist', import.meta.url))
+
+function devBlogCovers() {
+  return {
+    name: 'ftooling-dev-blog-covers',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = req.url?.split('?')[0] ?? ''
+        if (!rawUrl.startsWith('/blog/covers/') && !rawUrl.startsWith('/tr/blog/covers/')) {
+          return next()
+        }
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+        let pathname
+        try {
+          pathname = decodeURIComponent(rawUrl)
+        } catch {
+          return next()
+        }
+        const file = path.resolve(DEV_COVERS_ROOT, `.${pathname}`)
+        const relative = path.relative(DEV_COVERS_ROOT, file)
+        if (relative.startsWith('..') || path.isAbsolute(relative)) return next()
+        if (!existsSync(file) || !statSync(file).isFile()) {
+          res.statusCode = 404
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          res.end('Not found')
+          return
+        }
+        const ext = path.extname(file).toLowerCase()
+        res.setHeader(
+          'Content-Type',
+          ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'application/octet-stream',
+        )
+        res.setHeader('Cache-Control', 'no-store')
+        if (req.method === 'HEAD') {
+          res.end()
+          return
+        }
+        res.end(readFileSync(file))
+      })
+    },
+  }
+}
+
 const themeInit = `(function(){try{var t=localStorage.getItem('ft-theme');if(t!=='light'){t='dark';}var r=document.documentElement;r.setAttribute('data-theme',t);r.classList.toggle('dark',t==='dark');r.style.colorScheme=t;}catch(e){var d=document.documentElement;d.setAttribute('data-theme','dark');d.classList.add('dark');}})();`
 
 // Shared cross-site locale contract with ftooling.dev/fcode/:
@@ -368,6 +413,9 @@ export default defineConfig({
   description: COPY.en.meta.description,
   base: '/',
   srcExclude: ['README.md', 'test-results/**', 'playwright-report/**', 'screenshots/**', 'node_modules/**'],
+  vite: {
+    plugins: [devBlogCovers()],
+  },
   cleanUrls: true,
   lastUpdated: true,
   ignoreDeadLinks: false,

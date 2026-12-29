@@ -1075,8 +1075,11 @@ function checkBlogPages() {
         if (!fs.existsSync(assetFile)) fail(`DIST_BLOG_MEDIA: missing ${assetRel}`)
         else {
           const info = pictureDimensions(assetFile)
-          if (!info || info.width !== w || info.height !== h) fail(`DIST_BLOG_MEDIA: bad dimensions ${assetRel}`)
-          if (info.bytes >= maxBytes) fail(`DIST_BLOG_MEDIA: ${assetRel} is ${info.bytes} bytes (>= ${maxBytes})`)
+          if (!info || info.width !== w || info.height !== h) {
+            fail(`DIST_BLOG_MEDIA: bad dimensions ${assetRel}`)
+          } else if (info.bytes >= maxBytes) {
+            fail(`DIST_BLOG_MEDIA: ${assetRel} is ${info.bytes} bytes (>= ${maxBytes})`)
+          }
         }
       }
       if (!html.includes('class="post-layout container"')) fail(`DIST_BLOG: ${rel} missing post layout grid`)

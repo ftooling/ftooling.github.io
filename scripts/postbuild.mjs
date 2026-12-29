@@ -17,6 +17,7 @@ import {
   COVER_MAX_BYTES,
   PREVIEW_MAX_BYTES,
   blogCoverPath,
+  blogPictureGroupKey,
   blogPreviewPath,
 } from './blog-assets.mjs'
 import { generateBlogCovers } from './generate-blog-covers.mjs'
@@ -88,12 +89,12 @@ function pictureInfo(rel, buffer) {
   return null
 }
 
-const coverHashes = new Set()
+const pictureOwners = new Map()
 for (const locale of ['en', 'tr']) {
   for (const post of blogPosts[locale]) {
-    for (const [rel, width, height, maxBytes] of [
-      [blogCoverPath(locale, post.slug), 1600, 900, COVER_MAX_BYTES],
-      [blogPreviewPath(locale, post.slug), 1200, 630, PREVIEW_MAX_BYTES],
+    for (const [rel, width, height, maxBytes, kind] of [
+      [blogCoverPath(locale, post.slug), 1600, 900, COVER_MAX_BYTES, 'cover'],
+      [blogPreviewPath(locale, post.slug), 1200, 630, PREVIEW_MAX_BYTES, 'preview'],
     ]) {
       const file = path.join(DIST, rel.replace(/^\/+/, ''))
       if (!fs.existsSync(file)) fail(`missing generated blog picture dist${rel}`)
@@ -106,13 +107,17 @@ for (const locale of ['en', 'tr']) {
         if (buf.byteLength >= maxBytes) {
           fail(`blog picture dist${rel} is ${buf.byteLength} bytes (>= ${maxBytes})`)
         }
-        coverHashes.add(crypto.createHash('sha256').update(buf).digest('hex'))
+        const digest = crypto.createHash('sha256').update(buf).digest('hex')
+        const group = blogPictureGroupKey(kind, post.slug)
+        const previous = pictureOwners.get(digest)
+        if (previous && previous.group !== group) {
+          fail(`blog cover/preview dist${rel} duplicates dist${previous.rel}`)
+        } else if (!previous) {
+          pictureOwners.set(digest, { group, rel })
+        }
       }
     }
   }
-}
-if (coverHashes.size !== blogPosts.en.length * 4) {
-  fail(`blog covers and previews are not distinct for every post (${coverHashes.size} unique)`)
 }
 
 const blogHtmlFiles = [

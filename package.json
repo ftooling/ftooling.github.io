@@ -6,7 +6,7 @@
   "description": "Portal site for ftooling at https://ftooling.dev.",
   "license": "AGPL-3.0-or-later",
   "scripts": {
-    "dev": "node scripts/fetch-release.mjs && vitepress dev",
+    "dev": "node scripts/fetch-release.mjs && node scripts/generate-blog-covers.mjs && vitepress dev",
     "build": "node scripts/fetch-release.mjs && vitepress build && node scripts/postbuild.mjs",
     "preview": "vitepress preview",
     "verify": "node scripts/verify-site.mjs",

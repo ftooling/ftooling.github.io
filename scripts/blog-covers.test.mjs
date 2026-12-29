@@ -12,6 +12,7 @@ import {
   blogCoverAlt,
   blogCoverPath,
   blogDrawingSourcePath,
+  blogPictureGroupKey,
   blogPreviewAlt,
   blogPreviewPath,
 } from './blog-assets.mjs'
@@ -42,45 +43,66 @@ test('alt text describes each drawing instead of calling it a cover', () => {
     for (const post of posts[locale]) {
       const coverAlt = blogCoverAlt(locale, post.slug)
       const previewAlt = blogPreviewAlt(locale, post.slug, post.title)
-      assert.match(coverAlt, /çizgi çizimi|Line drawing/)
+      assert.match(coverAlt, /çizgi çizimi|line drawing/i)
       assert.equal(/cover for|kapak görseli|önizleme görseli/i.test(coverAlt), false)
       assert.ok(previewAlt.startsWith(post.title))
       assert.ok(previewAlt.includes(coverAlt))
     }
   }
+  assert.match(blogCoverAlt('en', 'new-post'), /line drawing/i)
+  assert.match(blogCoverAlt('tr', 'new-post'), /çizgi çizimi/)
   assert.doesNotMatch(blogCoverAlt('tr', 'new-post'), /kapak görseli/i)
 })
 
-test('every post has one simple SVG line drawing source with readable labels', () => {
+function assertBaseDrawingContract(svg, label, colors) {
+  assert.match(svg, /viewBox="0 0 900 560"/)
+  assert.match(svg, /width="900" height="560"/)
+  for (const match of svg.matchAll(/stroke-width="(\d+)"/g)) {
+    assert.equal(Number(match[1]), 2, `${label} must use 2px strokes`)
+  }
+  for (const color of colors) {
+    assert.ok(svg.includes(color), `${label} missing brand color ${color}`)
+  }
+}
+
+function assertDrawingContract(svg, label) {
+  assertBaseDrawingContract(svg, label, ['#F4F5F7', '#A3B0BE', '#E5484D'])
+  assert.match(svg, /font-family="IBM Plex Mono"/)
+  for (const match of svg.matchAll(/font-size="(\d+)"/g)) {
+    assert.ok(Number(match[1]) >= 24, `${label} has label smaller than 24px`)
+  }
+}
+
+function assertFallbackContract(svg, label) {
+  assertBaseDrawingContract(svg, label, ['#A3B0BE', '#E5484D'])
+}
+
+test('every post uses a valid SVG source drawing or the fallback drawing', () => {
   for (const locale of ['en', 'tr']) {
     for (const post of posts[locale]) {
       const rel = blogDrawingSourcePath(locale, post.slug)
       const file = path.join(ROOT, rel)
-      assert.ok(fs.existsSync(file), `missing drawing source ${rel}`)
-      const svg = fs.readFileSync(file, 'utf8')
-      assert.match(svg, /viewBox="0 0 900 560"/)
-      assert.match(svg, /width="900" height="560"/)
-      assert.match(svg, /font-family="IBM Plex Mono"/)
-      for (const match of svg.matchAll(/font-size="(\d+)"/g)) {
-        assert.ok(Number(match[1]) >= 24, `${rel} has label smaller than 24px`)
-      }
-      for (const match of svg.matchAll(/stroke-width="(\d+)"/g)) {
-        assert.equal(Number(match[1]), 2, `${rel} must use 2px strokes`)
-      }
-      for (const color of ['#F4F5F7', '#A3B0BE', '#E5484D']) {
-        assert.ok(svg.includes(color), `${rel} missing brand color ${color}`)
+      if (fs.existsSync(file)) {
+        assertDrawingContract(fs.readFileSync(file, 'utf8'), rel)
+      } else {
+        assertFallbackContract(loadDrawingSvg(locale, post.slug), `fallback for ${locale}/${post.slug}`)
       }
     }
   }
 })
 
-test('new posts without a drawing get a distinct fallback drawing', () => {
-  assert.equal(loadDrawingSvg('en', 'existing-slug'), loadDrawingSvg('en', 'existing-slug'))
+test('new posts without a drawing get a shared, distinct fallback drawing', () => {
   const first = loadDrawingSvg('en', 'future-post-one')
+  const sameSlugTr = loadDrawingSvg('tr', 'future-post-one')
   const second = loadDrawingSvg('en', 'future-post-two')
+  assert.equal(loadDrawingSvg('en', 'future-post-one'), first)
+  assert.equal(first, sameSlugTr)
   assert.notEqual(first, second)
   assert.equal(first, fallbackDrawingSvg('future-post-one'))
-  assert.match(first, /viewBox="0 0 900 560"/)
-  assert.match(first, /stroke-width="2"/)
-  assert.match(first, /#E5484D/)
+  assertFallbackContract(first, 'fallback drawing')
+  assert.equal(blogPictureGroupKey('cover', 'future-post-one'), blogPictureGroupKey('cover', 'future-post-one'))
+  assert.notEqual(blogPictureGroupKey('cover', 'future-post-one'), blogPictureGroupKey('preview', 'future-post-one'))
+  assert.notEqual(blogPictureGroupKey('cover', 'future-post-one'), blogPictureGroupKey('cover', 'future-post-two'))
+  assert.equal(blogCoverAlt('en', 'future-post-one'), 'Simple line drawing of a framed panel with connected nodes.')
+  assert.ok(blogPreviewAlt('en', 'future-post-one', 'Future post').startsWith('Future post.'))
 })

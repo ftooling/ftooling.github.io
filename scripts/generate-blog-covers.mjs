@@ -26,6 +26,7 @@ import {
   PREVIEW_WIDTH,
   blogCoverPath,
   blogDrawingSourcePath,
+  blogPictureGroupKey,
   blogPreviewPath,
 } from './blog-assets.mjs'
 
@@ -34,6 +35,7 @@ const DIST = path.join(ROOT, '.vitepress', 'dist')
 const POSTS_FILE = path.join(ROOT, '.vitepress', 'data', 'blog-posts.json')
 const FONT_DIR = path.join(ROOT, '.vitepress', 'generated', 'blog-fonts')
 const PUBLIC_FONTS = path.join(ROOT, 'public', 'fonts')
+const PREVIEW_MARK = path.join(ROOT, 'public', 'marks', 'ftooling-mark-on-dark.svg')
 
 const BRAND = {
   bg: '#090D12',
@@ -62,8 +64,8 @@ function escapeXml(value) {
 }
 
 // Deterministic abstract line drawing for posts that do not have an SVG source
-// yet. Geometry is seeded from the slug so a new post still gets a distinct
-// cover and preview without editing the generator.
+// yet. Geometry is seeded from the slug so a new post gets its own drawing
+// without editing the generator; the EN and TR locales of one slug share it.
 export function fallbackDrawingSvg(slug) {
   const hash = crypto.createHash('sha256').update(slug).digest()
   const picks = Array.from(hash.subarray(0, 12), (byte) => byte / 255)
@@ -208,7 +210,7 @@ function coverTree(drawingUri) {
   }
 }
 
-function previewTree(post, locale, drawingUri) {
+function previewTree(post, locale, drawingUri, markUri) {
   const isTr = locale === 'tr'
   const kicker = isTr ? 'MÜHENDİSLİK BLOGU' : 'ENGINEERING BLOG'
   const date = post.updated || post.date
@@ -219,8 +221,8 @@ function previewTree(post, locale, drawingUri) {
         width: PREVIEW_WIDTH,
         height: PREVIEW_HEIGHT,
         display: 'flex',
-        alignItems: 'center',
-        gap: 28,
+        flexDirection: 'column',
+        justifyContent: 'space-between',
         padding: 56,
         boxSizing: 'border-box',
         background: BRAND.bg,
@@ -231,24 +233,17 @@ function previewTree(post, locale, drawingUri) {
           type: 'div',
           props: {
             style: {
-              width: 475,
-              flexShrink: 0,
               display: 'flex',
-              flexDirection: 'column',
-              gap: 18,
+              alignItems: 'center',
+              gap: 16,
             },
             children: [
               {
-                type: 'div',
+                type: 'img',
                 props: {
-                  style: {
-                    fontFamily: ['IBM Plex Mono', 'IBM Plex Mono Ext'],
-                    fontSize: 18,
-                    fontWeight: 500,
-                    letterSpacing: 1.6,
-                    color: BRAND.muted,
-                  },
-                  children: kicker,
+                  src: markUri,
+                  width: 64,
+                  height: 64,
                 },
               },
               {
@@ -256,37 +251,104 @@ function previewTree(post, locale, drawingUri) {
                 props: {
                   style: {
                     fontFamily: ['Archivo', 'Archivo Ext'],
-                    fontSize: 46,
+                    fontSize: 44,
                     fontWeight: 800,
-                    lineHeight: 1.1,
                     letterSpacing: -0.8,
                     color: BRAND.text,
-                    width: 475,
                   },
-                  children: post.title,
-                },
-              },
-              {
-                type: 'div',
-                props: {
-                  style: {
-                    fontFamily: ['IBM Plex Mono', 'IBM Plex Mono Ext'],
-                    fontSize: 18,
-                    fontWeight: 500,
-                    color: BRAND.muted,
-                  },
-                  children: date,
+                  children: 'ftooling',
                 },
               },
             ],
           },
         },
         {
-          type: 'img',
+          type: 'div',
           props: {
-            src: drawingUri,
-            width: PREVIEW_DRAWING_WIDTH,
-            height: PREVIEW_DRAWING_HEIGHT,
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              gap: 28,
+            },
+            children: [
+              {
+                type: 'div',
+                props: {
+                  style: {
+                    width: 475,
+                    flexShrink: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 18,
+                  },
+                  children: [
+                    {
+                      type: 'div',
+                      props: {
+                        style: {
+                          fontFamily: ['IBM Plex Mono', 'IBM Plex Mono Ext'],
+                          fontSize: 18,
+                          fontWeight: 500,
+                          letterSpacing: 1.6,
+                          color: BRAND.muted,
+                        },
+                        children: kicker,
+                      },
+                    },
+                    {
+                      type: 'div',
+                      props: {
+                        style: {
+                          fontFamily: ['Archivo', 'Archivo Ext'],
+                          fontSize: 46,
+                          fontWeight: 800,
+                          lineHeight: 1.1,
+                          letterSpacing: -0.8,
+                          color: BRAND.text,
+                          width: 475,
+                        },
+                        children: post.title,
+                      },
+                    },
+                    {
+                      type: 'div',
+                      props: {
+                        style: {
+                          fontFamily: ['IBM Plex Mono', 'IBM Plex Mono Ext'],
+                          fontSize: 18,
+                          fontWeight: 500,
+                          color: BRAND.muted,
+                        },
+                        children: date,
+                      },
+                    },
+                  ],
+                },
+              },
+              {
+                type: 'img',
+                props: {
+                  src: drawingUri,
+                  width: PREVIEW_DRAWING_WIDTH,
+                  height: PREVIEW_DRAWING_HEIGHT,
+                },
+              },
+            ],
+          },
+        },
+        {
+          type: 'div',
+          props: {
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              fontFamily: ['IBM Plex Mono', 'IBM Plex Mono Ext'],
+              fontSize: 16,
+              fontWeight: 500,
+              letterSpacing: 2,
+              color: BRAND.muted,
+            },
+            children: 'ftooling.dev',
           },
         },
       ],
@@ -351,7 +413,7 @@ async function encodeCover(pngBuffer, label) {
 }
 
 export async function generateBlogCovers(outDir = DIST) {
-  if (!fs.existsSync(outDir)) throw new Error(`missing output directory: ${outDir}`)
+  fs.mkdirSync(outDir, { recursive: true })
   const posts = JSON.parse(fs.readFileSync(POSTS_FILE, 'utf8'))
   const drawingSvgs = new Map()
   for (const locale of ['en', 'tr']) {
@@ -361,6 +423,7 @@ export async function generateBlogCovers(outDir = DIST) {
   }
   await prepareDrawingFonts([...drawingSvgs.values()])
   const fonts = await loadSatoriFonts(posts)
+  const markUri = await renderDrawingPng(fs.readFileSync(PREVIEW_MARK, 'utf8'), 128, 128)
   const written = []
   const seen = new Map()
   for (const locale of ['en', 'tr']) {
@@ -407,7 +470,7 @@ export async function generateBlogCovers(outDir = DIST) {
       })
 
       const previewLabel = blogPreviewPath(locale, post.slug)
-      const previewSvg = await satori(previewTree(post, locale, previewDrawing), {
+      const previewSvg = await satori(previewTree(post, locale, previewDrawing, markUri), {
         width: PREVIEW_WIDTH,
         height: PREVIEW_HEIGHT,
         fonts,
@@ -434,15 +497,17 @@ export async function generateBlogCovers(outDir = DIST) {
         bytes: previewBuffer.byteLength,
       })
 
-      for (const [label, buffer] of [
-        [coverLabel, coverBuffer],
-        [previewLabel, previewBuffer],
+      for (const [label, buffer, kind] of [
+        [coverLabel, coverBuffer, 'cover'],
+        [previewLabel, previewBuffer, 'preview'],
       ]) {
         const digest = crypto.createHash('sha256').update(buffer).digest('hex')
-        if (seen.has(digest)) {
-          throw new Error(`blog picture ${label} duplicates ${seen.get(digest)}`)
+        const group = blogPictureGroupKey(kind, post.slug)
+        const previous = seen.get(digest)
+        if (previous && previous.group !== group) {
+          throw new Error(`blog picture ${label} duplicates ${previous.label}`)
         }
-        seen.set(digest, label)
+        if (!previous) seen.set(digest, { label, group })
       }
     }
   }

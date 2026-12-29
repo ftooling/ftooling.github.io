@@ -18,7 +18,7 @@ const DRAWING_DESCRIPTIONS = {
     'local-first-rust-coding-agent-architecture':
       'Line drawing of five clients labeled CLI, TUI, Desktop, MCP, and ACP joined to one daemon box inside a frame labeled your machine.',
     'one-sqlite-wal-daemon-and-anchored-edits':
-      'Line drawing of four clients connected to one writer box that appends entries to an append-only journal row.',
+      'Line drawing of four clients connected to one daemon box that appends entries to an append-only journal row.',
     'os-sandboxing-and-black-box-evals':
       'Line drawing of a process inside a sandbox with two allowed arrows to toolchain and build out, and blocked arrows to ~/.ssh and network.',
     'vertical-packs-and-fail-closed-domain-tools':
@@ -28,7 +28,7 @@ const DRAWING_DESCRIPTIONS = {
     'local-first-rust-coding-agent-architecture':
       'CLI, TUI, Masaüstü, MCP ve ACP etiketli beş istemcinin, makineniz çerçevesi içindeki tek bir daemon kutusuna bağlandığını gösteren çizgi çizimi.',
     'one-sqlite-wal-daemon-and-anchored-edits':
-      'Dört istemcinin, yalnızca ekleme yapılan günlük satırına kayıt ekleyen tek bir yazıcı kutusuna bağlandığını gösteren çizgi çizimi.',
+      'Dört istemcinin, yalnızca eklenen günlük satırına kayıt ekleyen tek bir daemon kutusuna bağlandığını gösteren çizgi çizimi.',
     'os-sandboxing-and-black-box-evals':
       'Sandbox içindeki bir sürecin araç zinciri ve derleme çıktısına giden iki izinli okunu, ~/.ssh ve ağa giden engelli oklarını gösteren çizgi çizimi.',
     'vertical-packs-and-fail-closed-domain-tools':
@@ -53,6 +53,13 @@ export function blogCoverPath(locale, slug) {
 export function blogPreviewPath(locale, slug) {
   const base = locale === 'tr' ? '/tr/blog/covers' : '/blog/covers'
   return `${base}/${slug}-preview.png`
+}
+
+// Duplicate detection allows the two locales of one post to share a generated
+// picture (for example, the same fallback cover), while rejecting collisions
+// across different posts or between a cover and a preview.
+export function blogPictureGroupKey(kind, slug) {
+  return `${kind}:${slug}`
 }
 
 export function blogCoverAlt(locale, slug) {
