@@ -28,6 +28,7 @@ import {
   blogDrawingSourcePath,
   blogPictureGroupKey,
   blogPreviewPath,
+  hasDrawingDescription,
 } from './blog-assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -95,6 +96,27 @@ export function fallbackDrawingSvg(slug) {
     <path d="M${56 + tick} 104 H${56 + tick + 120}" stroke="${BRAND.accent}" stroke-width="2"/>
   </g>
 </svg>`
+}
+
+function assertDrawingDescriptions() {
+  const drawingsRoot = path.join(ROOT, 'blog', 'drawings')
+  if (!fs.existsSync(drawingsRoot)) return
+  const walk = (dir, relParts) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const rel = [...relParts, entry.name].join('/')
+      if (entry.isDirectory()) {
+        walk(path.join(dir, entry.name), [...relParts, entry.name])
+      } else if (entry.isFile() && entry.name.endsWith('.svg')) {
+        const parts = rel.split('/')
+        const slug = parts.at(-1).slice(0, -4)
+        const locale = parts.length === 2 ? parts[0] : ''
+        if (!hasDrawingDescription(locale, slug)) {
+          throw new Error(`blog drawing blog/drawings/${rel} has no entry in DRAWING_DESCRIPTIONS`)
+        }
+      }
+    }
+  }
+  walk(drawingsRoot, [])
 }
 
 export function loadDrawingSvg(locale, slug) {
@@ -413,6 +435,7 @@ async function encodeCover(pngBuffer, label) {
 }
 
 export async function generateBlogCovers(outDir = DIST) {
+  assertDrawingDescriptions()
   fs.mkdirSync(outDir, { recursive: true })
   const posts = JSON.parse(fs.readFileSync(POSTS_FILE, 'utf8'))
   const drawingSvgs = new Map()

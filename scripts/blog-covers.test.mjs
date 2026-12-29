@@ -23,6 +23,12 @@ const posts = JSON.parse(
   fs.readFileSync(path.join(ROOT, '.vitepress', 'data', 'blog-posts.json'), 'utf8'),
 )
 
+test('path functions reject slugs that could escape their directory', () => {
+  for (const fn of [blogDrawingSourcePath, blogCoverPath, blogPreviewPath]) {
+    assert.throws(() => fn('en', '../x'), /invalid blog slug/)
+  }
+})
+
 test('cover and preview paths come only from locale and slug', () => {
   assert.equal(blogCoverPath('en', 'sample-post'), '/blog/covers/sample-post.webp')
   assert.equal(blogCoverPath('tr', 'sample-post'), '/tr/blog/covers/sample-post.webp')
@@ -77,18 +83,34 @@ function assertFallbackContract(svg, label) {
   assertBaseDrawingContract(svg, label, ['#A3B0BE', '#E5484D'])
 }
 
-test('every post uses a valid SVG source drawing or the fallback drawing', () => {
+const HAND_AUTHORED_SLUGS = [
+  'local-first-rust-coding-agent-architecture',
+  'one-sqlite-wal-daemon-and-anchored-edits',
+  'os-sandboxing-and-black-box-evals',
+  'vertical-packs-and-fail-closed-domain-tools',
+]
+
+test('hand-authored posts keep their valid SVG source drawings', () => {
   for (const locale of ['en', 'tr']) {
-    for (const post of posts[locale]) {
-      const rel = blogDrawingSourcePath(locale, post.slug)
+    for (const slug of HAND_AUTHORED_SLUGS) {
+      const rel = blogDrawingSourcePath(locale, slug)
       const file = path.join(ROOT, rel)
-      if (fs.existsSync(file)) {
-        assertDrawingContract(fs.readFileSync(file, 'utf8'), rel)
-      } else {
-        assertFallbackContract(loadDrawingSvg(locale, post.slug), `fallback for ${locale}/${post.slug}`)
-      }
+      assert.ok(fs.existsSync(file), `missing drawing source ${rel}`)
+      assertDrawingContract(fs.readFileSync(file, 'utf8'), rel)
     }
   }
+})
+
+test('posts without a drawing use a valid fallback drawing', () => {
+  for (const locale of ['en', 'tr']) {
+    for (const post of posts[locale]) {
+      if (HAND_AUTHORED_SLUGS.includes(post.slug)) continue
+      const rel = blogDrawingSourcePath(locale, post.slug)
+      assert.equal(fs.existsSync(path.join(ROOT, rel)), false)
+      assertFallbackContract(loadDrawingSvg(locale, post.slug), `fallback for ${locale}/${post.slug}`)
+    }
+  }
+  assertFallbackContract(loadDrawingSvg('en', 'future-post-one'), 'fallback for future post')
 })
 
 test('new posts without a drawing get a shared, distinct fallback drawing', () => {

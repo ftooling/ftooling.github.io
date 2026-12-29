@@ -22,7 +22,7 @@
     </g>
     <g fill="#F4F5F7" font-family="IBM Plex Mono" font-weight="500" font-size="26" text-anchor="middle">
       <text x="728" y="145">toolchain</text>
-      <text x="728" y="241">build out</text>
+      <text x="728" y="241">build output</text>
       <text x="728" y="401">~/.ssh</text>
       <text x="728" y="497">network</text>
     </g>
