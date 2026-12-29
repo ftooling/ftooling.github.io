@@ -4,7 +4,7 @@
 
 // Repository and built-output verification for ftooling.dev.
 // Run after pnpm build. Fails on stale versions, em-dashes, hype phrases,
-// broken internal links, missing metadata, structured data drift, FAQ schema
+// broken internal links, missing metadata, structured data drift
 // without visible parity, sitemap regressions, social/IndexNow drift, or SEO
 // title/description lengths outside the snippet budgets.
 
@@ -105,7 +105,6 @@ const REQUIRED_ROBOTS_AGENTS = [
   'Applebot',
   'Yandex',
 ]
-const EXPECTED_FAQ_COUNT = 5
 const ADMIN_EMAILS = ['hello@ftooling.dev', 'security@ftooling.dev']
 
 const errors = []
@@ -258,12 +257,10 @@ function checkStructuredData(html, rel, release, expected) {
   const org = byType('Organization')[0]
   const website = byType('WebSite')[0]
   const app = byType('SoftwareApplication')[0]
-  const faq = byType('FAQPage')[0]
   if (!org) fail(`DIST_JSONLD: ${rel} missing Organization`)
   if (!website) fail(`DIST_JSONLD: ${rel} missing WebSite`)
   if (!app) fail(`DIST_JSONLD: ${rel} missing SoftwareApplication`)
-  if (!faq) fail(`DIST_JSONLD: ${rel} missing FAQPage`)
-  if (byType('FAQPage').length > 1) fail(`DIST_JSONLD: ${rel} multiple FAQPage nodes`)
+  if (byType('FAQPage').length) fail(`DIST_JSONLD: ${rel} FAQPage must be removed`)
 
   if (org) {
     if (org['@id'] !== `${SITE}/#organization`) fail(`DIST_JSONLD: ${rel} Organization @id drift`)
@@ -310,33 +307,6 @@ function checkStructuredData(html, rel, release, expected) {
     if (app.publisher?.['@id'] !== `${SITE}/#organization`) fail(`DIST_JSONLD: ${rel} SoftwareApplication publisher drift`)
   }
 
-  const visible = normalizeText(
-    html
-      .replace(/<script[\s\S]*?<\/script>/g, ' ')
-      .replace(/<style[\s\S]*?<\/style>/g, ' ')
-      .replace(/<[^>]+>/g, ' '),
-  )
-  const faqRows = (html.match(/class="faq-row"/g) || []).length
-  if (faqRows !== EXPECTED_FAQ_COUNT) fail(`DIST_FAQ: ${rel} expected ${EXPECTED_FAQ_COUNT} visible rows, found ${faqRows}`)
-  if (faq) {
-    const items = Array.isArray(faq.mainEntity) ? faq.mainEntity : []
-    if (items.length !== EXPECTED_FAQ_COUNT) {
-      fail(`DIST_JSONLD: ${rel} FAQPage expected ${EXPECTED_FAQ_COUNT} questions, found ${items.length}`)
-    }
-    if (faq.inLanguage !== expected.inLanguage) fail(`DIST_JSONLD: ${rel} FAQPage inLanguage drift`)
-    for (const [index, item] of items.entries()) {
-      const question = normalizeText(item.name || '')
-      const answer = normalizeText(item.acceptedAnswer?.text || '')
-      if (!question) fail(`DIST_JSONLD: ${rel} FAQ question ${index + 1} empty`)
-      if (!answer) fail(`DIST_JSONLD: ${rel} FAQ answer ${index + 1} empty`)
-      if (question && !visible.includes(question)) {
-        fail(`DIST_FAQ_PARITY: ${rel} Q${index + 1} not visible on page (${question})`)
-      }
-      if (answer && !visible.includes(answer)) {
-        fail(`DIST_FAQ_PARITY: ${rel} A${index + 1} not visible on page`)
-      }
-    }
-  }
 }
 
 function checkDistHtml(rel, release, expected) {
@@ -378,7 +348,6 @@ function checkDistHtml(rel, release, expected) {
     `"softwareVersion":"${release.version}"`,
     release.tag,
     'id="main-content"',
-    'id="faq"',
   ]
   for (const needle of needles) {
     if (!html.includes(needle)) fail(`DIST_HTML: ${rel} missing ${needle}`)
@@ -740,19 +709,7 @@ function checkPublicFiles(release) {
     if ((release.prerelease || /-/.test(release.tag)) && /latest stable/i.test(full)) {
       fail(`LLMS_FULL: prerelease tag ${release.tag} must not be labeled latest stable`)
     }
-    // The EN FAQ is mirrored in llms-full; keep it byte-synced with the page's JSON-LD.
-    const enHtmlFile = path.join(DIST, 'index.html')
-    if (fs.existsSync(enHtmlFile)) {
-      const enHtml = fs.readFileSync(enHtmlFile, 'utf8')
-      const enLd = readJsonLd(enHtml, 'index.html')
-      const enFaq = enLd?.['@graph']?.find((node) => node['@type'] === 'FAQPage')
-      const items = Array.isArray(enFaq?.mainEntity) ? enFaq.mainEntity : []
-      if (!items.length) fail('LLMS_FULL: EN FAQ source missing')
-      for (const item of items) {
-        const pair = `Q: ${item.name}\nA: ${item.acceptedAnswer?.text}`
-        if (!full.includes(pair)) fail(`LLMS_FULL: FAQ mirror drift (${item.name})`)
-      }
-    }
+    if (!full.includes('## Common questions')) fail('LLMS_FULL: missing common questions')
   }
 
   const distRelease = JSON.parse(fs.readFileSync(path.join(DIST, 'release.json'), 'utf8'))
@@ -1149,44 +1106,7 @@ function checkBlogPages() {
   }
 }
 
-function checkSurfaceMediaBudget() {
-  const webpFiles = [
-    'demo/card/desktop-sessions.webp',
-    'demo/card/desktop-notes.webp',
-    'demo/card/desktop-mcp.webp',
-    'demo/card/desktop-automations.webp',
-    'demo/card/swarm-mission.webp',
-    'demo/card/swarm-agents.webp',
-    'demo/card/verticals-pack.webp',
-    'demo/card/verticals-status.webp',
-    'demo/card/tui-welcome.webp',
-  ]
-  const videoFiles = ['demo/tui-welcome.webm', 'demo/tui-welcome.mp4']
-  let total = 0
-  for (const rel of webpFiles) {
-    const file = path.join(DIST, rel)
-    if (!fs.existsSync(file)) {
-      fail(`MEDIA: missing ${rel}`)
-      continue
-    }
-    const bytes = fs.statSync(file).size
-    total += bytes
-    if (bytes > 60 * 1024) fail(`MEDIA_BUDGET: ${rel} is ${bytes} bytes (> 60KB)`)
-  }
-  for (const rel of videoFiles) {
-    const file = path.join(DIST, rel)
-    if (!fs.existsSync(file)) {
-      fail(`MEDIA: missing ${rel}`)
-      continue
-    }
-    const bytes = fs.statSync(file).size
-    total += bytes
-    if (bytes > 120 * 1024) fail(`MEDIA_BUDGET: ${rel} is ${bytes} bytes (> 120KB)`)
-  }
-  if (total > 350 * 1024) fail(`MEDIA_BUDGET: hover surface media total is ${total} bytes (> 350KB)`)
-}
-
-function checkPortalExtras(rel, html, release, locale) {
+function checkPortalExtras(rel, html, locale) {
   const isTr = locale === 'tr'
   if (!html.includes('ftooling-locale')) fail(`PORTAL_LOCALE: ${rel} missing ftooling-locale sync`)
   if (html.includes('ft-locale')) fail(`PORTAL_LOCALE: ${rel} still references legacy ft-locale key`)
@@ -1221,69 +1141,38 @@ function checkPortalExtras(rel, html, release, locale) {
   const blogHref = isTr ? '/tr/blog/' : '/blog/'
   if (!html.includes(`href="${blogHref}"`)) fail(`PORTAL_BLOG: ${rel} missing blog link ${blogHref}`)
 
-  if (!html.includes('data-surfaces')) fail(`SURFACES: ${rel} missing surface strip`)
-  for (const id of ['desktop', 'terminal', 'swarm', 'verticals']) {
-    if (!html.includes(`data-surface-card="${id}"`)) fail(`SURFACES: ${rel} missing card ${id}`)
-  }
   for (const needle of [
-    'preload="metadata"',
-    '/demo/tui-welcome.webm',
-    '/demo/tui-welcome.mp4',
-    '/demo/card/desktop-sessions.webp',
-    '/demo/card/desktop-notes.webp',
-    '/demo/card/desktop-mcp.webp',
-    '/demo/card/desktop-automations.webp',
-    '/demo/card/swarm-mission.webp',
-    '/demo/card/swarm-agents.webp',
-    '/demo/card/verticals-pack.webp',
-    '/demo/card/verticals-status.webp',
-    '/demo/card/tui-welcome.webp',
+    'id="hero-title"',
+    'data-hero-install',
+    '/demo/home/desktop.webp',
+    '/demo/home/tui.webp',
+    '/demo/home/notes.webp',
+    '/demo/home/swarm.webp',
+    'id="addons"',
+    'data-product="fsecurity"',
+    'data-product="fmath"',
+    'data-product="freverse"',
+    'id="blog"',
   ]) {
-    if (!html.includes(needle)) fail(`SURFACES: ${rel} missing ${needle}`)
+    if (!html.includes(needle)) fail(`PORTAL_HOME: ${rel} missing ${needle}`)
   }
-
-  if (!html.includes('data-ecosystem')) fail(`ECOSYSTEM: ${rel} missing ecosystem strip`)
-  for (const logo of [
-    'rust',
-    'sqlite',
-    'tauri',
-    'ratatui',
-    'mcp',
-    'acp',
-    'lean4',
-    'z3',
-    'opentelemetry',
-    'github',
-    'actions',
-    'cloudflare',
-    'signpath',
-    'openai',
-    'anthropic',
-    'gemini',
-    'ollama',
-  ]) {
-    if (!html.includes(`data-logo="${logo}"`)) fail(`ECOSYSTEM: ${rel} missing logo ${logo}`)
+  const homePosts = (BLOG_POSTS[locale] || [])
+    .slice()
+    .sort((left, right) => right.date.localeCompare(left.date))
+    .slice(0, 3)
+  const prefix = isTr ? '/tr' : ''
+  for (const post of homePosts) {
+    if (!html.includes(`href="${post.path}"`)) {
+      fail(`PORTAL_HOME: ${rel} missing newest post link ${post.path}`)
+    }
+    if (!html.includes(`/blog/covers/${post.slug}.webp`)) {
+      fail(`PORTAL_HOME: ${rel} missing cover for ${post.slug}`)
+    }
   }
-  const micro = isTr
-    ? 'Açık standartlar ve yerel Rust üzerine kurulu. 330+ model sağlayıcısına bağlanır.'
-    : 'Built on open standards and native Rust. Connects to 330+ model providers.'
-  if (!html.includes(micro)) fail(`ECOSYSTEM: ${rel} missing honest micro-label`)
-  const visible = normalizeText(
-    html
-      .replace(/<script[\s\S]*?<\/script>/g, ' ')
-      .replace(/<style[\s\S]*?<\/style>/g, ' ')
-      .replace(/<[^>]+>/g, ' '),
-  )
-  if (/\btrusted by\b|\bsponsored by\b/i.test(visible)) {
-    fail(`ECOSYSTEM: ${rel} must not claim trusted by or sponsored by`)
+  if (!html.includes(`src="${prefix}/blog/covers/${homePosts[0].slug}.webp"`)) {
+    fail(`PORTAL_HOME: ${rel} missing newest post cover`)
   }
-
-  if (!html.includes('id="facts"')) fail(`PORTAL_FACTS: ${rel} missing fact sheet`)
-  const factRows = (html.match(/data-fact-product="/g) || []).length
-  if (factRows !== 5) fail(`PORTAL_FACTS: ${rel} expected 5 fact rows, found ${factRows}`)
-  if (html.includes('{{version}}')) fail(`PORTAL_FACTS: ${rel} unresolved version placeholder`)
-  if (!html.includes(`data-fact-product="fcode"`)) fail(`PORTAL_FACTS: ${rel} missing fcode row`)
-  if (!html.includes(release.tag)) fail(`PORTAL_FACTS: ${rel} missing live release tag ${release.tag}`)
+  if (/—/.test(html)) fail(`EM_DASH: ${rel}`)
 }
 
 function main() {
@@ -1310,9 +1199,9 @@ function main() {
   const enHtml = checkDistHtml('index.html', release, {
     lang: 'en-US',
     inLanguage: 'en-US',
-    title: 'ftooling · local-first Rust agent tools',
+    title: 'fcode · open source Rust coding agent | ftooling',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship: fcode, fsecurity, fmath, freverse, and vertical-template.',
+      'fcode is an open source coding agent that runs on your computer. A native Rust binary in 1.27 ms, fail-closed edits, built-in /swarm, and add-ons.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
@@ -1323,9 +1212,9 @@ function main() {
   const trHtml = checkDistHtml('tr/index.html', release, {
     lang: 'tr-TR',
     inLanguage: 'tr-TR',
-    title: 'ftooling · yerel Rust ajan araçları',
+    title: 'fcode · açık kaynak Rust kodlama ajanı | ftooling',
     description:
-      'ftooling, otonom ajanların planlayıp düzenlediği, doğruladığı ve teslim ettiği yerel Rust araçları: fcode, fsecurity, fmath, freverse ve vertical-template.',
+      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. 1,27 ms'de açılan yerel Rust ikilisi, güvenli düzenlemeler, yerleşik /swarm ve eklentiler.",
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
@@ -1335,18 +1224,17 @@ function main() {
   })
   if (enHtml) {
     checkLinks('index.html', enHtml)
-    checkPortalExtras('index.html', enHtml, release, 'en')
+    checkPortalExtras('index.html', enHtml, 'en')
   }
   if (trHtml) {
     checkLinks('tr/index.html', trHtml)
-    checkPortalExtras('tr/index.html', trHtml, release, 'tr')
+    checkPortalExtras('tr/index.html', trHtml, 'tr')
   }
   checkBlogPages(release)
 
   checkSitemap(release)
   checkPublicFiles(release)
   for (const finding of auditSeoLengths(DIST).violations) fail(finding)
-  checkSurfaceMediaBudget()
   for (const result of auditMediaDir(path.join(DIST, 'demo'), { labelPrefix: 'demo/' })) {
     for (const finding of result.findings) fail(`MEDIA_GATE: ${finding}`)
   }

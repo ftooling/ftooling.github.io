@@ -116,10 +116,7 @@ function websiteNode(description: string, lang: string) {
 }
 
 function buildStructuredData(locale: 'en' | 'tr') {
-  const isTr = locale === 'tr'
-  const canonical = isTr ? `${SITE}/tr/` : `${SITE}/`
-  const lang = isTr ? 'tr-TR' : 'en-US'
-  const faq = COPY[locale].faq
+  const lang = locale === 'tr' ? 'tr-TR' : 'en-US'
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -143,18 +140,6 @@ function buildStructuredData(locale: 'en' | 'tr') {
         softwareHelp: `${SITE}/fcode/`,
         author: { '@id': `${SITE}/#organization` },
         publisher: { '@id': `${SITE}/#organization` },
-      },
-      {
-        '@type': 'FAQPage',
-        '@id': `${canonical}#faq`,
-        url: canonical,
-        inLanguage: lang,
-        isPartOf: { '@id': `${SITE}/#website` },
-        mainEntity: faq.items.map((item) => ({
-          '@type': 'Question',
-          name: item.q,
-          acceptedAnswer: { '@type': 'Answer', text: item.a },
-        })),
       },
     ],
   }

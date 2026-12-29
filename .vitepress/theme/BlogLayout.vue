@@ -42,10 +42,8 @@ const UI = {
     skip: 'Skip to content',
     homeLabel: 'ftooling home',
     primaryNav: 'Primary',
-    products: 'Products',
-    architecture: 'Architecture',
+    addons: 'Add-ons',
     blog: 'Blog',
-    brand: 'Brand',
     docs: 'fcode docs',
     themeToLight: 'Switch to light theme',
     themeToDark: 'Switch to dark theme',
@@ -107,10 +105,8 @@ const UI = {
     skip: 'İçeriğe geç',
     homeLabel: 'ftooling ana sayfa',
     primaryNav: 'Ana menü',
-    products: 'Ürünler',
-    architecture: 'Mimari',
+    addons: 'Eklentiler',
     blog: 'Blog',
-    brand: 'Marka',
     docs: 'fcode dokümanları',
     themeToLight: 'Açık temaya geç',
     themeToDark: 'Koyu temaya geç',
@@ -476,10 +472,8 @@ onBeforeUnmount(() => {
         </div>
 
         <nav class="site-nav" :aria-label="ui.primaryNav">
-          <a :href="`${homeHref}#verticals`">{{ ui.products }}</a>
-          <a :href="`${homeHref}#substrate`">{{ ui.architecture }}</a>
+          <a :href="`${homeHref}#addons`">{{ ui.addons }}</a>
           <a :href="blogHref" class="is-current" aria-current="page">{{ ui.blog }}</a>
-          <a :href="`${homeHref}#brand`">{{ ui.brand }}</a>
           <a :href="docsHref" target="_self">
             {{ ui.docs }}
             <Icon name="arrow-right" />
@@ -543,10 +537,8 @@ onBeforeUnmount(() => {
 
       <div v-show="menuOpen" id="mobile-menu" class="mobile-panel">
         <nav class="container mobile-nav" :aria-label="ui.mainNav">
-          <a :href="`${homeHref}#verticals`" @click="menuOpen = false">{{ ui.products }}</a>
-          <a :href="`${homeHref}#substrate`" @click="menuOpen = false">{{ ui.architecture }}</a>
+          <a :href="`${homeHref}#addons`" @click="menuOpen = false">{{ ui.addons }}</a>
           <a :href="blogHref" @click="menuOpen = false">{{ ui.blog }}</a>
-          <a :href="`${homeHref}#brand`" @click="menuOpen = false">{{ ui.brand }}</a>
           <a :href="docsHref" target="_self" @click="menuOpen = false">
             {{ ui.docs }} <Icon name="arrow-right" />
           </a>

@@ -302,6 +302,32 @@ async function runLocaleFlow(browser) {
   await context.close()
 }
 
+async function runPortalHomeFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  const tracker = trackPage(page, 'HOME portal')
+  await visit(page, `${BASE}/`)
+  const hero = page.locator('.hero-shot img')
+  record('HOME portal', (await hero.count()) === 1, 'missing hero screenshot')
+  const features = page.locator('.feature')
+  record('HOME portal', (await features.count()) === 3, `expected 3 feature blocks, found ${await features.count()}`)
+  const addons = page.locator('.addon-card')
+  record('HOME portal', (await addons.count()) === 3, `expected 3 add-on cards, found ${await addons.count()}`)
+  const unsafeAddons = await addons.evaluateAll((links) =>
+    links.filter((link) => {
+      const rel = (link.getAttribute('rel') || '').split(/\s+/)
+      return link.getAttribute('target') !== '_blank' || !rel.includes('noopener') || !rel.includes('noreferrer')
+    }).length,
+  )
+  record('HOME portal', unsafeAddons === 0, `add-on links missing safe target/rel: ${unsafeAddons}`)
+  const posts = page.locator('.home-post-card')
+  record('HOME portal', (await posts.count()) === 3, `expected 3 latest posts, found ${await posts.count()}`)
+  await checkRenderedImages(page, 'HOME portal images')
+  await assertNoOverflow(page, 'HOME portal overflow')
+  assertCleanTracker(tracker, 'HOME portal')
+  await context.close()
+}
+
 async function runExplorerFlow(browser, url, label) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -733,9 +759,8 @@ const browser = await chromium.launch()
 try {
   await auditRoutes(browser)
   await runLocaleFlow(browser)
-  await runExplorerFlow(browser, `${BASE}/`, 'EXPLORER portal')
+  await runPortalHomeFlow(browser)
   await runExplorerFlow(browser, `${BASE}/fcode/`, 'EXPLORER fcode')
-  await runHoverFlow(browser, `${BASE}/`, 'SURFACES portal')
   await runHoverFlow(browser, `${BASE}/fcode/`, 'SURFACES fcode')
   await runThemeAndMobileFlow(browser)
   await runVisualMatrix(browser)
