@@ -66,7 +66,7 @@ Ajan `retries = 3` satırını okumuş olsun. O yazamadan sen değeri 5 yapıyor
 + dosyadaki:   12#a81c1972|    let retries = 5;
 ```
 
-Ajan seni ezmek yerine şu cevabı alır:
+Düzenleme yazılmaz, ajana şu cevap döner:
 
 ```text
 stale anchor 12#173e4451: current line hashes to a81c1972

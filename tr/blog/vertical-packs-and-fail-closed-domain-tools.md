@@ -50,7 +50,7 @@ wrote scope.toml
 
 ## Listedeki adres geçer
 
-Kendi yerel deneme sunucun sorun değil:
+Kendi yerel deneme sunucun sorun değil (çıktı kısaltıldı):
 
 ```text
 $ fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active --json

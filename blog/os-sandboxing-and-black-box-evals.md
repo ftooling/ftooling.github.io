@@ -65,7 +65,7 @@ Commands usually inherit your environment variables, including tokens. fcode rem
 
 ## The file tools refuse too
 
-The agent can also open files without running any command. Those tools block `~/.ssh`, key files such as `*.pem`, and your `.env` files.
+The agent can also open files without running any command. Those tools only open files inside your project, and `~/.ssh` is outside it.
 
 So the keys are guarded on both roads: the command road and the file road.
 

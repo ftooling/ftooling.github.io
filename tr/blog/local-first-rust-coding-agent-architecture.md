@@ -22,7 +22,7 @@ Terminal, masaüstü uygulaması ve editörün, arka planda çalışan aynı pro
 Geçmiş, diskindeki bir SQLite veritabanında duruyor. SQLite tek dosyada yaşayan bir veritabanı, sunucu kurman gerekmiyor.
 
 <figure class="post-diagram">
-<svg viewBox="0 0 340 240" role="img" aria-label="Terminal, masaüstü uygulaması ve editör bilgisayarındaki fcode ile konuşur. Dışarıya yalnızca seçtiğin sağlayıcıya giden model istekleri çıkar." style="max-width:420px;margin:0 auto">
+<svg viewBox="0 0 340 240" role="img" aria-label="Terminal, masaüstü uygulaması ve editör bilgisayarındaki fcode ile konuşur. fcode model isteklerini seçtiğin sağlayıcıya gönderir." style="max-width:420px;margin:0 auto">
   <defs>
     <marker id="arrow-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>

@@ -65,7 +65,7 @@ Komutlar normalde ortam değişkenlerini, tokenlar dahil, devralır. fcode önce
 
 ## Dosya araçları da geri çevirir
 
-Ajan hiç komut çalıştırmadan da dosya açabilir. Bu araçlar `~/.ssh` klasörünü, `*.pem` gibi anahtar dosyalarını ve `.env` dosyalarını engeller.
+Ajan hiç komut çalıştırmadan da dosya açabilir. Bu araçlar yalnızca projenin içindeki dosyaları açar, `~/.ssh` ise dışarıda kalır.
 
 Yani anahtarlar iki yoldan da korunuyor: komut yolundan ve dosya yolundan.
 
@@ -87,7 +87,7 @@ Sınır sistemdeyse ajanın ne düşündüğü fark etmez. Komut denese de o kla
 
 Ajanın çalıştırdığı komutların ağını kesmiyor. SSH ve WSL oturumlarını da kapsamıyor.
 
-Mac'te ev klasöründeki diğer dosyalar okunabilir. `~/.ssh` ve `~/.aws` gibi şifre klasörleri adıyla engelli.
+Mac'te ev klasöründeki diğer dosyalar okunabilir. `~/.ssh` ve `~/.aws` gibi anahtar klasörleri adıyla engelli.
 
 Linux'ta bütün ev klasörünü proje diye açma. Anahtarların izin verilen alanın içinde kalır.
 

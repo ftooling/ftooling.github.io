@@ -22,7 +22,7 @@ The terminal app, the desktop app and your editor all talk to one background pro
 That history is a SQLite database on your disk. SQLite is a database that lives in a single file, with no server to set up.
 
 <figure class="post-diagram">
-<svg viewBox="0 0 340 240" role="img" aria-label="Your terminal, desktop app and editor talk to fcode on your machine. Only model requests leave it, for the provider you pick." style="max-width:420px;margin:0 auto">
+<svg viewBox="0 0 340 240" role="img" aria-label="Your terminal, desktop app and editor talk to fcode on your machine. fcode sends your model requests to the provider you pick." style="max-width:420px;margin:0 auto">
   <defs>
     <marker id="arrow-arch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>

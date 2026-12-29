@@ -50,7 +50,7 @@ wrote scope.toml
 
 ## A listed address passes
 
-Your own local lab is fine:
+Your own local lab is fine (output shortened):
 
 ```text
 $ fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active --json
