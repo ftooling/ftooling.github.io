@@ -55,6 +55,20 @@
         "Rust",
         "Architecture"
       ]
+    },
+    {
+      "slug": "kill-command-ended-my-session",
+      "path": "/blog/kill-command-ended-my-session",
+      "title": "The kill command ended my session",
+      "description": "fcode 1.0.5 to 1.0.9 on Linux could signal your other processes when an MCP server closed or a plugin timed out. Version 1.0.10 stops only the child's group.",
+      "date": "2026-12-31",
+      "updated": "2026-12-31",
+      "readingMinutes": 3,
+      "tags": [
+        "Rust",
+        "Linux",
+        "Reliability"
+      ]
     }
   ],
   "tr": [
@@ -112,6 +126,20 @@
         "Yerel öncelikli",
         "Rust",
         "Mimari"
+      ]
+    },
+    {
+      "slug": "kill-command-ended-my-session",
+      "path": "/tr/blog/kill-command-ended-my-session",
+      "title": "kill komutu oturumumu bitirdi",
+      "description": "Linux'ta fcode 1.0.5 ile 1.0.9, kapanan MCP sunucusunda ya da eklenti zaman aşımında başka süreçlere sinyal gönderebiliyordu. 1.0.10 düzeltiyor.",
+      "date": "2026-12-31",
+      "updated": "2026-12-31",
+      "readingMinutes": 3,
+      "tags": [
+        "Rust",
+        "Linux",
+        "Güvenilirlik"
       ]
     }
   ]

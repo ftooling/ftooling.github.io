@@ -1,6 +1,6 @@
 # Blog cover photos
 
-All four come from StockSnap under CC0 1.0 (public domain). The licence was read on each source page on 2026-12-30.
+All six come from CC0 1.0 (public domain) sources: StockSnap, PxHere and Wikimedia Commons. The licence was read on each source page on 2026-12-30.
 Each file was cropped to 1600x900, turned into a two-tone picture in the brand colours and given light grain.
 
 | File | Author | Source | Licence |
@@ -9,3 +9,4 @@ Each file was cropped to 1600x900, turned into a two-tone picture in the brand c
 | one-sqlite-wal-daemon-and-anchored-edits.jpg | Michał Grosicki | https://stocksnap.io/photo/red-pencil-8JXSGMMM5U | CC0 1.0 |
 | os-sandboxing-and-black-box-evals.jpg | Michal Jarmoluk | https://stocksnap.io/photo/padlock-lock-4YOS7QUWRV | CC0 1.0 |
 | vertical-packs-and-fail-closed-domain-tools.jpg | Bob Richards | https://stocksnap.io/photo/stop-sign-2CJWIT0OVR | CC0 1.0 |
+| kill-command-ended-my-session.jpg | CC0-Photographers | https://pxhere.com/en/photo/888307 | CC0 1.0 |
