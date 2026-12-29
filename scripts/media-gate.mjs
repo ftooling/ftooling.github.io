@@ -3,8 +3,9 @@
 // Copyright (C) 2026 Furkan Köykıran
 
 // Mathematical pixel-anomaly gate for PNG, WebP, GIF, WebM, and MP4 assets.
-// Rejects blank/flat frames, missing Signal Red accents, static animations,
-// and missing or undecodable media. Shared by verify-site.mjs and live-qa.mjs.
+// Rejects blank/flat images, missing Signal Red accents, blank/static
+// animations without real content or motion, and undecodable media. Shared by
+// verify-site.mjs and live-qa.mjs.
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -16,7 +17,11 @@ export const NEAR_WHITE_MEAN = 0.95
 export const NEAR_BLACK_MEAN = 0.04
 export const BLANK_STD = 0.04
 export const MIN_COLORS = 16
-export const MIN_MOTION_DELTA = 0.003
+export const MIN_CONTENT_SHARE = 0.02
+export const MIN_START_CONTENT_SHARE = 0.001
+export const MAX_START_RATIO = 0.25
+export const MIN_MOTION_SHARE = 0.005
+export const COLOR_DIFF_THRESHOLD = 32
 const LUMINANCE = [0.2126, 0.7152, 0.0722]
 const IMAGE_EXTENSIONS = new Set(['.png', '.webp', '.gif', '.jpg', '.jpeg'])
 const VIDEO_EXTENSIONS = new Set(['.webm', '.mp4'])
@@ -128,16 +133,69 @@ export function animationFrames(file) {
   return { width, height, frames }
 }
 
-function frameDelta(a, b) {
-  const pixels = Math.min(a.length, b.length) / 3
-  if (!pixels) return 0
-  let total = 0
-  for (let i = 0; i + 2 < pixels * 3; i += 3) {
-    const la = LUMINANCE[0] * a[i] + LUMINANCE[1] * a[i + 1] + LUMINANCE[2] * a[i + 2]
-    const lb = LUMINANCE[0] * b[i] + LUMINANCE[1] * b[i + 1] + LUMINANCE[2] * b[i + 2]
-    total += Math.abs(la - lb)
+function dominantColor(raw) {
+  const bins = new Map()
+  for (let i = 0; i + 2 < raw.length; i += 3) {
+    const r = raw[i]
+    const g = raw[i + 1]
+    const b = raw[i + 2]
+    const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)
+    let bin = bins.get(key)
+    if (!bin) {
+      bin = [0, 0, 0, 0]
+      bins.set(key, bin)
+    }
+    bin[0] += 1
+    bin[1] += r
+    bin[2] += g
+    bin[3] += b
   }
-  return total / (pixels * 255)
+  let best = null
+  for (const bin of bins.values()) {
+    if (!best || bin[0] > best[0]) best = bin
+  }
+  if (!best) return [0, 0, 0]
+  return [best[1] / best[0], best[2] / best[0], best[3] / best[0]]
+}
+
+function animationFrameStats(raw) {
+  const pixels = Math.floor(raw.length / 3)
+  if (pixels === 0) return { mean: 0, std: 0, contentShare: 0, dominant: [0, 0, 0] }
+  const dominant = dominantColor(raw)
+  const [dr, dg, db] = dominant
+  const thresholdSq = COLOR_DIFF_THRESHOLD * COLOR_DIFF_THRESHOLD
+  let content = 0
+  let total = 0
+  let totalSq = 0
+  for (let i = 0; i + 2 < raw.length; i += 3) {
+    const r = raw[i]
+    const g = raw[i + 1]
+    const b = raw[i + 2]
+    const luma = (LUMINANCE[0] * r + LUMINANCE[1] * g + LUMINANCE[2] * b) / 255
+    total += luma
+    totalSq += luma * luma
+    const rr = r - dr
+    const gg = g - dg
+    const bb = b - db
+    if (rr * rr + gg * gg + bb * bb >= thresholdSq) content += 1
+  }
+  const mean = total / pixels
+  const variance = Math.max(0, totalSq / pixels - mean * mean)
+  return { mean, std: Math.sqrt(variance), contentShare: content / pixels, dominant }
+}
+
+function changedPixelShare(a, b) {
+  const pixels = Math.floor(Math.min(a.length, b.length) / 3)
+  if (pixels === 0) return 0
+  const thresholdSq = COLOR_DIFF_THRESHOLD * COLOR_DIFF_THRESHOLD
+  let changed = 0
+  for (let i = 0; i + 2 < pixels * 3; i += 3) {
+    const dr = a[i] - b[i]
+    const dg = a[i + 1] - b[i + 1]
+    const db = a[i + 2] - b[i + 2]
+    if (dr * dr + dg * dg + db * db >= thresholdSq) changed += 1
+  }
+  return changed / pixels
 }
 
 export function auditMediaFile(file, options = {}) {
@@ -157,27 +215,54 @@ export function auditMediaFile(file, options = {}) {
         findings.push(`${label}: animation has fewer than 2 decoded frames`)
         return { ok: false, findings, kind: 'animation', width, height, frames: frames.length }
       }
-      const stats = frames.map((frame) => frameStats(frame))
-      stats.forEach((frame, index) => {
-        const issue = statsProblem(`${label}[frame ${index}]`, frame)
-        if (issue) findings.push(issue)
-      })
-      const first = stats[0]
-      if (first.mean > NEAR_WHITE_MEAN && first.std < BLANK_STD) {
-        findings.push(`${label}: frame 0 is near-white blank`)
+      const stats = frames.map((frame) => animationFrameStats(frame))
+      if (stats.every((frame) => frame.mean > NEAR_WHITE_MEAN && frame.std < BLANK_STD)) {
+        findings.push(`${label}: near-white blank animation`)
       }
-      if (first.std < MIN_STD || first.colors < MIN_COLORS) {
-        findings.push(`${label}: frame 0 is blank/flat (std=${first.std.toFixed(4)}, colors=${first.colors})`)
+      if (stats.every((frame) => frame.mean < NEAR_BLACK_MEAN && frame.std < BLANK_STD)) {
+        findings.push(`${label}: near-black blank animation`)
+      }
+      const firstNonWhite = stats.findIndex((frame) => frame.mean <= NEAR_WHITE_MEAN)
+      if (firstNonWhite > 0 && stats.some((frame) => frame.mean < 0.5)) {
+        findings.push(
+          `${label}: near-white start before dark content (leading near-white frames=${firstNonWhite})`,
+        )
+      }
+      const firstContentIndex = stats.findIndex((frame) => frame.contentShare >= MIN_START_CONTENT_SHARE)
+      if (firstContentIndex !== -1 && firstContentIndex > frames.length * MAX_START_RATIO) {
+        findings.push(
+          `${label}: real content starts too late (frame ${firstContentIndex} of ${frames.length}, ${((firstContentIndex / frames.length) * 100).toFixed(1)}% > ${(MAX_START_RATIO * 100).toFixed(0)}%)`,
+        )
       }
       const sampled = [...new Set([0, Math.floor(frames.length / 4), Math.floor(frames.length / 2), Math.floor((3 * frames.length) / 4), frames.length - 1])]
-      let maxDelta = 0
+      const firstContent = stats[0].contentShare
+      const bestContent = Math.max(...sampled.map((index) => stats[index].contentShare))
+      if (bestContent < MIN_CONTENT_SHARE) {
+        findings.push(
+          `${label}: no real content in sampled frames (max content share=${bestContent.toFixed(4)} < ${MIN_CONTENT_SHARE})`,
+        )
+      }
+      const appeared = stats.findIndex((frame) => frame.contentShare >= MIN_CONTENT_SHARE)
+      if (appeared !== -1) {
+        const blankLater = stats.findIndex(
+          (frame, index) => index > appeared && frame.contentShare < MIN_CONTENT_SHARE,
+        )
+        if (blankLater !== -1) {
+          findings.push(
+            `${label}[frame ${blankLater}]: content fell back to blank (content share=${stats[blankLater].contentShare.toFixed(4)} < ${MIN_CONTENT_SHARE})`,
+          )
+        }
+      }
+      let maxMotion = 0
       for (let i = 0; i < sampled.length - 1; i += 1) {
-        maxDelta = Math.max(maxDelta, frameDelta(frames[sampled[i]], frames[sampled[i + 1]]))
+        maxMotion = Math.max(maxMotion, changedPixelShare(frames[sampled[i]], frames[sampled[i + 1]]))
       }
-      if (maxDelta < MIN_MOTION_DELTA) {
-        findings.push(`${label}: no motion between sampled frames (max delta=${maxDelta.toFixed(5)})`)
+      if (maxMotion < MIN_MOTION_SHARE) {
+        findings.push(
+          `${label}: no motion between sampled frames (max changed share=${maxMotion.toFixed(5)} < ${MIN_MOTION_SHARE})`,
+        )
       }
-      return { ok: findings.length === 0, findings, kind: 'animation', width, height, frames: frames.length, frame0Std: first.std, maxDelta }
+      return { ok: findings.length === 0, findings, kind: 'animation', width, height, frames: frames.length, frame0Std: stats[0].std, maxDelta: maxMotion, firstContentShare: firstContent, bestContentShare: bestContent, maxMotion }
     }
     if (IMAGE_EXTENSIONS.has(ext)) {
       const { width, height, stats } = imageStats(file, { requireSignalRed: options.requireSignalRed })
