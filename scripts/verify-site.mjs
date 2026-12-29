@@ -1091,20 +1091,18 @@ function checkBlogPages() {
       }
       if (!html.includes('class="post-nav"')) fail(`DIST_BLOG: ${rel} missing prev/next navigation`)
       if (!html.includes('class="post-cta"')) fail(`DIST_BLOG: ${rel} missing builder sign-off CTA`)
-      for (const marker of ['post-tldr', 'post-warstory', 'post-diagram', 'post-compare']) {
-        if (!html.includes(`class="${marker}"`)) fail(`DIST_BLOG: ${rel} missing ${marker} component`)
-      }
+      if (!html.includes('class="post-diagram"')) fail(`DIST_BLOG: ${rel} missing post-diagram component`)
       if (!html.includes('class="post-diagram"') || !/<svg[^>]+viewBox=/.test(html)) {
         fail(`DIST_BLOG: ${rel} missing inline SVG diagram`)
       }
-      if (!html.includes('class="language-toml"') && !html.includes('class="language-rust"')) {
+      if (!/class="language-[a-z]+/.test(html)) {
         fail(`DIST_BLOG: ${rel} expected syntax-highlighted code block`)
       }
       const bodyText = html
         .replace(/<script[\s\S]*?<\/script>/g, ' ')
         .replace(/<[^>]+>/g, ' ')
         .replace(/\s+/g, ' ')
-      if (bodyText.length < 4500) fail(`DIST_BLOG: ${rel} post body suspiciously short (${bodyText.length})`)
+      if (bodyText.length < 3000) fail(`DIST_BLOG: ${rel} post body suspiciously short (${bodyText.length})`)
       if (html.includes(RETIRED_VERSION)) fail(`STALE_VERSION: dist/${rel}`)
       if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(bodyText)) fail(`EMOJI_FOUND: dist/${rel}`)
       checkBlogFcodeLinks(rel, html, locale)

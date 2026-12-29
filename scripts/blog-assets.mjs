@@ -20,7 +20,7 @@ const DRAWING_DESCRIPTIONS = {
     'one-sqlite-wal-daemon-and-anchored-edits':
       'Line drawing of five clients labeled CLI, Ratatui TUI, Tauri v2 Desktop, MCP clients, and ACP clients connected to one daemon box that appends entries to an append-only journal row.',
     'os-sandboxing-and-black-box-evals':
-      'Line drawing of a process inside a sandbox with two allowed arrows to toolchain and build output, and blocked arrows to ~/.ssh and network.',
+      'Line drawing of a process inside a sandbox with allowed arrows to toolchain, build output, and network, and a blocked arrow to ~/.ssh.',
     'vertical-packs-and-fail-closed-domain-tools':
       'Line drawing of a host frame with three slots, each holding a bounded panel labeled fsecurity, fmath, or freverse.',
   },
@@ -30,7 +30,7 @@ const DRAWING_DESCRIPTIONS = {
     'one-sqlite-wal-daemon-and-anchored-edits':
       'CLI, Ratatui TUI, Tauri v2 Masaüstü, MCP istemcileri ve ACP istemcileri etiketli beş istemcinin, yalnızca eklenen günlük satırına kayıt ekleyen tek bir daemon kutusuna bağlandığını gösteren çizgi çizimi.',
     'os-sandboxing-and-black-box-evals':
-      'Sandbox içindeki bir sürecin araç zinciri ve derleme çıktısına giden iki izinli okunu, ~/.ssh ve ağa giden engelli oklarını gösteren çizgi çizimi.',
+      'Sandbox içindeki bir sürecin araç zinciri, derleme çıktısı ve ağa giden izinli oklarını, ~/.ssh klasörüne giden engelli okunu gösteren çizgi çizimi.',
     'vertical-packs-and-fail-closed-domain-tools':
       'Üç yuvası olan bir host çerçevesini ve her yuvada fsecurity, fmath ya da freverse etiketli sınırlı bir paneli gösteren çizgi çizimi.',
   },

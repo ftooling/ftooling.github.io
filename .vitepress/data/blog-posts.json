@@ -3,60 +3,61 @@
     {
       "slug": "one-sqlite-wal-daemon-and-anchored-edits",
       "path": "/blog/one-sqlite-wal-daemon-and-anchored-edits",
-      "title": "One SQLite WAL daemon and anchored edits",
-      "description": "Why fcode routes the CLI, TUI, desktop, MCP, and ACP through one single-writer SQLite WAL daemon, and how LINE#HASH edits fail closed on stale anchors.",
-      "tldr": "One daemon owns every session journal. LINE#HASH validates an entire edit batch before a byte changes, writes land from pre-write checkpoints, and advisory workspace locks recover after SIGKILL.",
+      "title": "My coding agent can't overwrite your edit",
+      "description": "fcode, a coding agent written in Rust, tags each line it reads. If you change that line first, the agent edit is rejected and your work stays.",
+      "tldr": "You change a line first, the agent edit gets rejected. Your work stays.",
       "date": "2026-12-23",
-      "updated": "2026-12-25",
-      "readingMinutes": 11,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
         "Rust",
-        "SQLite",
-        "Architecture"
+        "Editing",
+        "Coding agent"
       ]
     },
     {
       "slug": "vertical-packs-and-fail-closed-domain-tools",
       "path": "/blog/vertical-packs-and-fail-closed-domain-tools",
-      "title": "Vertical packs and fail-closed domain tools",
-      "description": "How fcode Vertical Pack v2 keeps domain UI host-rendered and bounded, enforces capability subsets, and ships fsecurity, fmath, and freverse at v0.1.0 limits.",
-      "tldr": "Plugins declare intent and return bounded JSON while the host renders every pixel. Capability subsets gate modes, stdio bridges inherit the canonical session cwd, and each vertical states its real v0.1.0 boundary.",
+      "title": "The security add-on that says no",
+      "description": "fsecurity is a local add-on for fcode, a coding agent written in Rust. It refuses to test any address you did not write into its scope file.",
+      "tldr": "An add-on that only tests the addresses you put on the list.",
       "date": "2026-12-23",
-      "updated": "2026-12-25",
-      "readingMinutes": 10,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
-        "Vertical Packs",
         "Security",
-        "Formal Methods"
+        "Rust",
+        "Vertical packs"
       ]
     },
     {
       "slug": "os-sandboxing-and-black-box-evals",
       "path": "/blog/os-sandboxing-and-black-box-evals",
-      "title": "OS sandboxing and black-box evals",
-      "description": "How fcode confines shell tools with Linux Landlock, macOS Seatbelt, and Windows AppContainer, and how crates/fcode-eval runs five black-box scenarios.",
-      "tldr": "Linux Landlock, macOS Seatbelt, and Windows AppContainer run behind one fail-closed sandbox-exec helper. Five native Rust black-box scenarios exercise the real daemon and CLI and emit CTRF JSON.",
+      "title": "Your coding agent can't read your SSH keys",
+      "description": "fcode runs your coding agent commands in a sandbox on Linux, macOS and Windows. It keeps them away from your SSH keys. Here is what it misses.",
+      "tldr": "Commands your agent runs are fenced in by the operating system. Here is what gets through anyway.",
       "date": "2026-12-25",
-      "readingMinutes": 12,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
         "Security",
-        "Sandboxing",
-        "Testing",
+        "Sandbox",
         "Rust"
       ]
     },
     {
       "slug": "local-first-rust-coding-agent-architecture",
       "path": "/blog/local-first-rust-coding-agent-architecture",
-      "title": "Local-first Rust coding agent architecture",
-      "description": "What makes fcode a local-first coding agent: one native Rust daemon behind CLI, TUI, desktop, MCP, and ACP, with a SQLite WAL journal and LINE#HASH edits.",
-      "tldr": "fcode keeps sessions, keys, journal, and tool execution on the local machine behind one daemon. It trades slower compile times and platform signing work for static binaries, replayable state, and fail-closed execution.",
+      "title": "Your coding agent lives on your computer",
+      "description": "fcode is a local coding agent written in Rust. Your sessions and history stay on your disk, and prompts go only to the model provider you pick.",
+      "tldr": "Sessions and history stay on your disk. Your prompts go only to the model provider you pick.",
       "date": "2026-12-25",
-      "readingMinutes": 11,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
-        "Architecture",
+        "Local-first",
         "Rust",
-        "Local-first"
+        "Architecture"
       ]
     }
   ],
@@ -64,60 +65,61 @@
     {
       "slug": "one-sqlite-wal-daemon-and-anchored-edits",
       "path": "/tr/blog/one-sqlite-wal-daemon-and-anchored-edits",
-      "title": "Tek SQLite WAL daemon’u ve hash doğrulama",
-      "description": "fcode neden CLI, TUI, masaüstü, MCP ve ACP yüzeylerini tek yazıcılı SQLite WAL daemon’unda topluyor ve LINE#HASH düzenlemeleri eski hash’te nasıl reddediyor?",
-      "tldr": "Tek daemon her oturum günlüğünün sahibi. LINE#HASH tüm düzenleme partisini tek bayt değişmeden doğrular, yazmalar ön kontrol noktalarından çıkar ve öğüt niteliğindeki çalışma alanı kilitleri SIGKILL sonrası kurtarılır.",
+      "title": "Ajan senin değişikliğini ezemez",
+      "description": "Rust ile yazdığım kodlama ajanı fcode, okuduğu her satırı işaretler. O satırı önce sen değiştirirsen ajanın düzenlemesi reddedilir, emeğin kalır.",
+      "tldr": "Satırı önce sen değiştirirsen ajanın düzenlemesi reddedilir. Emeğin kalır.",
       "date": "2026-12-23",
-      "updated": "2026-12-25",
-      "readingMinutes": 11,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
         "Rust",
-        "SQLite",
-        "Mimari"
+        "Düzenleme",
+        "Kodlama ajanı"
       ]
     },
     {
       "slug": "vertical-packs-and-fail-closed-domain-tools",
       "path": "/tr/blog/vertical-packs-and-fail-closed-domain-tools",
-      "title": "Vertical Pack’ler, fail-closed alan araçları",
-      "description": "fcode Vertical Pack v2: host tarafından çizilen sınırlı paneller, yetenek alt kümesi denetimi ve fsecurity, fmath, freverse için v0.1.0 sınırları.",
-      "tldr": "Eklentiler niyeti bildirir ve sınırlı JSON döndürür; her pikseli host çizer. Yetenek alt kümeleri kipleri kapıda denetler, stdio köprüleri kanonik oturum çalışma dizinini devralır ve her dikey gerçek v0.1.0 sınırını açıkça yazar.",
+      "title": "Güvenlik eklentisi hayır demeyi biliyor",
+      "description": "fsecurity, Rust ile yazılmış kodlama ajanı fcode için yerel bir eklenti. Kapsam dosyana yazmadığın hiçbir adresi test etmeyi kabul etmiyor.",
+      "tldr": "Yalnızca listeye yazdığın adresleri test eden bir eklenti.",
       "date": "2026-12-23",
-      "updated": "2026-12-25",
-      "readingMinutes": 10,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
-        "Vertical Pack’ler",
         "Güvenlik",
-        "Biçimsel Yöntemler"
+        "Rust",
+        "Vertical Pack"
       ]
     },
     {
       "slug": "os-sandboxing-and-black-box-evals",
       "path": "/tr/blog/os-sandboxing-and-black-box-evals",
-      "title": "OS sandbox’ları ve kara kutu senaryoları",
-      "description": "fcode shell araçlarını Linux Landlock, macOS Seatbelt ve Windows AppContainer ile sınırlar; Python’suz crates/fcode-eval beş kara kutu senaryosunu çalıştırır.",
-      "tldr": "Linux Landlock, macOS Seatbelt ve Windows AppContainer tek bir fail-closed sandbox-exec yardımcısının arkasında çalışır. Beş yerel Rust kara kutu senaryosu gerçek daemon ve CLI’yı dener ve CTRF JSON üretir.",
+      "title": "Kodlama ajanın SSH anahtarını okuyamaz",
+      "description": "fcode, kodlama ajanının komutlarını Linux, macOS ve Windows üzerinde sandbox içinde çalıştırır. SSH anahtarından uzak tutar. Kaçırdıkları da burada.",
+      "tldr": "Ajanın çalıştırdığı komutları işletim sistemi sınırlar. Neyin yine de geçtiği de yazıda.",
       "date": "2026-12-25",
-      "readingMinutes": 12,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
         "Güvenlik",
         "Sandbox",
-        "Test",
         "Rust"
       ]
     },
     {
       "slug": "local-first-rust-coding-agent-architecture",
       "path": "/tr/blog/local-first-rust-coding-agent-architecture",
-      "title": "Yerel öncelikli Rust kodlama ajanı mimarisi",
-      "description": "fcode’u yerel öncelikli bir kodlama ajanı yapan şey: CLI, TUI ve masaüstü arkasında tek Rust daemon, SQLite WAL günlüğü ve LINE#HASH düzenleme doğrulaması.",
-      "tldr": "fcode oturumları, anahtarları, günlüğü ve araç yürütmesini yerel makinede tek daemon arkasında tutar. Daha yavaş derleme süreleri ve platform imzalama emeği karşılığında statik ikililer, yeniden oynatılabilir durum ve fail-closed yürütme sunar.",
+      "title": "Kodlama ajanın kendi bilgisayarında yaşar",
+      "description": "fcode, Rust ile yazılmış yerel bir kodlama ajanı. Oturumların ve geçmişin diskinde kalır, istemlerin yalnızca senin seçtiğin model sağlayıcısına gider.",
+      "tldr": "Oturumların ve geçmişin diskinde kalır. İstemlerin yalnızca seçtiğin sağlayıcıya gider.",
       "date": "2026-12-25",
-      "readingMinutes": 11,
+      "updated": "2026-12-30",
+      "readingMinutes": 3,
       "tags": [
-        "Mimari",
+        "Yerel öncelikli",
         "Rust",
-        "Yerel öncelikli"
+        "Mimari"
       ]
     }
   ]

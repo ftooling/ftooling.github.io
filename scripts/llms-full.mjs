@@ -215,14 +215,14 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Index (TR): ${SITE}/tr/blog/
 - RSS (EN): ${SITE}/blog/rss.xml
 - RSS (TR): ${SITE}/tr/blog/rss.xml
-- One SQLite WAL daemon and anchored edits (EN): ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits. One single-writer SQLite WAL daemon behind five surfaces, LINE#HASH stale-anchor rejection, pre-write checkpoints, SIGKILL lock recovery, and measured v1.0.6 numbers with caveats.
-- Tek SQLite WAL daemon’u ve hash doğrulama (TR): ${SITE}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits. Aynı mimarinin Türkçe sürümü: tek yazıcılı WAL günlüğü, LINE#HASH doğrulaması, kontrol noktaları, SIGKILL sonrası kilit kurtarması ve ölçülmüş v1.0.6 sayıları.
-- Vertical packs and fail-closed domain tools (EN): ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools. Host-rendered bounded JSON panels, capability subset checks, session cwd forwarding for stdio MCP bridges, fsecurity/fmath/freverse v0.1.0 limits, and local QA findings.
-- Vertical Pack’ler, fail-closed alan araçları (TR): ${SITE}/tr/blog/vertical-packs-and-fail-closed-domain-tools. Host tarafından çizilen sınırlı JSON panelleri, yetenek alt kümeleri, stdio MCP köprülerine cwd aktarımı, üç dikeyin v0.1.0 sınırları ve yerel QA bulguları.
-- OS sandboxing and black-box evals (EN): ${SITE}/blog/os-sandboxing-and-black-box-evals. Linux Landlock, macOS Seatbelt, and Windows AppContainer behind one fail-closed helper, v1.0.7 audit bug fixes, and the five-scenario zero-Python crates/fcode-eval CTRF harness.
-- OS sandbox’ları ve kara kutu senaryoları (TR): ${SITE}/tr/blog/os-sandboxing-and-black-box-evals. Linux Landlock, macOS Seatbelt ve Windows AppContainer sınırları, v1.0.7 denetim düzeltmeleri ve Python’suz crates/fcode-eval CTRF harness’ının beş senaryosu.
-- Local-first Rust coding agent architecture (EN): ${SITE}/blog/local-first-rust-coding-agent-architecture. Answer-first definition of local-first, neutral architecture matrix against runtime-based agents, native Rust trade-offs, and the daemon topology behind fcode.
-- Yerel öncelikli Rust kodlama ajanı mimarisi (TR): ${SITE}/tr/blog/local-first-rust-coding-agent-architecture. Yerel öncelikli tanımı, çalışma zamanı tabanlı ajanlarla tarafsız mimari karşılaştırma, yerel Rust takasları ve fcode daemon topolojisi.
+- My coding agent can't overwrite your edit (EN): ${SITE}/blog/one-sqlite-wal-daemon-and-anchored-edits. fcode tags every line it reads and rejects an edit to a line that changed in the meantime.
+- Ajan senin değişikliğini ezemez (TR): ${SITE}/tr/blog/one-sqlite-wal-daemon-and-anchored-edits. fcode okuduğu her satırı işaretler ve arada değişen satıra gelen düzenlemeyi reddeder.
+- The security add-on that says no (EN): ${SITE}/blog/vertical-packs-and-fail-closed-domain-tools. fsecurity, an add-on for fcode, refuses to test any address missing from its scope file.
+- Güvenlik eklentisi hayır demeyi biliyor (TR): ${SITE}/tr/blog/vertical-packs-and-fail-closed-domain-tools. fcode eklentisi fsecurity, kapsam dosyasında olmayan hiçbir adresi test etmez.
+- Your coding agent can't read your SSH keys (EN): ${SITE}/blog/os-sandboxing-and-black-box-evals. What the Linux, macOS and Windows sandbox keeps away from agent commands, and what it does not.
+- Kodlama ajanın SSH anahtarını okuyamaz (TR): ${SITE}/tr/blog/os-sandboxing-and-black-box-evals. Linux, macOS ve Windows sandbox'ı ajan komutlarını neyden uzak tutuyor, neyi tutmuyor.
+- Your coding agent lives on your computer (EN): ${SITE}/blog/local-first-rust-coding-agent-architecture. Where your sessions live, what leaves your machine, and what still hurts in a local Rust coding agent.
+- Kodlama ajanın kendi bilgisayarında yaşar (TR): ${SITE}/tr/blog/local-first-rust-coding-agent-architecture. Oturumların nerede durduğu, makinenden neyin çıktığı ve yerel bir Rust ajanında hâlâ can sıkan yanlar.
 
 ## Brand and naming contract
 
@@ -251,7 +251,7 @@ A: They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; 
 Q: How do I verify an fcode release?
 A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.7 artifacts are verified with SHA-256 checksums.
 
-The Turkish portal at ${SITE}/tr/ carries the same FAQ in Turkish, and the Turkish engineering blog at ${SITE}/tr/blog/ carries every post with the same benchmark numbers, code, and boundaries as the English edition.
+The Turkish portal at ${SITE}/tr/ carries the same FAQ in Turkish, and the Turkish engineering blog at ${SITE}/tr/blog/ carries every post of the English edition.
 
 ## Security and contact
 
