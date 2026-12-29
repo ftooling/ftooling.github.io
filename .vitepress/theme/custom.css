@@ -725,6 +725,16 @@ body.menu-open {
   color: var(--ft-text-2);
 }
 
+.feature-copy code {
+  padding: 0.08em 0.34em;
+  border: 1px solid var(--ft-border);
+  border-radius: 4px;
+  background: var(--ft-bg-soft);
+  font-family: var(--ft-font-mono);
+  font-size: 0.88em;
+  color: var(--ft-text-1);
+}
+
 .feature-media {
   margin: 0;
 }

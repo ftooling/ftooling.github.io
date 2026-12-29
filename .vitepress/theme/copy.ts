@@ -150,7 +150,7 @@ export const en: PortalCopy = {
   meta: {
     title: 'fcode · open source Rust coding agent | ftooling',
     description:
-      'fcode is an open source coding agent that runs on your computer. A native Rust binary in 1.27 ms, fail-closed edits, built-in /swarm, and add-ons.',
+      'fcode is an open source coding agent that runs on your computer. A native Rust binary in 1.27 ms, checked line edits, built-in /swarm, and add-ons.',
     ogLocale: 'en_US',
     ogImageAlt:
       'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and freverse ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template.',
@@ -194,27 +194,27 @@ export const en: PortalCopy = {
   features: [
     {
       heading: 'Starts in 1.27 ms.',
-      body: 'One native Rust binary, with no Python, Node, or Electron. Peak RSS is 4.1 MiB; the idle daemon uses 15.1 MiB.',
+      body: 'One native Rust binary, with no Python, Node, or Electron. It uses at most 4.1 MiB of memory; the background service uses 15.1 MiB when idle.',
       image: '/demo/home/tui.webp',
       alt: 'fcode Ratatui terminal UI welcome screen with a session prompt.',
       width: 1200,
       height: 720,
     },
     {
-      heading: 'Edits fail closed on drift.',
-      body: 'Every write checks LINE#HASH anchors and takes a checkpoint first. Edits run at 46,269 edits/s.',
+      heading: "It won't edit a line you just changed.",
+      body: 'Line edits check the line first and save a checkpoint. `/undo` takes the last change back.',
       image: '/demo/home/notes.webp',
-      alt: 'fcode desktop app with a session workspace and the Notes panel open.',
-      width: 1440,
-      height: 900,
+      alt: 'Terminal sample showing a stale line anchor rejected and /undo restoring a checkpointed edit.',
+      width: 1200,
+      height: 720,
     },
     {
       heading: 'Built-in /swarm.',
-      body: 'An orchestrator, planner, cross-family critic, and git worktree workers run as sessions with logical file locks and critic veto.',
+      body: 'Several agents work at the same time, each in its own copy of the repository. Another model checks the result.',
       image: '/demo/home/swarm.webp',
-      alt: 'fcode desktop app showing a native /swarm run with planner, critic, and worker status.',
-      width: 1440,
-      height: 900,
+      alt: 'fcode side panel showing /swarm mission control with orchestrator, planner, critic, and worker agents.',
+      width: 744,
+      height: 648,
     },
   ],
   addons: {
@@ -259,7 +259,7 @@ export const tr: PortalCopy = {
   meta: {
     title: 'fcode · açık kaynak Rust kodlama ajanı | ftooling',
     description:
-      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. 1,27 ms'de açılan yerel Rust ikilisi, güvenli düzenlemeler, yerleşik /swarm ve eklentiler.",
+      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. 1,27 ms'de açılan yerel Rust ikilisi, denetlenen satır düzenlemeleri, yerleşik /swarm ve eklentiler.",
     ogLocale: 'tr_TR',
     ogImageAlt:
       'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve freverse v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu.',
@@ -303,27 +303,27 @@ export const tr: PortalCopy = {
   features: [
     {
       heading: "1,27 ms'de açılır.",
-      body: 'Tek yerel Rust ikilisi, Python, Node ya da Electron yok. En yüksek RSS 4,1 MiB; boşta bekleyen daemon 15,1 MiB.',
+      body: 'Tek yerel Rust ikilisi, Python, Node ya da Electron yok. En fazla 4,1 MiB bellek kullanır; boşta bekleyen arka plan süreci ise 15,1 MiB.',
       image: '/demo/home/tui.webp',
       alt: 'fcode Ratatui terminal arayüzü karşılama ekranı ve oturum istemi.',
       width: 1200,
       height: 720,
     },
     {
-      heading: 'Satır kayarsa düzenleme durur.',
-      body: 'Her yazma LINE#HASH işaretlerini denetler ve önce kontrol noktası alır. Düzenlemeler saniyede 46.269 kez çalışır.',
+      heading: 'Az önce değiştirdiğin satırı düzenlemez.',
+      body: 'Satır düzenlemeleri önce satırı denetler ve bir kontrol noktası kaydeder. `/undo` son değişikliği geri alır.',
       image: '/demo/home/notes.webp',
-      alt: 'Oturum çalışma alanı ve Notes paneli açık fcode masaüstü uygulaması.',
-      width: 1440,
-      height: 900,
+      alt: 'Eski bir satır işaretinin reddedildiğini ve /undo komutunun kayıtlı düzenlemeyi geri aldığını gösteren terminal örneği.',
+      width: 1200,
+      height: 720,
     },
     {
       heading: 'Yerleşik /swarm.',
-      body: 'Bir orkestratör, planlayıcı, farklı ailelerden eleştirmen ve git worktree çalışanları gerçek oturumlar olarak çalışır; mantıksal dosya kilitleri ve eleştirmen vetosu vardır.',
+      body: 'Birkaç ajan aynı anda, her biri deponun kendi kopyasında çalışır. Sonucu başka bir model denetler.',
       image: '/demo/home/swarm.webp',
-      alt: 'Planlayıcı, eleştirmen ve çalışan durumlarını gösteren yerel /swarm koşusuyla fcode masaüstü uygulaması.',
-      width: 1440,
-      height: 900,
+      alt: 'Orkestratör, planlayıcı, eleştirmen ve çalışan ajanları gösteren /swarm görev kontrolü fcode yan paneli.',
+      width: 744,
+      height: 648,
     },
   ],
   addons: {

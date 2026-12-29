@@ -1201,7 +1201,7 @@ function main() {
     inLanguage: 'en-US',
     title: 'fcode · open source Rust coding agent | ftooling',
     description:
-      'fcode is an open source coding agent that runs on your computer. A native Rust binary in 1.27 ms, fail-closed edits, built-in /swarm, and add-ons.',
+      'fcode is an open source coding agent that runs on your computer. A native Rust binary in 1.27 ms, checked line edits, built-in /swarm, and add-ons.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
@@ -1214,7 +1214,7 @@ function main() {
     inLanguage: 'tr-TR',
     title: 'fcode · açık kaynak Rust kodlama ajanı | ftooling',
     description:
-      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. 1,27 ms'de açılan yerel Rust ikilisi, güvenli düzenlemeler, yerleşik /swarm ve eklentiler.",
+      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. 1,27 ms'de açılan yerel Rust ikilisi, denetlenen satır düzenlemeleri, yerleşik /swarm ve eklentiler.",
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',

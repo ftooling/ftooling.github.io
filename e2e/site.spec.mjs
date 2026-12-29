@@ -1363,7 +1363,7 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
     en: {
       path: '/',
       title: 'fcode, an open source coding agent that runs on your computer',
-      features: ['Starts in 1.27 ms.', 'Edits fail closed on drift.', 'Built-in /swarm.'],
+      features: ['Starts in 1.27 ms.', "It won't edit a line you just changed.", 'Built-in /swarm.'],
       addons: ['fsecurity', 'fmath', 'freverse'],
       posts: [
         '/blog/os-sandboxing-and-black-box-evals',
@@ -1375,7 +1375,7 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
     tr: {
       path: '/tr/',
       title: 'fcode, bilgisayarında çalışan açık kaynak bir kodlama ajanı',
-      features: ["1,27 ms'de açılır.", 'Satır kayarsa düzenleme durur.', 'Yerleşik /swarm.'],
+      features: ["1,27 ms'de açılır.", 'Az önce değiştirdiğin satırı düzenlemez.', 'Yerleşik /swarm.'],
       addons: ['fsecurity', 'fmath', 'freverse'],
       posts: [
         '/tr/blog/os-sandboxing-and-black-box-evals',

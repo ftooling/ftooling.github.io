@@ -52,6 +52,10 @@ function coverAlt(post: BlogPostSummary): string {
   return blogCoverAlt(props.locale, post.slug)
 }
 
+function inlineParts(text: string): Array<{ text: string; code: boolean }> {
+  return text.split('`').map((part, index) => ({ text: part, code: index % 2 === 1 }))
+}
+
 const footerLinks = computed<
   Array<{ label: string; href: string; target?: string; rel?: string }>
 >(() => [
@@ -349,7 +353,12 @@ onBeforeUnmount(() => {
           >
             <div class="feature-copy">
               <h2 :id="index === 0 ? 'feature-speed' : undefined">{{ feature.heading }}</h2>
-              <p>{{ feature.body }}</p>
+              <p>
+                <template v-for="(part, partIndex) in inlineParts(feature.body)" :key="partIndex">
+                  <code v-if="part.code">{{ part.text }}</code>
+                  <template v-else>{{ part.text }}</template>
+                </template>
+              </p>
             </div>
             <figure class="feature-media">
               <img
