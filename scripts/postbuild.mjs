@@ -6,12 +6,15 @@
 // hreflang alternates, and the generated llms-full.txt, then verify the output
 // shape expected by deploy and E2E.
 
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildLlmsFull } from './llms-full.mjs'
 import { buildBlogRss } from './blog-rss.mjs'
 import { buildSitemap } from './sitemap.mjs'
+import { blogCoverPath, blogPreviewPath } from './blog-assets.mjs'
+import { generateBlogCovers } from './generate-blog-covers.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -29,6 +32,8 @@ if (!fs.existsSync(DIST)) fail('missing .vitepress/dist; run vitepress build fir
 
 const release = JSON.parse(fs.readFileSync(GENERATED, 'utf8'))
 if (!/^v\d+\.\d+\.\d+/.test(release.tag)) fail(`invalid release tag: ${release.tag}`)
+
+await generateBlogCovers(DIST)
 
 fs.copyFileSync(GENERATED, path.join(DIST, 'release.json'))
 fs.writeFileSync(path.join(DIST, 'llms-full.txt'), buildLlmsFull(release))
@@ -54,6 +59,29 @@ const feeds = [
 for (const feed of feeds) {
   fs.mkdirSync(path.dirname(feed.file), { recursive: true })
   fs.writeFileSync(feed.file, buildBlogRss(blogPosts[feed.locale], feed.locale))
+}
+
+const coverHashes = new Set()
+for (const locale of ['en', 'tr']) {
+  for (const post of blogPosts[locale]) {
+    for (const [rel, width, height] of [
+      [blogCoverPath(locale, post.slug), 1600, 900],
+      [blogPreviewPath(locale, post.slug), 1200, 630],
+    ]) {
+      const file = path.join(DIST, rel.replace(/^\/+/, ''))
+      if (!fs.existsSync(file)) fail(`missing generated blog picture dist${rel}`)
+      else {
+        const buf = fs.readFileSync(file)
+        if (buf.readUInt32BE(16) !== width || buf.readUInt32BE(20) !== height) {
+          fail(`invalid blog picture dimensions dist${rel}`)
+        }
+        coverHashes.add(crypto.createHash('sha256').update(buf).digest('hex'))
+      }
+    }
+  }
+}
+if (coverHashes.size !== blogPosts.en.length * 4) {
+  fail(`blog covers and previews are not distinct for every post (${coverHashes.size} unique)`)
 }
 
 const blogHtmlFiles = [

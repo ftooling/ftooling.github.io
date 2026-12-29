@@ -5,13 +5,14 @@ description: "How fcode confines shell tools with Linux Landlock, macOS Seatbelt
 date: 2026-12-25
 readingMinutes: 12
 tags: [Security, Sandboxing, Testing, Rust]
+cover: /blog/covers/os-sandboxing-and-black-box-evals.png
 ---
 
 <div class="post-answer">
 <p><strong>In short:</strong> fcode confines shell tools with OS primitives, Linux Landlock, macOS Seatbelt, and Windows AppContainer, all behind one fail-closed sandbox-exec helper. Its native crates/fcode-eval harness runs five black-box scenarios against real daemon and CLI binaries with CTRF JSON output, without any Python runtime.</p>
 </div>
 
-A shell tool that can run `cargo` or `git` needs to read toolchain files and write build output. It should not be able to rewrite your SSH keys, read cloud credentials, or reach the network when the policy says offline. An allowlist of program names is not enough for that boundary. The operating system has to enforce it.
+fcode is an open source coding agent with a local first Rust daemon that runs shell tools on your machine. A shell tool that can run `cargo` or `git` needs to read toolchain files and write build output. It should not be able to rewrite your SSH keys, read cloud credentials, or reach the network when the policy says offline. An allowlist of program names is not enough for that boundary. The operating system has to enforce it.
 
 v1.0.6 confined Linux shell commands with Landlock and failed closed on macOS and Windows. v1.0.7 closes the platform gap: daemon-managed shell execution now runs through one `fcode-daemon sandbox-exec` helper that applies Linux Landlock, wraps macOS Seatbelt through `/usr/bin/sandbox-exec`, and launches Windows children in a per-workspace AppContainer. If the helper or sandbox setup fails, the command exits 126 and never runs unsandboxed.
 

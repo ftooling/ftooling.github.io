@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { COPY } from './theme/copy.ts'
+import { blogPreviewAlt, blogPreviewPath } from '../scripts/blog-assets.mjs'
 
 interface ReleaseMeta {
   tag: string
@@ -193,6 +194,7 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       datePublished: item.date,
       dateModified: item.updated ?? item.date,
       inLanguage: lang,
+      image: `${SITE}${blogPreviewPath(locale, item.slug)}`,
     })),
   }
   const breadcrumbNode = {
@@ -240,7 +242,7 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       inLanguage: lang,
       url: alternates.canonical,
       mainEntityOfPage: alternates.canonical,
-      image: `${SITE}/og-image-${locale}.png`,
+      image: `${SITE}${blogPreviewPath(locale, post.slug)}`,
       keywords: post.tags.join(', '),
       author: {
         '@type': 'Person',
@@ -272,8 +274,8 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
   const alternates = blogAlternates(locale, post)
   const title = post ? `${post.title} · ftooling blog` : BLOG_TITLE[locale]
   const description = post ? post.description : BLOG_DESCRIPTION[locale]
-  const ogImage = `${SITE}/og-image-${locale}.png`
-  const ogAlt = COPY[locale].meta.ogImageAlt
+  const ogImage = post ? `${SITE}${blogPreviewPath(locale, post.slug)}` : `${SITE}/og-image-${locale}.png`
+  const ogAlt = post ? blogPreviewAlt(locale, post.title) : COPY[locale].meta.ogImageAlt
   const rssHref = isTr ? `${SITE}/tr/blog/rss.xml` : `${SITE}/blog/rss.xml`
   const head: HeadConfig[] = [
     ['meta', { name: 'robots', content: 'index, follow, max-image-preview:large' }],
@@ -355,10 +357,10 @@ const themeInit = `(function(){try{var t=localStorage.getItem('ft-theme');if(t!=
 const localeMemory = `(function(){try{var k='ftooling-locale',p=location.pathname;var s=localStorage.getItem(k);if(p==='/'&&s==='tr'){location.replace('/tr/'+location.search+location.hash);return;}if(p==='/tr'||p.indexOf('/tr/')===0){localStorage.setItem(k,'tr');}else if(p==='/'||p.indexOf('/blog/')===0){localStorage.setItem(k,'en');}}catch(e){}})();`
 
 // Official Microsoft Clarity inline loader for project zyxkvr3xge. The loader
-// only queues calls and injects the tag script from https://www.clarity.ms.
-// It runs on the production host ftooling.dev only and respects Do Not Track
-// and Global Privacy Control signals.
-const clarityAnalytics = `(function(c,l,a,r,i,t,y){if(location.hostname==='ftooling.dev'&&window.navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&window.navigator.globalPrivacyControl!==true){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window, document, "clarity", "script", "zyxkvr3xge");`
+// only queues calls and injects the tag script from https://www.clarity.ms
+// on browser idle. It runs on the production host ftooling.dev only and
+// respects Do Not Track and Global Privacy Control signals.
+const clarityAnalytics = `(function(){if(location.hostname!=='ftooling.dev'||window.navigator.doNotTrack==='1'||window.doNotTrack==='1'||window.navigator.globalPrivacyControl===true)return;function load(){if(window.__ftClarityLoaded)return;window.__ftClarityLoaded=true;(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zyxkvr3xge");}if('requestIdleCallback' in window){window.requestIdleCallback(load,{timeout:4000});}else{window.addEventListener('load',function(){window.setTimeout(load,1);},{once:true});}})();`
 
 export default defineConfig({
   title: 'ftooling',

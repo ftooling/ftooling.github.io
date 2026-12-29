@@ -6,13 +6,14 @@ description: "fcode shell araçlarını Linux Landlock, macOS Seatbelt ve Window
 date: 2026-12-25
 readingMinutes: 12
 tags: [Güvenlik, Sandbox, Test, Rust]
+cover: /tr/blog/covers/os-sandboxing-and-black-box-evals.png
 ---
 
 <div class="post-answer">
 <p><strong>Kısa yanıt:</strong> fcode shell araçlarını işletim sistemi ilkelleriyle sınırlar: Linux Landlock, macOS Seatbelt ve Windows AppContainer, tek bir fail-closed sandbox-exec yardımcısının arkasında çalışır. Yerel Rust harness’ı crates/fcode-eval, beş kara kutu senaryosunu gerçek daemon ve CLI ikililerine karşı çalıştırır ve hiç Python çalışma zamanı kullanmadan CTRF JSON çıktısı üretir.</p>
 </div>
 
-`cargo` ya da `git` çalıştırabilen bir shell aracının araç zinciri dosyalarını okuması ve derleme çıktısı yazması gerekir. Aynı aracın SSH anahtarlarınızı değiştirmemesi, bulut kimlik bilgilerinizi okumaması ve ilke çevrimdışı dediğinde ağa çıkmaması gerekir. Yalnızca program adı izin listesi bu sınır için yetmez. Sınırı işletim sisteminin uygulaması gerekir.
+fcode, shell araçlarını makinenizde çalıştıran yerel öncelikli Rust daemon’a sahip açık kaynak bir kodlama ajanıdır. `cargo` ya da `git` çalıştırabilen bir shell aracının araç zinciri dosyalarını okuması ve derleme çıktısı yazması gerekir. Aynı aracın SSH anahtarlarınızı değiştirmemesi, bulut kimlik bilgilerinizi okumaması ve ilke çevrimdışı dediğinde ağa çıkmaması gerekir. Yalnızca program adı izin listesi bu sınır için yetmez. Sınırı işletim sisteminin uygulaması gerekir.
 
 v1.0.6 Linux shell komutlarını Landlock ile sınırlıyordu ve macOS ile Windows’ta fail-closed davranıyordu. v1.0.7 platform boşluğunu kapatıyor: daemon’un yönettiği shell yürütmesi artık tek bir `fcode-daemon sandbox-exec` yardımcısından geçiyor. Bu yardımcı Linux’ta Landlock uygular, macOS’ta Seatbelt’i `/usr/bin/sandbox-exec` üzerinden sarar ve Windows alt süreçlerini çalışma alanına özel bir AppContainer içinde başlatır. Yardımcı eksikse ya da sandbox kurulumu başarısız olursa komut 126 ile çıkar ve asla sandbox dışında çalışmaz.
 

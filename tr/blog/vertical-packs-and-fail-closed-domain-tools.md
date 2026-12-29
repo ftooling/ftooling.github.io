@@ -7,9 +7,15 @@ date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 10
 tags: ["Vertical Pack’ler", Güvenlik, "Biçimsel Yöntemler"]
+cover: /tr/blog/covers/vertical-packs-and-fail-closed-domain-tools.png
 ---
 
-Dosya düzenleyebilen ve terminal komutları çalıştırabilen bir kodlama ajanı genel amaçlı bir host’tur. Alan araçları istemden fazlasını ister: güvenlik denetçisi kapsam koruması ve bulgu defteri ister, ispat aracı kesin aritmetik ve `sorry` ifadesini reddeden bir QED kapısı ister, tersine mühendislik aracı sınırlı ayrıştırma ve kanıt defteri ister. Cazip kısayol her eklenti için gömülü bir webview olurdu. Bu, keyfi arayüz kazandırırken karşılığında tarayıcı korumalı alanını, ikinci bir stil sistemini ve güvenilir denetimlerin yanında her şeyi çizebilen panelleri getirir.
+fcode, yerel öncelikli Rust çalışma zamanı olan açık kaynak bir kodlama ajanıdır ve alan araçlarını da aynı host üzerinde barındırır. Dosya düzenleyebilen ve terminal komutları çalıştırabilen bir kodlama ajanı genel amaçlı bir host’tur. Alan araçları istemden fazlasını ister: güvenlik denetçisi kapsam koruması ve bulgu defteri ister, ispat aracı kesin aritmetik ve `sorry` ifadesini reddeden bir QED kapısı ister, tersine mühendislik aracı sınırlı ayrıştırma ve kanıt defteri ister. Cazip kısayol her eklenti için gömülü bir webview olurdu. Bu, keyfi arayüz kazandırırken karşılığında tarayıcı korumalı alanını, ikinci bir stil sistemini ve güvenilir denetimlerin yanında her şeyi çizebilen panelleri getirir.
+
+<figure class="post-screenshot">
+  <img src="/demo/card/verticals-pack.webp" alt="fcode masaüstünde beyan tabanlı sürüm durumu, ayrıntılar ve kontroller panellerini gösteren Vertical Pack v2 çalışma alanı." width="720" height="450" loading="lazy" decoding="async">
+  <figcaption>Vertical Pack v2 sınırlı JSON verisini host’un sahip olduğu slotlara çizer. Bu gerçek yakalama, fcode masaüstü uygulamasındaki beyan tabanlı çalışma alanı panellerini gösterir.</figcaption>
+</figure>
 
 fcode v1.0.6, `docs/adr/0017-vertical-packs-and-declarative-ui-panels.md` içinde daha sıkı yolu seçiyor. Eklentiler niyeti bildirir ve sınırlı JSON döndürür. Her pikseli host çizer ve her denetimin sahibi odur. Masaüstü ve Ratatui TUI aynı panel verisini farklı şablonlarla işler. Masaüstü webview’ine ya da terminale eklenti kaynaklı HTML, betik, stil veya ham CSS girmez.
 

@@ -14,6 +14,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
+import { blogCoverPath, blogPreviewAlt, blogPreviewPath } from './blog-assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -804,6 +805,12 @@ function checkBlogHead(rel, html, expected) {
   const copy = BLOG_COPY[expected.locale]
   const alts = blogAltPaths(expected.locale, expected.slug ?? null)
   const canonical = `https://ftooling.dev${alts.canonical}`
+  const image = expected.slug
+    ? `https://ftooling.dev${blogPreviewPath(expected.locale, expected.slug)}`
+    : copy.ogImage
+  const imageAlt = expected.slug
+    ? blogPreviewAlt(expected.locale, expected.postTitle ?? expected.title)
+    : copy.ogAlt
   const needles = [
     `<html lang="${copy.lang}"`,
     `<title>${expected.title}</title>`,
@@ -822,17 +829,17 @@ function checkBlogHead(rel, html, expected) {
     `<meta property="og:url" content="${canonical}">`,
     `property="og:locale" content="${copy.ogLocale}"`,
     `property="og:locale:alternate" content="${copy.altLocale}"`,
-    `property="og:image" content="${copy.ogImage}"`,
-    `property="og:image:secure_url" content="${copy.ogImage}"`,
+    `property="og:image" content="${image}"`,
+    `property="og:image:secure_url" content="${image}"`,
     'property="og:image:type" content="image/png"',
     'property="og:image:width" content="1200"',
     'property="og:image:height" content="630"',
-    `property="og:image:alt" content="${copy.ogAlt}"`,
+    `property="og:image:alt" content="${imageAlt}"`,
     'name="twitter:card" content="summary_large_image"',
     `<meta name="twitter:title" content="${expected.title}">`,
     `<meta name="twitter:description" content="${expected.description}">`,
-    `name="twitter:image" content="${copy.ogImage}"`,
-    `name="twitter:image:alt" content="${copy.ogAlt}"`,
+    `name="twitter:image" content="${image}"`,
+    `name="twitter:image:alt" content="${imageAlt}"`,
     'id="main-content"',
   ]
   if (expected.date) {
@@ -930,7 +937,8 @@ function checkBlogHead(rel, html, expected) {
         if (posting.url !== canonical) fail(`DIST_BLOG_JSONLD: ${rel} url drift`)
         if (posting.mainEntityOfPage !== canonical) fail(`DIST_BLOG_JSONLD: ${rel} mainEntityOfPage drift`)
         if (posting.inLanguage !== copy.inLanguage) fail(`DIST_BLOG_JSONLD: ${rel} inLanguage drift`)
-        if (posting.image !== copy.ogImage) fail(`DIST_BLOG_JSONLD: ${rel} image drift`)
+        const expectedPreview = `https://ftooling.dev${blogPreviewPath(expected.locale, expected.slug)}`
+        if (posting.image !== expectedPreview) fail(`DIST_BLOG_JSONLD: ${rel} image drift`)
         if (posting.author?.['@type'] !== 'Person') fail(`DIST_BLOG_JSONLD: ${rel} author type drift`)
         if (posting.author?.name !== 'Furkan Köykıran') fail(`DIST_BLOG_JSONLD: ${rel} author name drift`)
         if (posting.author?.url !== 'https://github.com/furkankoykiran') fail(`DIST_BLOG_JSONLD: ${rel} author url drift`)
@@ -1018,6 +1026,17 @@ function checkBlogPages() {
         postTitle: post.title,
       })
       if (!html.includes('class="post-title"')) fail(`DIST_BLOG: ${rel} missing post title header`)
+      const coverRel = blogCoverPath(locale, post.slug)
+      const previewRel = blogPreviewPath(locale, post.slug)
+      if (!html.includes(`src="${coverRel}"`)) fail(`DIST_BLOG: ${rel} missing cover image`)
+      for (const [assetRel, w, h] of [[coverRel, 1600, 900], [previewRel, 1200, 630]]) {
+        const assetFile = path.join(DIST, assetRel.replace(/^\/+/, ''))
+        if (!fs.existsSync(assetFile)) fail(`DIST_BLOG_MEDIA: missing ${assetRel}`)
+        else {
+          const info = pngDimensions(assetFile)
+          if (!info || info.width !== w || info.height !== h) fail(`DIST_BLOG_MEDIA: bad dimensions ${assetRel}`)
+        }
+      }
       if (!html.includes('class="post-layout container"')) fail(`DIST_BLOG: ${rel} missing post layout grid`)
       if (!html.includes('class="post-body"')) fail(`DIST_BLOG: ${rel} missing post body`)
       if (!html.includes('class="post-progress"')) fail(`DIST_BLOG: ${rel} missing reading progress bar`)
@@ -1071,6 +1090,7 @@ function checkBlogPages() {
           `<link>${url}</link>`,
           `<guid isPermaLink="true">${url}</guid>`,
           `<title>${escapeXml(post.title)}</title>`,
+          `url="https://ftooling.dev${blogPreviewPath(locale, post.slug)}"`,
         ]) {
           if (!rss.includes(needle)) fail(`BLOG_RSS: ${copy.rss} missing ${needle}`)
         }

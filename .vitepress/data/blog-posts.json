@@ -13,7 +13,9 @@
         "Rust",
         "SQLite",
         "Architecture"
-      ]
+      ],
+      "cover": "/blog/covers/one-sqlite-wal-daemon-and-anchored-edits.png",
+      "preview": "/blog/covers/one-sqlite-wal-daemon-and-anchored-edits-preview.png"
     },
     {
       "slug": "vertical-packs-and-fail-closed-domain-tools",
@@ -28,7 +30,9 @@
         "Vertical Packs",
         "Security",
         "Formal Methods"
-      ]
+      ],
+      "cover": "/blog/covers/vertical-packs-and-fail-closed-domain-tools.png",
+      "preview": "/blog/covers/vertical-packs-and-fail-closed-domain-tools-preview.png"
     },
     {
       "slug": "os-sandboxing-and-black-box-evals",
@@ -43,7 +47,9 @@
         "Sandboxing",
         "Testing",
         "Rust"
-      ]
+      ],
+      "cover": "/blog/covers/os-sandboxing-and-black-box-evals.png",
+      "preview": "/blog/covers/os-sandboxing-and-black-box-evals-preview.png"
     },
     {
       "slug": "local-first-rust-coding-agent-architecture",
@@ -57,7 +63,9 @@
         "Architecture",
         "Rust",
         "Local-first"
-      ]
+      ],
+      "cover": "/blog/covers/local-first-rust-coding-agent-architecture.png",
+      "preview": "/blog/covers/local-first-rust-coding-agent-architecture-preview.png"
     }
   ],
   "tr": [
@@ -74,7 +82,9 @@
         "Rust",
         "SQLite",
         "Mimari"
-      ]
+      ],
+      "cover": "/tr/blog/covers/one-sqlite-wal-daemon-and-anchored-edits.png",
+      "preview": "/tr/blog/covers/one-sqlite-wal-daemon-and-anchored-edits-preview.png"
     },
     {
       "slug": "vertical-packs-and-fail-closed-domain-tools",
@@ -89,7 +99,9 @@
         "Vertical Pack’ler",
         "Güvenlik",
         "Biçimsel Yöntemler"
-      ]
+      ],
+      "cover": "/tr/blog/covers/vertical-packs-and-fail-closed-domain-tools.png",
+      "preview": "/tr/blog/covers/vertical-packs-and-fail-closed-domain-tools-preview.png"
     },
     {
       "slug": "os-sandboxing-and-black-box-evals",
@@ -104,7 +116,9 @@
         "Sandbox",
         "Test",
         "Rust"
-      ]
+      ],
+      "cover": "/tr/blog/covers/os-sandboxing-and-black-box-evals.png",
+      "preview": "/tr/blog/covers/os-sandboxing-and-black-box-evals-preview.png"
     },
     {
       "slug": "local-first-rust-coding-agent-architecture",
@@ -118,7 +132,9 @@
         "Mimari",
         "Rust",
         "Yerel öncelikli"
-      ]
+      ],
+      "cover": "/tr/blog/covers/local-first-rust-coding-agent-architecture.png",
+      "preview": "/tr/blog/covers/local-first-rust-coding-agent-architecture-preview.png"
     }
   ]
 }

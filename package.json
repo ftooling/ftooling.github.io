@@ -15,6 +15,7 @@
     "test:approved-third-party": "node --test scripts/approved-third-party.test.mjs",
     "test:e2e": "playwright test --config e2e/playwright.config.mjs",
     "release:refresh": "node scripts/fetch-release.mjs --update-fallback",
+    "covers": "node scripts/generate-blog-covers.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "test:blog": "node --test scripts/blog-rss.test.mjs"
   },

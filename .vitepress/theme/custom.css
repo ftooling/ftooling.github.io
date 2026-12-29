@@ -2692,6 +2692,69 @@ body.menu-open {
   background: var(--ft-bg-alt);
 }
 
+.blog-cover {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--ft-border);
+  border-radius: 6px;
+  background: var(--ft-bg);
+}
+
+.blog-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.blog-featured-cover {
+  margin-bottom: 1.2rem;
+}
+
+.blog-card-cover {
+  margin-bottom: 0.9rem;
+}
+
+.post-cover {
+  margin: 1.5rem 0 0;
+  border: 1px solid var(--ft-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--ft-bg);
+}
+
+.post-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.post-body .post-screenshot {
+  margin: 1.5rem 0;
+  border: 1px solid var(--ft-border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--ft-bg-alt);
+}
+
+.post-body .post-screenshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.post-body .post-screenshot figcaption {
+  padding: 0.65rem 0.85rem;
+  border-top: 1px solid var(--ft-border);
+  font-family: var(--ft-font-mono);
+  font-size: 0.72rem;
+  line-height: 1.55;
+  color: var(--ft-text-3);
+}
+
 .blog-featured-top {
   display: flex;
   flex-wrap: wrap;

@@ -7,6 +7,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { FEEDS, buildBlogRss, escapeXml, rfc822 } from './blog-rss.mjs'
+import { blogPreviewPath } from './blog-assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const posts = JSON.parse(
@@ -48,6 +49,7 @@ for (const [locale, feed] of Object.entries(FEEDS)) {
       assert.ok(xml.includes(`<link>${url}</link>`))
       assert.ok(xml.includes(`<guid isPermaLink="true">${url}</guid>`))
       assert.ok(xml.includes(`<title>${escapeXml(post.title)}</title>`))
+      assert.ok(xml.includes(`url="https://ftooling.dev${blogPreviewPath(locale, post.slug)}"`))
       for (const tag of post.tags) assert.ok(xml.includes(`<category>${escapeXml(tag)}</category>`))
     }
     assert.equal(xml.includes('\u2014'), false)

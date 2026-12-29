@@ -10,6 +10,7 @@ import Icon from './Icon.vue'
 import { FOOTER_LINKS, fcodeHref, type Locale } from './copy'
 import { initialRelease } from './release'
 import postsByLocale from '../data/blog-posts.json'
+import { blogCoverAlt } from '../../scripts/blog-assets.mjs'
 
 interface BlogPostSummary {
   slug: string
@@ -191,7 +192,9 @@ const pairPaths = computed(() => {
   }
 })
 
+const cover = computed(() => String(frontmatter.value.cover ?? ''))
 const title = computed(() => String(frontmatter.value.title ?? ''))
+const coverAlt = computed(() => blogCoverAlt(locale.value, title.value))
 const description = computed(() => String(frontmatter.value.description ?? ''))
 const date = computed(() => String(frontmatter.value.date ?? ''))
 const updated = computed(() => String(frontmatter.value.updated ?? ''))
@@ -590,6 +593,16 @@ onBeforeUnmount(() => {
             <span class="post-meta-dot" aria-hidden="true">/</span>
             <span class="post-reading">{{ readingMinutes }} {{ ui.minRead }}</span>
           </div>
+          <figure v-if="cover" class="post-cover">
+            <img
+              :src="cover"
+              :alt="coverAlt"
+              width="1600"
+              height="900"
+              loading="eager"
+              decoding="async"
+            >
+          </figure>
         </header>
 
         <div class="post-layout container">

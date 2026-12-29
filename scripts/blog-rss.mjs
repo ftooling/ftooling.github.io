@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Furkan Köykıran
 
 // Builds the static blog RSS feeds (/blog/rss.xml and /tr/blog/rss.xml)
-// from .vitepress/data/blog-posts.json.
+// from .vitepress/data/blog-posts.json. Each item carries its own generated
+// 1200x630 preview picture via Media RSS.
+
+import { blogPreviewPath } from './blog-assets.mjs'
 
 export const SITE = 'https://ftooling.dev'
 
@@ -58,6 +61,7 @@ export function buildBlogRss(posts, locale = 'en') {
       const categories = (post.tags || [])
         .map((tag) => `      <category>${escapeXml(tag)}</category>`)
         .join('\n')
+      const image = `${SITE}${blogPreviewPath(locale, post.slug)}`
       return [
         '    <item>',
         `      <title>${escapeXml(post.title)}</title>`,
@@ -65,6 +69,7 @@ export function buildBlogRss(posts, locale = 'en') {
         `      <guid isPermaLink="true">${url}</guid>`,
         `      <pubDate>${rfc822(post.date)}</pubDate>`,
         `      <description>${escapeXml(post.description)}</description>`,
+        `      <media:content url="${escapeXml(image)}" type="image/png" width="1200" height="630" medium="image" />`,
         categories,
         '    </item>',
       ]
@@ -74,7 +79,7 @@ export function buildBlogRss(posts, locale = 'en') {
     .join('\n')
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>${escapeXml(feed.title)}</title>
     <link>${SITE}${feed.homePath}</link>

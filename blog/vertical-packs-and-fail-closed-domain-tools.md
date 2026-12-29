@@ -6,9 +6,15 @@ date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 10
 tags: [Vertical Packs, Security, Formal Methods]
+cover: /blog/covers/vertical-packs-and-fail-closed-domain-tools.png
 ---
 
-A coding agent that can edit files and run shell commands is a general-purpose host. Domain tools want more than a prompt: a security auditor needs a scope guard and a findings ledger, a proof tool needs exact arithmetic and a QED gate that rejects `sorry`, and a reverse engineering tool needs bounded parsing and an evidence ledger. The tempting shortcut is an embedded webview per extension. That buys arbitrary UI at the cost of a browser sandbox, a second styling system, and panels that can draw anything next to trusted controls.
+fcode is an open source coding agent, and its local first Rust runtime also hosts domain-specific tools. A coding agent that can edit files and run shell commands is a general-purpose host. Domain tools need more than a prompt: a security auditor needs a scope guard and a findings ledger, a proof tool needs exact arithmetic and a QED gate that rejects `sorry`, and a reverse engineering tool needs bounded parsing and an evidence ledger. The tempting shortcut is an embedded webview per extension. That buys arbitrary UI at the cost of a browser sandbox, a second styling system, and panels that can draw anything next to trusted controls.
+
+<figure class="post-screenshot">
+  <img src="/demo/card/verticals-pack.webp" alt="fcode desktop showing a Vertical Pack v2 workbench with declarative release status, details, and checks panels." width="720" height="450" loading="lazy" decoding="async">
+  <figcaption>Vertical Pack v2 renders bounded JSON into host-owned slots. This real capture shows the declarative workbench panels in the fcode desktop app.</figcaption>
+</figure>
 
 fcode v1.0.6 takes the stricter route in `docs/adr/0017-vertical-packs-and-declarative-ui-panels.md`. Plugins declare intent and return bounded JSON. The host draws every pixel and owns every control. Desktop and the Ratatui TUI render the same panel data through different templates. No plugin supplies HTML, script, style, or raw CSS to the desktop webview or the terminal.
 
