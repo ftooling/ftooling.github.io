@@ -101,12 +101,16 @@ test('hand-authored posts keep their valid SVG source drawings', () => {
   }
 })
 
-test('posts without a drawing use a valid fallback drawing', () => {
+test('other posts use a valid drawing or the fallback drawing', () => {
   for (const locale of ['en', 'tr']) {
     for (const post of posts[locale]) {
       if (HAND_AUTHORED_SLUGS.includes(post.slug)) continue
       const rel = blogDrawingSourcePath(locale, post.slug)
-      assert.equal(fs.existsSync(path.join(ROOT, rel)), false)
+      const file = path.join(ROOT, rel)
+      if (fs.existsSync(file)) {
+        assertDrawingContract(fs.readFileSync(file, 'utf8'), rel)
+        continue
+      }
       assertFallbackContract(loadDrawingSvg(locale, post.slug), `fallback for ${locale}/${post.slug}`)
     }
   }
