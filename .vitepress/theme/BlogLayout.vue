@@ -10,7 +10,7 @@ import Icon from './Icon.vue'
 import { FOOTER_LINKS, fcodeHref, type Locale } from './copy'
 import { initialRelease } from './release'
 import postsByLocale from '../data/blog-posts.json'
-import { blogCoverAlt } from '../../scripts/blog-assets.mjs'
+import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
 
 interface BlogPostSummary {
   slug: string
@@ -192,9 +192,17 @@ const pairPaths = computed(() => {
   }
 })
 
-const cover = computed(() => String(frontmatter.value.cover ?? ''))
+const slug = computed(() => {
+  const rel = page.value.relativePath
+  const local = rel.startsWith('tr/blog/') ? rel.slice('tr/blog/'.length) : rel.slice('blog/'.length)
+  return local.replace(/\.md$/, '')
+})
+const cover = computed(() => {
+  if (!isPost.value || !slug.value || slug.value === 'index') return ''
+  return blogCoverPath(locale.value, slug.value)
+})
 const title = computed(() => String(frontmatter.value.title ?? ''))
-const coverAlt = computed(() => blogCoverAlt(locale.value, title.value))
+const coverAlt = computed(() => blogCoverAlt(locale.value, slug.value))
 const description = computed(() => String(frontmatter.value.description ?? ''))
 const date = computed(() => String(frontmatter.value.date ?? ''))
 const updated = computed(() => String(frontmatter.value.updated ?? ''))

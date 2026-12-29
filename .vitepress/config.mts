@@ -275,7 +275,7 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
   const title = post ? `${post.title} · ftooling blog` : BLOG_TITLE[locale]
   const description = post ? post.description : BLOG_DESCRIPTION[locale]
   const ogImage = post ? `${SITE}${blogPreviewPath(locale, post.slug)}` : `${SITE}/og-image-${locale}.png`
-  const ogAlt = post ? blogPreviewAlt(locale, post.title) : COPY[locale].meta.ogImageAlt
+  const ogAlt = post ? blogPreviewAlt(locale, post.slug, post.title) : COPY[locale].meta.ogImageAlt
   const rssHref = isTr ? `${SITE}/tr/blog/rss.xml` : `${SITE}/blog/rss.xml`
   const head: HeadConfig[] = [
     ['meta', { name: 'robots', content: 'index, follow, max-image-preview:large' }],

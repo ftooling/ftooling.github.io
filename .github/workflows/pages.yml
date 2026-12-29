@@ -39,8 +39,6 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends imagemagick ffmpeg
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
       - name: Build site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -52,6 +50,8 @@ jobs:
           pnpm test:approved-third-party
           pnpm build
           pnpm verify
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
       - name: Website Playwright E2E
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

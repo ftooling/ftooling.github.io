@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" role="img" aria-label="Several clients connected to one writer that appends entries to a journal row.">
+  <defs>
+    <marker id="arrow-wal" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M0 0 L12 6 L0 12 Z" fill="#E5484D"/>
+    </marker>
+  </defs>
+  <g transform="translate(0 48)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <text x="58" y="84" fill="#A3B0BE" font-family="IBM Plex Mono" font-weight="500" font-size="26">clients</text>
+    <g stroke="#A3B0BE" stroke-width="2">
+      <circle cx="88" cy="135" r="14"/>
+      <circle cx="88" cy="185" r="14"/>
+      <circle cx="88" cy="235" r="14"/>
+      <circle cx="88" cy="285" r="14"/>
+    </g>
+  </g>
+  <g transform="translate(0 48)">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 135 H190 M102 185 H190 M102 235 H190 M102 285 H190 M190 135 V285 M190 210 H250"
+        stroke="#A3B0BE" stroke-width="2"/>
+      <rect x="250" y="130" width="220" height="160" rx="14" stroke="#E5484D" stroke-width="2"/>
+    </g>
+    <text x="360" y="218" fill="#F4F5F7" font-family="IBM Plex Mono" font-weight="500" font-size="32" text-anchor="middle">writer</text>
+
+    <text x="550" y="164" fill="#F4F5F7" font-family="IBM Plex Mono" font-weight="500" font-size="28">journal</text>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+      <rect x="550" y="184" width="48" height="92" rx="8" stroke="#A3B0BE"/>
+      <rect x="607" y="184" width="48" height="92" rx="8" stroke="#A3B0BE"/>
+      <rect x="664" y="184" width="48" height="92" rx="8" stroke="#A3B0BE"/>
+      <rect x="721" y="184" width="48" height="92" rx="8" stroke="#A3B0BE"/>
+      <rect x="778" y="184" width="48" height="92" rx="8" stroke="#E5484D"/>
+      <path d="M470 230 H542" stroke="#E5484D" stroke-width="2" marker-end="url(#arrow-wal)"/>
+      <path d="M550 310 H826" stroke="#E5484D" stroke-width="2" marker-end="url(#arrow-wal)"/>
+    </g>
+    <text x="550" y="350" fill="#A3B0BE" font-family="IBM Plex Mono" font-weight="500" font-size="26">append-only</text>
+  </g>
+</svg>

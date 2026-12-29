@@ -14,7 +14,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
-import { blogCoverPath, blogPreviewAlt, blogPreviewPath } from './blog-assets.mjs'
+import {
+  COVER_MAX_BYTES,
+  PREVIEW_MAX_BYTES,
+  blogCoverPath,
+  blogPreviewAlt,
+  blogPreviewPath,
+} from './blog-assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -148,6 +154,38 @@ function pngDimensions(file) {
     bytes: buffer.length,
     width: buffer.readUInt32BE(16),
     height: buffer.readUInt32BE(20),
+    sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+  }
+}
+
+function pictureDimensions(file) {
+  const buffer = fs.readFileSync(file)
+  if (buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') {
+    return pngDimensions(file)
+  }
+  if (buffer.subarray(0, 4).toString() !== 'RIFF' || buffer.subarray(8, 12).toString() !== 'WEBP') {
+    return null
+  }
+  const chunk = buffer.subarray(12, 16).toString()
+  let width
+  let height
+  if (chunk === 'VP8X') {
+    width = buffer.readUIntLE(24, 3) + 1
+    height = buffer.readUIntLE(27, 3) + 1
+  } else if (chunk === 'VP8 ') {
+    width = buffer.readUInt16LE(26) & 0x3fff
+    height = buffer.readUInt16LE(28) & 0x3fff
+  } else if (chunk === 'VP8L') {
+    const bits = buffer.readUInt32LE(21)
+    width = (bits & 0x3fff) + 1
+    height = ((bits >> 14) & 0x3fff) + 1
+  } else {
+    return null
+  }
+  return {
+    bytes: buffer.length,
+    width,
+    height,
     sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
   }
 }
@@ -809,7 +847,7 @@ function checkBlogHead(rel, html, expected) {
     ? `https://ftooling.dev${blogPreviewPath(expected.locale, expected.slug)}`
     : copy.ogImage
   const imageAlt = expected.slug
-    ? blogPreviewAlt(expected.locale, expected.postTitle ?? expected.title)
+    ? blogPreviewAlt(expected.locale, expected.slug, expected.postTitle ?? expected.title)
     : copy.ogAlt
   const needles = [
     `<html lang="${copy.lang}"`,
@@ -1029,12 +1067,16 @@ function checkBlogPages() {
       const coverRel = blogCoverPath(locale, post.slug)
       const previewRel = blogPreviewPath(locale, post.slug)
       if (!html.includes(`src="${coverRel}"`)) fail(`DIST_BLOG: ${rel} missing cover image`)
-      for (const [assetRel, w, h] of [[coverRel, 1600, 900], [previewRel, 1200, 630]]) {
+      for (const [assetRel, w, h, maxBytes] of [
+        [coverRel, 1600, 900, COVER_MAX_BYTES],
+        [previewRel, 1200, 630, PREVIEW_MAX_BYTES],
+      ]) {
         const assetFile = path.join(DIST, assetRel.replace(/^\/+/, ''))
         if (!fs.existsSync(assetFile)) fail(`DIST_BLOG_MEDIA: missing ${assetRel}`)
         else {
-          const info = pngDimensions(assetFile)
+          const info = pictureDimensions(assetFile)
           if (!info || info.width !== w || info.height !== h) fail(`DIST_BLOG_MEDIA: bad dimensions ${assetRel}`)
+          if (info.bytes >= maxBytes) fail(`DIST_BLOG_MEDIA: ${assetRel} is ${info.bytes} bytes (>= ${maxBytes})`)
         }
       }
       if (!html.includes('class="post-layout container"')) fail(`DIST_BLOG: ${rel} missing post layout grid`)

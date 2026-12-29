@@ -13,7 +13,12 @@ import { fileURLToPath } from 'node:url'
 import { buildLlmsFull } from './llms-full.mjs'
 import { buildBlogRss } from './blog-rss.mjs'
 import { buildSitemap } from './sitemap.mjs'
-import { blogCoverPath, blogPreviewPath } from './blog-assets.mjs'
+import {
+  COVER_MAX_BYTES,
+  PREVIEW_MAX_BYTES,
+  blogCoverPath,
+  blogPreviewPath,
+} from './blog-assets.mjs'
 import { generateBlogCovers } from './generate-blog-covers.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -61,19 +66,45 @@ for (const feed of feeds) {
   fs.writeFileSync(feed.file, buildBlogRss(blogPosts[feed.locale], feed.locale))
 }
 
+function pictureInfo(rel, buffer) {
+  if (rel.endsWith('.png')) {
+    if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null
+    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
+  }
+  if (buffer.subarray(0, 4).toString() !== 'RIFF' || buffer.subarray(8, 12).toString() !== 'WEBP') {
+    return null
+  }
+  const chunk = buffer.subarray(12, 16).toString()
+  if (chunk === 'VP8X') {
+    return { width: buffer.readUIntLE(24, 3) + 1, height: buffer.readUIntLE(27, 3) + 1 }
+  }
+  if (chunk === 'VP8 ') {
+    return { width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff }
+  }
+  if (chunk === 'VP8L') {
+    const bits = buffer.readUInt32LE(21)
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }
+  }
+  return null
+}
+
 const coverHashes = new Set()
 for (const locale of ['en', 'tr']) {
   for (const post of blogPosts[locale]) {
-    for (const [rel, width, height] of [
-      [blogCoverPath(locale, post.slug), 1600, 900],
-      [blogPreviewPath(locale, post.slug), 1200, 630],
+    for (const [rel, width, height, maxBytes] of [
+      [blogCoverPath(locale, post.slug), 1600, 900, COVER_MAX_BYTES],
+      [blogPreviewPath(locale, post.slug), 1200, 630, PREVIEW_MAX_BYTES],
     ]) {
       const file = path.join(DIST, rel.replace(/^\/+/, ''))
       if (!fs.existsSync(file)) fail(`missing generated blog picture dist${rel}`)
       else {
         const buf = fs.readFileSync(file)
-        if (buf.readUInt32BE(16) !== width || buf.readUInt32BE(20) !== height) {
+        const info = pictureInfo(rel, buf)
+        if (!info || info.width !== width || info.height !== height) {
           fail(`invalid blog picture dimensions dist${rel}`)
+        }
+        if (buf.byteLength >= maxBytes) {
+          fail(`blog picture dist${rel} is ${buf.byteLength} bytes (>= ${maxBytes})`)
         }
         coverHashes.add(crypto.createHash('sha256').update(buf).digest('hex'))
       }

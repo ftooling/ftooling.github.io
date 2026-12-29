@@ -28,8 +28,6 @@ jobs:
         run: |
           corepack enable
           corepack prepare pnpm@10.15.0 --activate
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
       - name: Build site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

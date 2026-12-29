@@ -5,18 +5,17 @@ description: "What makes fcode a local-first coding agent: one native Rust daemo
 date: 2026-12-25
 readingMinutes: 11
 tags: [Architecture, Rust, Local-first]
-cover: /blog/covers/local-first-rust-coding-agent-architecture.png
 ---
 
 <div class="post-answer">
 <p><strong>Definition:</strong> fcode is a local-first coding agent because one native Rust daemon owns session state, the SQLite WAL journal, workspace locks, edit checkpoints, and tool execution on your machine. Model keys are read from your environment and requests go only to the provider you configure, with no Python, Node, or Electron runtime in the dependency tree.</p>
 </div>
 
-fcode is an open source coding agent built in Rust. It is local first: one native daemon on your machine owns sessions, tools, and edits, while the CLI, Ratatui TUI, Tauri v2 desktop app, MCP clients, and ACP clients stay thin surfaces over that same daemon. A coding agent sits close to your credentials, repositories, and shell, so this runtime boundary is a product decision, not an implementation detail.
+fcode is an open source coding agent written in Rust. A coding agent sits close to your credentials, repositories, and shell. That position makes the runtime boundary a product decision, not an implementation detail. fcode chooses a native Rust core with one local daemon as the only writer. The CLI, Ratatui TUI, Tauri v2 desktop app, MCP clients, and ACP clients are all thin surfaces over that daemon.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode Tauri v2 desktop app showing a session workspace and checks matrix in dark theme." width="720" height="450" loading="lazy" decoding="async">
-  <figcaption>The Tauri v2 desktop app is one thin client over the same local daemon. This real capture shows a session workspace and checks matrix.</figcaption>
+  <figcaption>The Tauri v2 desktop app is one thin client over the same local daemon. The window shows a session workspace and checks matrix in the dark interface.</figcaption>
 </figure>
 
 <div class="post-tldr">

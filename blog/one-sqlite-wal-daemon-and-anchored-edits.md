@@ -6,14 +6,13 @@ date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 11
 tags: [Rust, SQLite, Architecture]
-cover: /blog/covers/one-sqlite-wal-daemon-and-anchored-edits.png
 ---
 
-fcode is an open source coding agent with a local first runtime written in Rust. In fcode, the CLI, Ratatui TUI, Tauri v2 desktop app, MCP clients, and ACP clients all talk to one local daemon. Most coding agents start as one chat loop and later grow a second client, leaving the terminal and editor with separate transcripts. A crash can then leave two session histories that disagree about which file edit actually happened.
+Most coding agents begin as one chat loop, then grow a second client when someone asks for a desktop app. The terminal keeps its own transcript. The editor bridge keeps another. Then a crash leaves two session histories that disagree about which file edit actually happened. fcode is an open source coding agent written in Rust.
 
 <figure class="post-screenshot">
   <img src="/demo/card/tui-welcome.webp" alt="fcode Ratatui terminal welcome screen showing a local session prompt." width="900" height="540" loading="lazy" decoding="async">
-  <figcaption>The Ratatui TUI is another thin client. This real capture shows the terminal surface connected to the same local fcode daemon model.</figcaption>
+  <figcaption>The Ratatui TUI is another thin client. The terminal screen shows the welcome prompt for a local session.</figcaption>
 </figure>
 
 fcode pays for the stricter design up front. One local daemon owns the session journal and the agent loop. The CLI, Ratatui TUI, Tauri v2 desktop app, MCP clients, and ACP clients are all clients of that daemon. They read the same append-only SQLite journal over loopback HTTP, Unix IPC, or stdio. There is no second history in the TUI process and no client-side state machine that can observe half a tool call.

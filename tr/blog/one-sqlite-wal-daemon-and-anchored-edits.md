@@ -7,14 +7,13 @@ date: 2026-12-23
 updated: 2026-12-25
 readingMinutes: 11
 tags: [Rust, SQLite, Mimari]
-cover: /tr/blog/covers/one-sqlite-wal-daemon-and-anchored-edits.png
 ---
 
-fcode, Rust ile yazılmış yerel öncelikli açık kaynak bir kodlama ajanıdır. fcode’da CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP istemcileri ve ACP istemcileri tek bir yerel daemon ile konuşur. Çoğu kodlama ajanı tek bir sohbet döngüsü olarak başlar; biri masaüstü uygulaması isteyince ikinci bir istemci eklenir. Terminal kendi dökümünü tutar, editör köprüsü bir başkasını tutar. Sonra bir çökme, hangi dosya düzenlemesinin gerçekten yapıldığı konusunda birbiriyle çelişen iki oturum geçmişi bırakabilir.
+Çoğu kodlama ajanı tek bir sohbet döngüsü olarak başlar; biri masaüstü uygulaması isteyince ikinci bir istemci eklenir. Terminal kendi dökümünü tutar, editör köprüsü bir başkasını tutar. Sonra bir çökme, hangi dosya düzenlemesinin gerçekten yapıldığı konusunda birbiriyle çelişen iki oturum geçmişi bırakır. fcode, Rust ile yazılmış açık kaynak bir kodlama ajanıdır.
 
 <figure class="post-screenshot">
   <img src="/demo/card/tui-welcome.webp" alt="fcode Ratatui terminal karşılama ekranı ve yerel oturum istemi." width="900" height="540" loading="lazy" decoding="async">
-  <figcaption>Ratatui TUI başka bir ince istemcidir. Bu gerçek yakalama, aynı yerel fcode daemon modeline bağlı terminal yüzeyini gösterir.</figcaption>
+  <figcaption>Ratatui TUI başka bir ince istemcidir. Terminal ekranı, yerel bir oturum için karşılama istemini gösterir.</figcaption>
 </figure>
 
 fcode bu daha pahalı tasarımın bedelini baştan öder. Oturum günlüğünün ve ajan döngüsünün sahibi tek bir yerel daemon’dur. CLI, Ratatui TUI, Tauri v2 masaüstü uygulaması, MCP istemcileri ve ACP istemcileri bu daemon’un istemcisidir. Hepsi aynı yalnızca ekleme yapılan SQLite günlüğünü loopback HTTP, Unix IPC ya da stdio üzerinden okur. TUI sürecinde ikinci bir geçmiş yoktur; yarım kalmış bir araç çağrısını görebilen istemci taraflı bir durum makinesi de yoktur.

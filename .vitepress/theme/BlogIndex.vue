@@ -64,11 +64,11 @@ const featured = computed(() => ordered.value[0] ?? null)
 const remaining = computed(() => ordered.value.slice(1))
 
 function coverUrl(post: BlogPostSummary): string {
-  return (post as BlogPostSummary & { cover?: string }).cover ?? blogCoverPath(locale.value, post.slug)
+  return blogCoverPath(locale.value, post.slug)
 }
 
 function coverAlt(post: BlogPostSummary): string {
-  return blogCoverAlt(locale.value, post.title)
+  return blogCoverAlt(locale.value, post.slug)
 }
 
 function formatDate(iso: string): string {

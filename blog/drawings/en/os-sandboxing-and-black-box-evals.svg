@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" role="img" aria-label="A process inside a sandbox with two allowed arrows and blocked arrows to host SSH keys and network.">
+  <defs>
+    <marker id="arrow-allowed" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M0 0 L12 6 L0 12 Z" fill="#A3B0BE"/>
+    </marker>
+    <marker id="arrow-blocked" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto">
+      <path d="M0 0 L12 6 L0 12 Z" fill="#E5484D"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="56" y="96" width="330" height="380" rx="18" stroke="#A3B0BE" stroke-width="2"/>
+    <text x="84" y="146" fill="#A3B0BE" font-family="IBM Plex Mono" font-weight="500" font-size="26">sandbox</text>
+
+    <rect x="116" y="236" width="196" height="112" rx="12" stroke="#F4F5F7" stroke-width="2"/>
+    <text x="214" y="303" fill="#F4F5F7" font-family="IBM Plex Mono" font-weight="500" font-size="30" text-anchor="middle">process</text>
+
+    <g stroke-width="2">
+      <rect x="600" y="108" width="256" height="58" rx="10" stroke="#A3B0BE"/>
+      <rect x="600" y="204" width="256" height="58" rx="10" stroke="#A3B0BE"/>
+      <rect x="600" y="364" width="256" height="58" rx="10" stroke="#E5484D"/>
+      <rect x="600" y="460" width="256" height="58" rx="10" stroke="#E5484D"/>
+    </g>
+    <g fill="#F4F5F7" font-family="IBM Plex Mono" font-weight="500" font-size="26" text-anchor="middle">
+      <text x="728" y="145">toolchain</text>
+      <text x="728" y="241">build out</text>
+      <text x="728" y="401">~/.ssh</text>
+      <text x="728" y="497">network</text>
+    </g>
+
+    <path d="M312 256 H480 V137 H600" stroke="#A3B0BE" stroke-width="2" marker-end="url(#arrow-allowed)"/>
+    <path d="M312 286 H520 V233 H600" stroke="#A3B0BE" stroke-width="2" marker-end="url(#arrow-allowed)"/>
+    <path d="M312 316 H540 V393 H600" stroke="#E5484D" stroke-width="2" marker-end="url(#arrow-blocked)"/>
+    <path d="M312 336 H560 V489 H600" stroke="#E5484D" stroke-width="2" marker-end="url(#arrow-blocked)"/>
+
+    <path d="M530 345 L550 365 M550 345 L530 365" stroke="#E5484D" stroke-width="2"/>
+    <path d="M550 435 L570 455 M570 435 L550 455" stroke="#E5484D" stroke-width="2"/>
+  </g>
+</svg>

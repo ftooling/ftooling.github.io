@@ -23,6 +23,13 @@ const indexNowKeyFile = fs
   .find((name) => /^[a-f0-9]{32}\.txt$/.test(name))
 if (!indexNowKeyFile) throw new Error('missing IndexNow key file in public/')
 const pngDims = (buffer) => [buffer.readUInt32BE(16), buffer.readUInt32BE(20)]
+const webpDims = (buffer) => {
+  const chunk = buffer.subarray(12, 16).toString()
+  if (chunk === 'VP8X') return [buffer.readUIntLE(24, 3) + 1, buffer.readUIntLE(27, 3) + 1]
+  if (chunk === 'VP8 ') return [buffer.readUInt16LE(26) & 0x3fff, buffer.readUInt16LE(28) & 0x3fff]
+  const bits = buffer.readUInt32LE(21)
+  return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1]
+}
 
 // Constructed from fragments so repository verification never mistakes this
 // test file for shipped copy.
@@ -1817,7 +1824,7 @@ function blogPreviewUrl(locale, slug) {
   return `https://ftooling.dev${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}-preview.png`
 }
 function blogCoverPath(locale, slug) {
-  return `${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}.png`
+  return `${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}.webp`
 }
 
 test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are live and clean', async ({
@@ -1967,8 +1974,8 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       await expect(coverImg).toHaveAttribute('height', '900')
       const coverResponse = await request.get(`${ORIGIN}${coverPath}`)
       expect(coverResponse.status(), coverPath).toBe(200)
-      expect(coverResponse.headers()['content-type']).toContain('image/png')
-      expect(pngDims(await coverResponse.body()), coverPath).toEqual([1600, 900])
+      expect(coverResponse.headers()['content-type']).toContain('image/webp')
+      expect(webpDims(await coverResponse.body()), coverPath).toEqual([1600, 900])
       const previewPath = new URL(preview).pathname
       const previewResponse = await request.get(`${ORIGIN}${previewPath}`)
       expect(previewResponse.status(), previewPath).toBe(200)
