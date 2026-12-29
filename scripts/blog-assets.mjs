@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Furkan Köykıran
 
-// Shared path and alt-text contract for generated blog covers (1600x900 WebP)
-// and per-post social preview pictures (1200x630 PNG). Both are rendered at
+// Shared path and alt-text contract for generated blog covers (1600x900 and
+// 640x360 WebP) and per-post social preview pictures (1200x630 PNG). Both are rendered at
 // build time by scripts/generate-blog-covers.mjs into .vitepress/dist from one
 // committed photo per post (public/blog/covers/<slug>.jpg, credits next to it).
 // The cover path is derived only from locale and slug.
 
 export const COVER_WIDTH = 1600
 export const COVER_HEIGHT = 900
+export const COVER_SMALL_WIDTH = 640
+export const COVER_SMALL_HEIGHT = 360
 export const PREVIEW_WIDTH = 1200
 export const PREVIEW_HEIGHT = 630
 export const COVER_MAX_BYTES = 90 * 1024
+export const COVER_SMALL_MAX_BYTES = 45 * 1024
 export const PHOTO_MAX_BYTES = 250 * 1024
 export const PHOTO_MAX_EDGE = 1600
 export const PREVIEW_MAX_BYTES = 200 * 1024
@@ -46,6 +49,12 @@ export function blogCoverPath(locale, slug) {
   assertBlogSlug(slug)
   const base = locale === 'tr' ? '/tr/blog/covers' : '/blog/covers'
   return `${base}/${slug}.webp`
+}
+
+export function blogCoverSmallPath(locale, slug) {
+  assertBlogSlug(slug)
+  const base = locale === 'tr' ? '/tr/blog/covers' : '/blog/covers'
+  return `${base}/${slug}-640.webp`
 }
 
 export function blogPreviewPath(locale, slug) {

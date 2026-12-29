@@ -15,8 +15,10 @@ import { buildBlogRss } from './blog-rss.mjs'
 import { buildSitemap } from './sitemap.mjs'
 import {
   COVER_MAX_BYTES,
+  COVER_SMALL_MAX_BYTES,
   PREVIEW_MAX_BYTES,
   blogCoverPath,
+  blogCoverSmallPath,
   blogPictureGroupKey,
   blogPreviewPath,
 } from './blog-assets.mjs'
@@ -93,6 +95,7 @@ for (const locale of ['en', 'tr']) {
   for (const post of blogPosts[locale]) {
     for (const [rel, width, height, maxBytes, kind] of [
       [blogCoverPath(locale, post.slug), 1600, 900, COVER_MAX_BYTES, 'cover'],
+      [blogCoverSmallPath(locale, post.slug), 640, 360, COVER_SMALL_MAX_BYTES, 'cover'],
       [blogPreviewPath(locale, post.slug), 1200, 630, PREVIEW_MAX_BYTES, 'preview'],
     ]) {
       const file = path.join(DIST, rel.replace(/^\/+/, ''))

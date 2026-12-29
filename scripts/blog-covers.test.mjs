@@ -9,11 +9,13 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import {
   COVER_MAX_BYTES,
+  COVER_SMALL_MAX_BYTES,
   PHOTO_MAX_BYTES,
   PHOTO_MAX_EDGE,
   PREVIEW_MAX_BYTES,
   blogCoverAlt,
   blogCoverPath,
+  blogCoverSmallPath,
   blogPhotoSourcePath,
   blogPreviewAlt,
   blogPreviewPath,
@@ -25,7 +27,7 @@ const posts = JSON.parse(
 )
 
 test('path functions reject slugs that could escape their directory', () => {
-  for (const fn of [blogCoverPath, blogPreviewPath]) {
+  for (const fn of [blogCoverPath, blogCoverSmallPath, blogPreviewPath]) {
     assert.throws(() => fn('en', '../x'), /invalid blog slug/)
   }
   assert.throws(() => blogPhotoSourcePath('../x'), /invalid blog slug/)
@@ -34,9 +36,12 @@ test('path functions reject slugs that could escape their directory', () => {
 test('cover and preview paths come only from locale and slug', () => {
   assert.equal(blogCoverPath('en', 'sample-post'), '/blog/covers/sample-post.webp')
   assert.equal(blogCoverPath('tr', 'sample-post'), '/tr/blog/covers/sample-post.webp')
+  assert.equal(blogCoverSmallPath('en', 'sample-post'), '/blog/covers/sample-post-640.webp')
+  assert.equal(blogCoverSmallPath('tr', 'sample-post'), '/tr/blog/covers/sample-post-640.webp')
   assert.equal(blogPreviewPath('en', 'sample-post'), '/blog/covers/sample-post-preview.png')
   assert.equal(blogPreviewPath('tr', 'sample-post'), '/tr/blog/covers/sample-post-preview.png')
   assert.equal(COVER_MAX_BYTES, 90 * 1024)
+  assert.equal(COVER_SMALL_MAX_BYTES, 45 * 1024)
   assert.equal(PREVIEW_MAX_BYTES, 200 * 1024)
   for (const locale of ['en', 'tr']) {
     for (const post of posts[locale]) {

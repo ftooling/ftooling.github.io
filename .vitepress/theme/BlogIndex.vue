@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { useData } from 'vitepress'
 import Icon from './Icon.vue'
 import postsByLocale from '../data/blog-posts.json'
-import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
+import { blogCoverAlt, blogCoverPath, blogCoverSmallPath } from '../../scripts/blog-assets.mjs'
 import type { Locale } from './copy'
 
 interface BlogPostSummary {
@@ -64,6 +64,10 @@ function coverUrl(post: BlogPostSummary): string {
   return blogCoverPath(locale.value, post.slug)
 }
 
+function coverSrcset(post: BlogPostSummary): string {
+  return `${blogCoverSmallPath(locale.value, post.slug)} 640w, ${coverUrl(post)} 1600w`
+}
+
 function coverAlt(post: BlogPostSummary): string {
   return blogCoverAlt(locale.value, post.slug)
 }
@@ -104,17 +108,24 @@ function formatDate(iso: string): string {
             <Icon name="arrow-up-right" />
           </a>
         </div>
-        <div class="blog-cover blog-featured-cover">
-          <img
-            :src="coverUrl(featured)"
-            :alt="coverAlt(featured)"
-            width="1600"
-            height="900"
-            loading="eager"
-            decoding="async"
-          >
-        </div>
         <div class="blog-featured-body">
+          <a
+            class="blog-cover blog-cover-link blog-featured-cover"
+            :href="featured.path"
+            tabindex="-1"
+            aria-hidden="true"
+          >
+            <img
+              :src="coverUrl(featured)"
+              :srcset="coverSrcset(featured)"
+              sizes="(min-width: 900px) 44vw, calc(100vw - 3rem)"
+              :alt="coverAlt(featured)"
+              width="1600"
+              height="900"
+              loading="eager"
+              decoding="async"
+            >
+          </a>
           <div class="blog-featured-main">
             <div class="blog-tags">
               <span v-for="tag in featured.tags" :key="tag" class="blog-tag">{{ tag }}</span>
@@ -138,16 +149,23 @@ function formatDate(iso: string): string {
           class="blog-card"
           :data-post="post.slug"
         >
-          <div class="blog-cover blog-card-cover">
+          <a
+            class="blog-cover blog-cover-link blog-card-cover"
+            :href="post.path"
+            tabindex="-1"
+            aria-hidden="true"
+          >
             <img
               :src="coverUrl(post)"
+              :srcset="coverSrcset(post)"
+              sizes="(min-width: 761px) 50vw, 96px"
               :alt="coverAlt(post)"
               width="1600"
               height="900"
               loading="lazy"
               decoding="async"
             >
-          </div>
+          </a>
           <div class="blog-card-meta mono-label">
             <time :datetime="post.date">{{ formatDate(post.date) }}</time>
             <span>{{ post.readingMinutes }} {{ copy.minRead }}</span>

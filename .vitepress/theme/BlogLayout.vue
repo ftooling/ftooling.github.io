@@ -10,7 +10,7 @@ import Icon from './Icon.vue'
 import { FOOTER_LINKS, fcodeHref, type Locale } from './copy'
 import { initialRelease } from './release'
 import postsByLocale from '../data/blog-posts.json'
-import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
+import { blogCoverAlt, blogCoverPath, blogCoverSmallPath } from '../../scripts/blog-assets.mjs'
 
 interface BlogPostSummary {
   slug: string
@@ -201,6 +201,10 @@ const cover = computed(() => {
   if (!isPost.value || !slug.value || slug.value === 'index') return ''
   return blogCoverPath(locale.value, slug.value)
 })
+const coverSrcset = computed(() => {
+  if (!cover.value) return ''
+  return `${blogCoverSmallPath(locale.value, slug.value)} 640w, ${cover.value} 1600w`
+})
 const title = computed(() => String(frontmatter.value.title ?? ''))
 const coverAlt = computed(() => blogCoverAlt(locale.value, slug.value))
 const description = computed(() => String(frontmatter.value.description ?? ''))
@@ -246,7 +250,6 @@ const nextPost = computed(() =>
     ? orderedPosts.value[currentIndex.value + 1]
     : null,
 )
-
 const scrollProgress = ref(0)
 const tocItems = ref<TocItem[]>([])
 const activeHeading = ref('')
@@ -604,6 +607,8 @@ onBeforeUnmount(() => {
           <figure v-if="cover" class="post-cover">
             <img
               :src="cover"
+              :srcset="coverSrcset"
+              sizes="(min-width: 1200px) 1200px, 100vw"
               :alt="coverAlt"
               width="1600"
               height="900"

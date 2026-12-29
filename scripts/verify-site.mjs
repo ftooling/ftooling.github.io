@@ -16,8 +16,10 @@ import { auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
 import {
   COVER_MAX_BYTES,
+  COVER_SMALL_MAX_BYTES,
   PREVIEW_MAX_BYTES,
   blogCoverPath,
+  blogCoverSmallPath,
   blogPreviewAlt,
   blogPreviewPath,
 } from './blog-assets.mjs'
@@ -1034,6 +1036,11 @@ function checkBlogPages() {
         }
         if (!html.includes(`href="${post.path}"`)) fail(`DIST_BLOG: ${locale} index missing link to ${post.path}`)
         if (!html.includes(post.title)) fail(`DIST_BLOG: ${locale} index missing title ${post.title}`)
+        const indexCover = blogCoverPath(locale, post.slug)
+        const indexCoverSmall = blogCoverSmallPath(locale, post.slug)
+        if (!html.includes(`srcset="${indexCoverSmall} 640w, ${indexCover} 1600w"`)) {
+          fail(`DIST_BLOG: ${locale} index missing responsive srcset for ${post.slug}`)
+        }
       }
       if (!html.includes(`href="${copy.rss}"`)) fail(`DIST_BLOG: ${locale} index missing visible RSS link`)
       if (!html.includes(`href="${copy.index}"`)) fail(`DIST_BLOG: ${locale} index missing blog nav link`)
@@ -1064,10 +1071,19 @@ function checkBlogPages() {
       })
       if (!html.includes('class="post-title"')) fail(`DIST_BLOG: ${rel} missing post title header`)
       const coverRel = blogCoverPath(locale, post.slug)
+      const coverSmallRel = blogCoverSmallPath(locale, post.slug)
       const previewRel = blogPreviewPath(locale, post.slug)
       if (!html.includes(`src="${coverRel}"`)) fail(`DIST_BLOG: ${rel} missing cover image`)
+      if (!html.includes(`srcset="${coverSmallRel} 640w, ${coverRel} 1600w"`)) {
+        fail(`DIST_BLOG: ${rel} missing responsive cover srcset`)
+      }
+      if (!html.includes('sizes="')) fail(`DIST_BLOG: ${rel} missing responsive cover sizes`)
+      if (!html.includes('width="1600"') || !html.includes('height="900"')) {
+        fail(`DIST_BLOG: ${rel} missing cover dimensions`)
+      }
       for (const [assetRel, w, h, maxBytes] of [
         [coverRel, 1600, 900, COVER_MAX_BYTES],
+        [coverSmallRel, 640, 360, COVER_SMALL_MAX_BYTES],
         [previewRel, 1200, 630, PREVIEW_MAX_BYTES],
       ]) {
         const assetFile = path.join(DIST, assetRel.replace(/^\/+/, ''))

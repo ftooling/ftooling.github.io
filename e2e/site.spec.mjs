@@ -1774,6 +1774,9 @@ function blogPreviewUrl(locale, slug) {
 function blogCoverPath(locale, slug) {
   return `${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}.webp`
 }
+function blogCoverSmallPath(locale, slug) {
+  return `${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}-640.webp`
+}
 
 test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are live and clean', async ({
   page,
@@ -1800,6 +1803,11 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     for (const post of posts) {
       const cover = page.locator(`img[src="${blogCoverPath(locale, post.slug)}"]`)
       expect(await cover.count(), `${locale} index missing cover for ${post.slug}`).toBeGreaterThan(0)
+      await expect(cover.first()).toHaveAttribute(
+        'srcset',
+        `${blogCoverSmallPath(locale, post.slug)} 640w, ${blogCoverPath(locale, post.slug)} 1600w`,
+      )
+      await expect(cover.first()).toHaveAttribute('sizes', /.+/)
     }
     await expect(page.locator('.rss-link')).toHaveAttribute('href', copy.rss)
     await expect(page.locator('.rss-link')).toContainText(copy.rssLabel)
@@ -1915,14 +1923,24 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
         'summary_large_image',
       )
       const coverPath = blogCoverPath(locale, post.slug)
+      const coverSmallPath = blogCoverSmallPath(locale, post.slug)
       const coverImg = page.locator(`.post-cover img[src="${coverPath}"]`)
       await expect(coverImg).toHaveCount(1)
       await expect(coverImg).toHaveAttribute('width', '1600')
       await expect(coverImg).toHaveAttribute('height', '900')
+      await expect(coverImg).toHaveAttribute(
+        'srcset',
+        `${coverSmallPath} 640w, ${coverPath} 1600w`,
+      )
+      await expect(coverImg).toHaveAttribute('sizes', /.+/)
       const coverResponse = await request.get(`${ORIGIN}${coverPath}`)
       expect(coverResponse.status(), coverPath).toBe(200)
       expect(coverResponse.headers()['content-type']).toContain('image/webp')
       expect(webpDims(await coverResponse.body()), coverPath).toEqual([1600, 900])
+      const coverSmallResponse = await request.get(`${ORIGIN}${coverSmallPath}`)
+      expect(coverSmallResponse.status(), coverSmallPath).toBe(200)
+      expect(coverSmallResponse.headers()['content-type']).toContain('image/webp')
+      expect(webpDims(await coverSmallResponse.body()), coverSmallPath).toEqual([640, 360])
       const previewPath = new URL(preview).pathname
       const previewResponse = await request.get(`${ORIGIN}${previewPath}`)
       expect(previewResponse.status(), previewPath).toBe(200)
@@ -2055,6 +2073,26 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
   await expect(mobilePage.locator('#mobile-menu')).toBeVisible()
   await expectNoOverflow(mobilePage, 'mobile TR blog menu')
   await mobileContext.close()
+  expectClean(tracker)
+})
+
+test('clicking a blog cover opens its post', async ({ page }) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
+  const card = page.locator('.blog-card').first()
+  const href = await card.locator('.blog-card-title a').getAttribute('href')
+  expect(href).toMatch(/^\/blog\/[a-z0-9-]+$/)
+  await card.locator('.blog-card-cover').click()
+  await expect(page).toHaveURL(`${ORIGIN}${href}`)
+  await expect(page.locator('.post-title')).toBeVisible()
+  await expect(page.locator('.post-cover')).toBeVisible()
+  await page.goto(`${ORIGIN}/tr/blog/`, { waitUntil: 'networkidle' })
+  const featured = page.locator('.blog-featured')
+  const featuredHref = await featured.locator('.blog-featured-title a').getAttribute('href')
+  expect(featuredHref).toMatch(/^\/tr\/blog\/[a-z0-9-]+$/)
+  await featured.locator('.blog-featured-cover').click()
+  await expect(page).toHaveURL(`${ORIGIN}${featuredHref}`)
+  await expect(page.locator('.post-title')).toBeVisible()
   expectClean(tracker)
 })
 
