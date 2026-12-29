@@ -13,7 +13,7 @@ tags: [Security, Sandboxing, Testing, Rust]
 
 A shell tool that can run `cargo` or `git` needs to read toolchain files and write build output. It should not be able to rewrite your SSH keys, read cloud credentials, or reach the network when the policy says offline. An allowlist of program names is not enough for that boundary. The operating system has to enforce it.
 
-v1.0.6 confined Linux shell commands with Landlock and failed closed on macOS and Windows. v1.0.7 closes the platform gap: daemon-managed shell execution now runs through one `fcode-daemon sandbox-exec` helper that applies Linux Landlock, wraps macOS Seatbelt through `/usr/bin/sandbox-exec`, and launches Windows children in a per-workspace AppContainer. If the helper or sandbox setup fails, the command exits 126 and never runs unsandboxed.
+In v1.0.6, fcode, an open source coding agent written in Rust, confined Linux shell commands with Landlock and failed closed on macOS and Windows. v1.0.7 closes the platform gap: daemon-managed shell execution now runs through one `fcode-daemon sandbox-exec` helper that applies Linux Landlock, wraps macOS Seatbelt through `/usr/bin/sandbox-exec`, and launches Windows children in a per-workspace AppContainer. If the helper or sandbox setup fails, the command exits 126 and never runs unsandboxed.
 
 The other half of the release is how we prove the daemon still behaves under denial and concurrency. `crates/fcode-eval` is a zero-Python native Rust black-box harness. It spawns the real daemon and CLI binaries against temporary git fixtures and a loopback OpenAI-compatible stub, then emits a CTRF-compatible JSON scorecard. Nothing imports internal `fcode-core` APIs; every assertion crosses HTTP, CLI, or disk boundaries.
 

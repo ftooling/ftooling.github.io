@@ -14,6 +14,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
+import {
+  COVER_MAX_BYTES,
+  PREVIEW_MAX_BYTES,
+  blogCoverPath,
+  blogPreviewAlt,
+  blogPreviewPath,
+} from './blog-assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -147,6 +154,38 @@ function pngDimensions(file) {
     bytes: buffer.length,
     width: buffer.readUInt32BE(16),
     height: buffer.readUInt32BE(20),
+    sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+  }
+}
+
+function pictureDimensions(file) {
+  const buffer = fs.readFileSync(file)
+  if (buffer.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') {
+    return pngDimensions(file)
+  }
+  if (buffer.subarray(0, 4).toString() !== 'RIFF' || buffer.subarray(8, 12).toString() !== 'WEBP') {
+    return null
+  }
+  const chunk = buffer.subarray(12, 16).toString()
+  let width
+  let height
+  if (chunk === 'VP8X') {
+    width = buffer.readUIntLE(24, 3) + 1
+    height = buffer.readUIntLE(27, 3) + 1
+  } else if (chunk === 'VP8 ') {
+    width = buffer.readUInt16LE(26) & 0x3fff
+    height = buffer.readUInt16LE(28) & 0x3fff
+  } else if (chunk === 'VP8L') {
+    const bits = buffer.readUInt32LE(21)
+    width = (bits & 0x3fff) + 1
+    height = ((bits >> 14) & 0x3fff) + 1
+  } else {
+    return null
+  }
+  return {
+    bytes: buffer.length,
+    width,
+    height,
     sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
   }
 }
@@ -804,6 +843,12 @@ function checkBlogHead(rel, html, expected) {
   const copy = BLOG_COPY[expected.locale]
   const alts = blogAltPaths(expected.locale, expected.slug ?? null)
   const canonical = `https://ftooling.dev${alts.canonical}`
+  const image = expected.slug
+    ? `https://ftooling.dev${blogPreviewPath(expected.locale, expected.slug)}`
+    : copy.ogImage
+  const imageAlt = expected.slug
+    ? blogPreviewAlt(expected.locale, expected.slug, expected.postTitle ?? expected.title)
+    : copy.ogAlt
   const needles = [
     `<html lang="${copy.lang}"`,
     `<title>${expected.title}</title>`,
@@ -822,17 +867,17 @@ function checkBlogHead(rel, html, expected) {
     `<meta property="og:url" content="${canonical}">`,
     `property="og:locale" content="${copy.ogLocale}"`,
     `property="og:locale:alternate" content="${copy.altLocale}"`,
-    `property="og:image" content="${copy.ogImage}"`,
-    `property="og:image:secure_url" content="${copy.ogImage}"`,
+    `property="og:image" content="${image}"`,
+    `property="og:image:secure_url" content="${image}"`,
     'property="og:image:type" content="image/png"',
     'property="og:image:width" content="1200"',
     'property="og:image:height" content="630"',
-    `property="og:image:alt" content="${copy.ogAlt}"`,
+    `property="og:image:alt" content="${imageAlt}"`,
     'name="twitter:card" content="summary_large_image"',
     `<meta name="twitter:title" content="${expected.title}">`,
     `<meta name="twitter:description" content="${expected.description}">`,
-    `name="twitter:image" content="${copy.ogImage}"`,
-    `name="twitter:image:alt" content="${copy.ogAlt}"`,
+    `name="twitter:image" content="${image}"`,
+    `name="twitter:image:alt" content="${imageAlt}"`,
     'id="main-content"',
   ]
   if (expected.date) {
@@ -930,7 +975,8 @@ function checkBlogHead(rel, html, expected) {
         if (posting.url !== canonical) fail(`DIST_BLOG_JSONLD: ${rel} url drift`)
         if (posting.mainEntityOfPage !== canonical) fail(`DIST_BLOG_JSONLD: ${rel} mainEntityOfPage drift`)
         if (posting.inLanguage !== copy.inLanguage) fail(`DIST_BLOG_JSONLD: ${rel} inLanguage drift`)
-        if (posting.image !== copy.ogImage) fail(`DIST_BLOG_JSONLD: ${rel} image drift`)
+        const expectedPreview = `https://ftooling.dev${blogPreviewPath(expected.locale, expected.slug)}`
+        if (posting.image !== expectedPreview) fail(`DIST_BLOG_JSONLD: ${rel} image drift`)
         if (posting.author?.['@type'] !== 'Person') fail(`DIST_BLOG_JSONLD: ${rel} author type drift`)
         if (posting.author?.name !== 'Furkan Köykıran') fail(`DIST_BLOG_JSONLD: ${rel} author name drift`)
         if (posting.author?.url !== 'https://github.com/furkankoykiran') fail(`DIST_BLOG_JSONLD: ${rel} author url drift`)
@@ -1018,6 +1064,24 @@ function checkBlogPages() {
         postTitle: post.title,
       })
       if (!html.includes('class="post-title"')) fail(`DIST_BLOG: ${rel} missing post title header`)
+      const coverRel = blogCoverPath(locale, post.slug)
+      const previewRel = blogPreviewPath(locale, post.slug)
+      if (!html.includes(`src="${coverRel}"`)) fail(`DIST_BLOG: ${rel} missing cover image`)
+      for (const [assetRel, w, h, maxBytes] of [
+        [coverRel, 1600, 900, COVER_MAX_BYTES],
+        [previewRel, 1200, 630, PREVIEW_MAX_BYTES],
+      ]) {
+        const assetFile = path.join(DIST, assetRel.replace(/^\/+/, ''))
+        if (!fs.existsSync(assetFile)) fail(`DIST_BLOG_MEDIA: missing ${assetRel}`)
+        else {
+          const info = pictureDimensions(assetFile)
+          if (!info || info.width !== w || info.height !== h) {
+            fail(`DIST_BLOG_MEDIA: bad dimensions ${assetRel}`)
+          } else if (info.bytes >= maxBytes) {
+            fail(`DIST_BLOG_MEDIA: ${assetRel} is ${info.bytes} bytes (>= ${maxBytes})`)
+          }
+        }
+      }
       if (!html.includes('class="post-layout container"')) fail(`DIST_BLOG: ${rel} missing post layout grid`)
       if (!html.includes('class="post-body"')) fail(`DIST_BLOG: ${rel} missing post body`)
       if (!html.includes('class="post-progress"')) fail(`DIST_BLOG: ${rel} missing reading progress bar`)
@@ -1071,6 +1135,7 @@ function checkBlogPages() {
           `<link>${url}</link>`,
           `<guid isPermaLink="true">${url}</guid>`,
           `<title>${escapeXml(post.title)}</title>`,
+          `url="https://ftooling.dev${blogPreviewPath(locale, post.slug)}"`,
         ]) {
           if (!rss.includes(needle)) fail(`BLOG_RSS: ${copy.rss} missing ${needle}`)
         }

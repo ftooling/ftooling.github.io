@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Furkan Köykıran
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { COPY } from './theme/copy.ts'
+import { blogPreviewAlt, blogPreviewPath } from '../scripts/blog-assets.mjs'
 
 interface ReleaseMeta {
   tag: string
@@ -193,6 +196,7 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       datePublished: item.date,
       dateModified: item.updated ?? item.date,
       inLanguage: lang,
+      image: `${SITE}${blogPreviewPath(locale, item.slug)}`,
     })),
   }
   const breadcrumbNode = {
@@ -240,7 +244,7 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       inLanguage: lang,
       url: alternates.canonical,
       mainEntityOfPage: alternates.canonical,
-      image: `${SITE}/og-image-${locale}.png`,
+      image: `${SITE}${blogPreviewPath(locale, post.slug)}`,
       keywords: post.tags.join(', '),
       author: {
         '@type': 'Person',
@@ -272,8 +276,8 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
   const alternates = blogAlternates(locale, post)
   const title = post ? `${post.title} · ftooling blog` : BLOG_TITLE[locale]
   const description = post ? post.description : BLOG_DESCRIPTION[locale]
-  const ogImage = `${SITE}/og-image-${locale}.png`
-  const ogAlt = COPY[locale].meta.ogImageAlt
+  const ogImage = post ? `${SITE}${blogPreviewPath(locale, post.slug)}` : `${SITE}/og-image-${locale}.png`
+  const ogAlt = post ? blogPreviewAlt(locale, post.slug, post.title) : COPY[locale].meta.ogImageAlt
   const rssHref = isTr ? `${SITE}/tr/blog/rss.xml` : `${SITE}/blog/rss.xml`
   const head: HeadConfig[] = [
     ['meta', { name: 'robots', content: 'index, follow, max-image-preview:large' }],
@@ -345,6 +349,49 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
   return head
 }
 
+const DEV_COVERS_ROOT = fileURLToPath(new URL('./dist', import.meta.url))
+
+function devBlogCovers() {
+  return {
+    name: 'ftooling-dev-blog-covers',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const rawUrl = req.url?.split('?')[0] ?? ''
+        if (!rawUrl.startsWith('/blog/covers/') && !rawUrl.startsWith('/tr/blog/covers/')) {
+          return next()
+        }
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+        let pathname
+        try {
+          pathname = decodeURIComponent(rawUrl)
+        } catch {
+          return next()
+        }
+        const file = path.resolve(DEV_COVERS_ROOT, `.${pathname}`)
+        const relative = path.relative(DEV_COVERS_ROOT, file)
+        if (relative.startsWith('..') || path.isAbsolute(relative)) return next()
+        if (!existsSync(file) || !statSync(file).isFile()) {
+          res.statusCode = 404
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          res.end('Not found')
+          return
+        }
+        const ext = path.extname(file).toLowerCase()
+        res.setHeader(
+          'Content-Type',
+          ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'application/octet-stream',
+        )
+        res.setHeader('Cache-Control', 'no-store')
+        if (req.method === 'HEAD') {
+          res.end()
+          return
+        }
+        res.end(readFileSync(file))
+      })
+    },
+  }
+}
+
 const themeInit = `(function(){try{var t=localStorage.getItem('ft-theme');if(t!=='light'){t='dark';}var r=document.documentElement;r.setAttribute('data-theme',t);r.classList.toggle('dark',t==='dark');r.style.colorScheme=t;}catch(e){var d=document.documentElement;d.setAttribute('data-theme','dark');d.classList.add('dark');}})();`
 
 // Shared cross-site locale contract with ftooling.dev/fcode/:
@@ -355,10 +402,10 @@ const themeInit = `(function(){try{var t=localStorage.getItem('ft-theme');if(t!=
 const localeMemory = `(function(){try{var k='ftooling-locale',p=location.pathname;var s=localStorage.getItem(k);if(p==='/'&&s==='tr'){location.replace('/tr/'+location.search+location.hash);return;}if(p==='/tr'||p.indexOf('/tr/')===0){localStorage.setItem(k,'tr');}else if(p==='/'||p.indexOf('/blog/')===0){localStorage.setItem(k,'en');}}catch(e){}})();`
 
 // Official Microsoft Clarity inline loader for project zyxkvr3xge. The loader
-// only queues calls and injects the tag script from https://www.clarity.ms.
-// It runs on the production host ftooling.dev only and respects Do Not Track
-// and Global Privacy Control signals.
-const clarityAnalytics = `(function(c,l,a,r,i,t,y){if(location.hostname==='ftooling.dev'&&window.navigator.doNotTrack!=='1'&&window.doNotTrack!=='1'&&window.navigator.globalPrivacyControl!==true){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window, document, "clarity", "script", "zyxkvr3xge");`
+// only queues calls and injects the tag script from https://www.clarity.ms
+// on browser idle. It runs on the production host ftooling.dev only and
+// respects Do Not Track and Global Privacy Control signals.
+const clarityAnalytics = `(function(){if(location.hostname!=='ftooling.dev'||window.navigator.doNotTrack==='1'||window.doNotTrack==='1'||window.navigator.globalPrivacyControl===true)return;function load(){if(window.__ftClarityLoaded)return;window.__ftClarityLoaded=true;(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zyxkvr3xge");}if('requestIdleCallback' in window){window.requestIdleCallback(load,{timeout:4000});}else{window.addEventListener('load',function(){window.setTimeout(load,1);},{once:true});}})();`
 
 export default defineConfig({
   title: 'ftooling',
@@ -366,6 +413,9 @@ export default defineConfig({
   description: COPY.en.meta.description,
   base: '/',
   srcExclude: ['README.md', 'test-results/**', 'playwright-report/**', 'screenshots/**', 'node_modules/**'],
+  vite: {
+    plugins: [devBlogCovers()],
+  },
   cleanUrls: true,
   lastUpdated: true,
   ignoreDeadLinks: false,

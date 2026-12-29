@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import { useData } from 'vitepress'
 import Icon from './Icon.vue'
 import postsByLocale from '../data/blog-posts.json'
+import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
 import type { Locale } from './copy'
 
 interface BlogPostSummary {
@@ -62,6 +63,14 @@ const ordered = computed(() => {
 const featured = computed(() => ordered.value[0] ?? null)
 const remaining = computed(() => ordered.value.slice(1))
 
+function coverUrl(post: BlogPostSummary): string {
+  return blogCoverPath(locale.value, post.slug)
+}
+
+function coverAlt(post: BlogPostSummary): string {
+  return blogCoverAlt(locale.value, post.slug)
+}
+
 function formatDate(iso: string): string {
   const date = new Date(`${iso}T00:00:00Z`)
   return new Intl.DateTimeFormat(locale.value === 'tr' ? 'tr-TR' : 'en-US', {
@@ -98,6 +107,16 @@ function formatDate(iso: string): string {
             <Icon name="arrow-up-right" />
           </a>
         </div>
+        <div class="blog-cover blog-featured-cover">
+          <img
+            :src="coverUrl(featured)"
+            :alt="coverAlt(featured)"
+            width="1600"
+            height="900"
+            loading="eager"
+            decoding="async"
+          >
+        </div>
         <div class="blog-featured-body">
           <div class="blog-featured-main">
             <div class="blog-tags">
@@ -126,6 +145,16 @@ function formatDate(iso: string): string {
           class="blog-card"
           :data-post="post.slug"
         >
+          <div class="blog-cover blog-card-cover">
+            <img
+              :src="coverUrl(post)"
+              :alt="coverAlt(post)"
+              width="1600"
+              height="900"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
           <div class="blog-card-meta mono-label">
             <time :datetime="post.date">{{ formatDate(post.date) }}</time>
             <span>{{ post.readingMinutes }} {{ copy.minRead }}</span>

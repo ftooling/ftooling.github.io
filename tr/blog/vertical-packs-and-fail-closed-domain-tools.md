@@ -11,7 +11,12 @@ tags: ["Vertical Pack’ler", Güvenlik, "Biçimsel Yöntemler"]
 
 Dosya düzenleyebilen ve terminal komutları çalıştırabilen bir kodlama ajanı genel amaçlı bir host’tur. Alan araçları istemden fazlasını ister: güvenlik denetçisi kapsam koruması ve bulgu defteri ister, ispat aracı kesin aritmetik ve `sorry` ifadesini reddeden bir QED kapısı ister, tersine mühendislik aracı sınırlı ayrıştırma ve kanıt defteri ister. Cazip kısayol her eklenti için gömülü bir webview olurdu. Bu, keyfi arayüz kazandırırken karşılığında tarayıcı korumalı alanını, ikinci bir stil sistemini ve güvenilir denetimlerin yanında her şeyi çizebilen panelleri getirir.
 
-fcode v1.0.6, `docs/adr/0017-vertical-packs-and-declarative-ui-panels.md` içinde daha sıkı yolu seçiyor. Eklentiler niyeti bildirir ve sınırlı JSON döndürür. Her pikseli host çizer ve her denetimin sahibi odur. Masaüstü ve Ratatui TUI aynı panel verisini farklı şablonlarla işler. Masaüstü webview’ine ya da terminale eklenti kaynaklı HTML, betik, stil veya ham CSS girmez.
+<figure class="post-screenshot">
+  <img src="/demo/card/verticals-pack.webp" alt="fcode masaüstünde beyan tabanlı sürüm durumu, ayrıntılar ve kontroller panellerini gösteren Vertical Pack v2 çalışma alanı." width="720" height="450" loading="lazy" decoding="async">
+  <figcaption>Vertical Pack v2 sınırlı JSON verisini host’un sahip olduğu slotlara çizer. Masaüstü penceresi sürüm durumu, ayrıntılar ve kontroller için bildirimsel çalışma alanı panellerini gösterir.</figcaption>
+</figure>
+
+Rust ile yazılmış açık kaynak bir kodlama ajanı olan fcode, v1.0.6’da `docs/adr/0017-vertical-packs-and-declarative-ui-panels.md` içinde daha sıkı yolu seçiyor. Eklentiler niyeti bildirir ve sınırlı JSON döndürür. Her pikseli host çizer ve her denetimin sahibi odur. Masaüstü ve Ratatui TUI aynı panel verisini farklı şablonlarla işler. Masaüstü webview’ine ya da terminale eklenti kaynaklı HTML, betik, stil veya ham CSS girmez.
 
 <div class="post-tldr">
 

@@ -70,6 +70,10 @@ function injectedSources(hostname, signals = {}) {
       globalPrivacyControl: signals.globalPrivacyControl ?? false,
     },
     doNotTrack: signals.windowDoNotTrack ?? null,
+    addEventListener: (event, fn) => { if (event === 'load') fn() },
+    setTimeout: (fn) => fn(),
+    requestIdleCallback: (fn) => fn({ didTimeout: false, timeRemaining: () => 50 }),
+    __ftClarityLoaded: false,
   }
   vm.runInNewContext(match[1], sandbox)
   return injected

@@ -6,7 +6,7 @@
   "description": "Portal site for ftooling at https://ftooling.dev.",
   "license": "AGPL-3.0-or-later",
   "scripts": {
-    "dev": "node scripts/fetch-release.mjs && vitepress dev",
+    "dev": "node scripts/fetch-release.mjs && node scripts/generate-blog-covers.mjs && vitepress dev",
     "build": "node scripts/fetch-release.mjs && vitepress build && node scripts/postbuild.mjs",
     "preview": "vitepress preview",
     "verify": "node scripts/verify-site.mjs",
@@ -16,13 +16,17 @@
     "test:approved-third-party": "node --test scripts/approved-third-party.test.mjs",
     "test:e2e": "playwright test --config e2e/playwright.config.mjs",
     "release:refresh": "node scripts/fetch-release.mjs --update-fallback",
+    "covers": "node scripts/generate-blog-covers.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs",
-    "test:blog": "node --test scripts/blog-rss.test.mjs"
+    "test:blog": "node --test scripts/blog-rss.test.mjs scripts/blog-covers.test.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "playwright": "1.66.0",
+    "satori": "0.67.2",
+    "sharp": "0.35.6",
+    "subset-font": "2.10.0",
     "vitepress": "2.0.0-alpha.21"
   }
 }

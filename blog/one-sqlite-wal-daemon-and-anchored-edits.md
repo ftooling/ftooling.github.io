@@ -10,7 +10,12 @@ tags: [Rust, SQLite, Architecture]
 
 Most coding agents begin as one chat loop, then grow a second client when someone asks for a desktop app. The terminal keeps its own transcript. The editor bridge keeps another. Then a crash leaves two session histories that disagree about which file edit actually happened.
 
-fcode pays for the stricter design up front. One local daemon owns the session journal and the agent loop. The CLI, Ratatui TUI, Tauri v2 desktop app, MCP clients, and ACP clients are all clients of that daemon. They read the same append-only SQLite journal over loopback HTTP, Unix IPC, or stdio. There is no second history in the TUI process and no client-side state machine that can observe half a tool call.
+<figure class="post-screenshot">
+  <img src="/demo/card/tui-welcome.webp" alt="fcode Ratatui terminal welcome screen showing a local session prompt." width="900" height="540" loading="lazy" decoding="async">
+  <figcaption>The Ratatui TUI is another thin client. The terminal screen shows the welcome prompt for a local session.</figcaption>
+</figure>
+
+fcode, an open source coding agent written in Rust, pays for the stricter design up front. One local daemon owns the session journal and the agent loop. The CLI, Ratatui TUI, Tauri v2 desktop app, MCP clients, and ACP clients are all clients of that daemon. They read the same append-only SQLite journal over loopback HTTP, Unix IPC, or stdio. There is no second history in the TUI process and no client-side state machine that can observe half a tool call.
 
 <div class="post-tldr">
 

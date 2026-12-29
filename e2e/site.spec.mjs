@@ -23,6 +23,13 @@ const indexNowKeyFile = fs
   .find((name) => /^[a-f0-9]{32}\.txt$/.test(name))
 if (!indexNowKeyFile) throw new Error('missing IndexNow key file in public/')
 const pngDims = (buffer) => [buffer.readUInt32BE(16), buffer.readUInt32BE(20)]
+const webpDims = (buffer) => {
+  const chunk = buffer.subarray(12, 16).toString()
+  if (chunk === 'VP8X') return [buffer.readUIntLE(24, 3) + 1, buffer.readUIntLE(27, 3) + 1]
+  if (chunk === 'VP8 ') return [buffer.readUInt16LE(26) & 0x3fff, buffer.readUInt16LE(28) & 0x3fff]
+  const bits = buffer.readUInt32LE(21)
+  return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1]
+}
 
 // Constructed from fragments so repository verification never mistakes this
 // test file for shipped copy.
@@ -1813,6 +1820,13 @@ const BLOG_COPY = {
   },
 }
 
+function blogPreviewUrl(locale, slug) {
+  return `https://ftooling.dev${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}-preview.png`
+}
+function blogCoverPath(locale, slug) {
+  return `${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}.webp`
+}
+
 test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are live and clean', async ({
   page,
   request,
@@ -1834,6 +1848,10 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     await expect(page.locator('.blog-card')).toHaveCount(posts.length - 1)
     for (const post of posts) {
       expect(await page.locator(`.blog-index-page a[href="${post.path}"]`).count()).toBeGreaterThan(0)
+    }
+    for (const post of posts) {
+      const cover = page.locator(`img[src="${blogCoverPath(locale, post.slug)}"]`)
+      expect(await cover.count(), `${locale} index missing cover for ${post.slug}`).toBeGreaterThan(0)
     }
     await expect(page.locator('.rss-link')).toHaveAttribute('href', copy.rss)
     await expect(page.locator('.rss-link')).toContainText(copy.rssLabel)
@@ -1870,7 +1888,10 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     expect(blog?.inLanguage).toBe(lang)
     expect(blog?.url).toBe(`https://ftooling.dev${copy.index}`)
     expect(blog?.blogPost).toHaveLength(posts.length)
-    for (const ref of blog.blogPost) expect(ref.inLanguage).toBe(lang)
+    for (const ref of blog.blogPost) {
+      expect(ref.inLanguage).toBe(lang)
+      expect(ref.image).toMatch(/^https:\/\/ftooling\.dev\/(tr\/)?blog\/covers\/.+-preview\.png$/)
+    }
     const indexBreadcrumb = ld['@graph'].find((node) => node['@type'] === 'BreadcrumbList')
     expect(indexBreadcrumb?.itemListElement).toHaveLength(2)
     await expectNoOverflow(page, `${locale} blog index`)
@@ -1936,10 +1957,30 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
           `${post.updated}T00:00:00Z`,
         )
       }
+      const preview = blogPreviewUrl(locale, post.slug)
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', preview)
+      await expect(page.locator('meta[property="og:image:secure_url"]')).toHaveAttribute('content', preview)
+      await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute('content', /.+/)
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', preview)
+      await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', /.+/)
       await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
         'content',
         'summary_large_image',
       )
+      const coverPath = blogCoverPath(locale, post.slug)
+      const coverImg = page.locator(`.post-cover img[src="${coverPath}"]`)
+      await expect(coverImg).toHaveCount(1)
+      await expect(coverImg).toHaveAttribute('width', '1600')
+      await expect(coverImg).toHaveAttribute('height', '900')
+      const coverResponse = await request.get(`${ORIGIN}${coverPath}`)
+      expect(coverResponse.status(), coverPath).toBe(200)
+      expect(coverResponse.headers()['content-type']).toContain('image/webp')
+      expect(webpDims(await coverResponse.body()), coverPath).toEqual([1600, 900])
+      const previewPath = new URL(preview).pathname
+      const previewResponse = await request.get(`${ORIGIN}${previewPath}`)
+      expect(previewResponse.status(), previewPath).toBe(200)
+      expect(previewResponse.headers()['content-type']).toContain('image/png')
+      expect(pngDims(await previewResponse.body()), previewPath).toEqual([1200, 630])
       const ld = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
       const posting = ld['@graph'].find((node) => node['@type'] === 'BlogPosting')
       expect(posting?.headline).toBe(post.title)
@@ -1948,7 +1989,7 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       expect(posting?.url).toBe(`https://ftooling.dev${post.path}`)
       expect(posting?.mainEntityOfPage).toBe(`https://ftooling.dev${post.path}`)
       expect(posting?.inLanguage).toBe(lang)
-      expect(posting?.image).toBe(copy.ogImage)
+      expect(posting?.image).toBe(preview)
       expect(posting?.isPartOf?.['@id']).toBe(`https://ftooling.dev${copy.index}#blog`)
       expect(posting?.author?.name).toBe('Furkan Köykıran')
       expect(posting?.author?.url).toBe('https://github.com/furkankoykiran')
@@ -2025,6 +2066,7 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       expect(rssBody).toContain(`<link>${url}</link>`)
       expect(rssBody).toContain(`<guid isPermaLink="true">${url}</guid>`)
       expect(rssBody).toContain(`<title>${post.title.replaceAll('&', '&amp;')}</title>`)
+      expect(rssBody).toContain(blogPreviewUrl(locale, post.slug))
     }
     expect(rssBody).not.toContain('\u2014')
   }

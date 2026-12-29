@@ -6,12 +6,21 @@
 // hreflang alternates, and the generated llms-full.txt, then verify the output
 // shape expected by deploy and E2E.
 
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildLlmsFull } from './llms-full.mjs'
 import { buildBlogRss } from './blog-rss.mjs'
 import { buildSitemap } from './sitemap.mjs'
+import {
+  COVER_MAX_BYTES,
+  PREVIEW_MAX_BYTES,
+  blogCoverPath,
+  blogPictureGroupKey,
+  blogPreviewPath,
+} from './blog-assets.mjs'
+import { generateBlogCovers } from './generate-blog-covers.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -29,6 +38,8 @@ if (!fs.existsSync(DIST)) fail('missing .vitepress/dist; run vitepress build fir
 
 const release = JSON.parse(fs.readFileSync(GENERATED, 'utf8'))
 if (!/^v\d+\.\d+\.\d+/.test(release.tag)) fail(`invalid release tag: ${release.tag}`)
+
+await generateBlogCovers(DIST)
 
 fs.copyFileSync(GENERATED, path.join(DIST, 'release.json'))
 fs.writeFileSync(path.join(DIST, 'llms-full.txt'), buildLlmsFull(release))
@@ -54,6 +65,59 @@ const feeds = [
 for (const feed of feeds) {
   fs.mkdirSync(path.dirname(feed.file), { recursive: true })
   fs.writeFileSync(feed.file, buildBlogRss(blogPosts[feed.locale], feed.locale))
+}
+
+function pictureInfo(rel, buffer) {
+  if (rel.endsWith('.png')) {
+    if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null
+    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) }
+  }
+  if (buffer.subarray(0, 4).toString() !== 'RIFF' || buffer.subarray(8, 12).toString() !== 'WEBP') {
+    return null
+  }
+  const chunk = buffer.subarray(12, 16).toString()
+  if (chunk === 'VP8X') {
+    return { width: buffer.readUIntLE(24, 3) + 1, height: buffer.readUIntLE(27, 3) + 1 }
+  }
+  if (chunk === 'VP8 ') {
+    return { width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff }
+  }
+  if (chunk === 'VP8L') {
+    const bits = buffer.readUInt32LE(21)
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }
+  }
+  return null
+}
+
+const pictureOwners = new Map()
+for (const locale of ['en', 'tr']) {
+  for (const post of blogPosts[locale]) {
+    for (const [rel, width, height, maxBytes, kind] of [
+      [blogCoverPath(locale, post.slug), 1600, 900, COVER_MAX_BYTES, 'cover'],
+      [blogPreviewPath(locale, post.slug), 1200, 630, PREVIEW_MAX_BYTES, 'preview'],
+    ]) {
+      const file = path.join(DIST, rel.replace(/^\/+/, ''))
+      if (!fs.existsSync(file)) fail(`missing generated blog picture dist${rel}`)
+      else {
+        const buf = fs.readFileSync(file)
+        const info = pictureInfo(rel, buf)
+        if (!info || info.width !== width || info.height !== height) {
+          fail(`invalid blog picture dimensions dist${rel}`)
+        }
+        if (buf.byteLength >= maxBytes) {
+          fail(`blog picture dist${rel} is ${buf.byteLength} bytes (>= ${maxBytes})`)
+        }
+        const digest = crypto.createHash('sha256').update(buf).digest('hex')
+        const group = blogPictureGroupKey(kind, post.slug)
+        const previous = pictureOwners.get(digest)
+        if (previous && previous.group !== group) {
+          fail(`blog cover/preview dist${rel} duplicates dist${previous.rel}`)
+        } else if (!previous) {
+          pictureOwners.set(digest, { group, rel })
+        }
+      }
+    }
+  }
 }
 
 const blogHtmlFiles = [
