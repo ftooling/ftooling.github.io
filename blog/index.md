@@ -1,7 +1,7 @@
 ---
 layout: blog
 title: Engineering blog · ftooling tools
-description: Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.
+description: "Short posts about fcode, a local coding agent written in Rust: your files, your keys, its sandbox and its add-ons. One idea in each post."
 ---
 
 <BlogIndex />

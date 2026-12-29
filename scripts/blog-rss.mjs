@@ -15,7 +15,7 @@ export const FEEDS = {
     homePath: '/blog/',
     title: 'ftooling engineering blog',
     description:
-      'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
+      'Short posts about fcode, a local coding agent written in Rust: your files, your keys, its sandbox and its add-ons. One idea in each post.',
     language: 'en-us',
     pathPattern: /^\/blog\/[a-z0-9-]+$/,
   },
@@ -24,7 +24,7 @@ export const FEEDS = {
     homePath: '/tr/blog/',
     title: 'ftooling mühendislik blogu',
     description:
-      'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri.',
+      'Rust ile yazılmış yerel kodlama ajanı fcode üzerine kısa yazılar: dosyaların, anahtarların, sandbox ve eklentiler. Her yazıda tek konu.',
     language: 'tr-tr',
     pathPattern: /^\/tr\/blog\/[a-z0-9-]+$/,
   },

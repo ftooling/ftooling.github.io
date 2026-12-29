@@ -3,42 +3,32 @@
 
 // Shared path and alt-text contract for generated blog covers (1600x900 WebP)
 // and per-post social preview pictures (1200x630 PNG). Both are rendered at
-// build time by scripts/generate-blog-covers.mjs into .vitepress/dist and never
-// committed. The cover path is derived only from locale and slug.
+// build time by scripts/generate-blog-covers.mjs into .vitepress/dist from one
+// committed photo per post (public/blog/covers/<slug>.jpg, credits next to it).
+// The cover path is derived only from locale and slug.
 
 export const COVER_WIDTH = 1600
 export const COVER_HEIGHT = 900
 export const PREVIEW_WIDTH = 1200
 export const PREVIEW_HEIGHT = 630
-export const COVER_MAX_BYTES = 120 * 1024
+export const COVER_MAX_BYTES = 90 * 1024
+export const PHOTO_MAX_BYTES = 250 * 1024
+export const PHOTO_MAX_EDGE = 1600
 export const PREVIEW_MAX_BYTES = 200 * 1024
 
-const DRAWING_DESCRIPTIONS = {
+const PHOTO_DESCRIPTIONS = {
   en: {
-    'local-first-rust-coding-agent-architecture':
-      'Line drawing of five clients labeled CLI, TUI, Desktop, MCP, and ACP joined to one daemon box inside a frame labeled your machine.',
-    'one-sqlite-wal-daemon-and-anchored-edits':
-      'Line drawing of five clients labeled CLI, Ratatui TUI, Tauri v2 Desktop, MCP clients, and ACP clients connected to one daemon box that appends entries to an append-only journal row.',
-    'os-sandboxing-and-black-box-evals':
-      'Line drawing of a process inside a sandbox with two allowed arrows to toolchain and build output, and blocked arrows to ~/.ssh and network.',
-    'vertical-packs-and-fail-closed-domain-tools':
-      'Line drawing of a host frame with three slots, each holding a bounded panel labeled fsecurity, fmath, or freverse.',
+    'local-first-rust-coding-agent-architecture': 'Photo of an open laptop in a dark room, tinted blue.',
+    'one-sqlite-wal-daemon-and-anchored-edits': 'Photo of two red pencils lying on dark paper.',
+    'os-sandboxing-and-black-box-evals': 'Photo of an old padlock closed on a wooden door, tinted amber.',
+    'vertical-packs-and-fail-closed-domain-tools': 'Photo of a round no entry road sign, tinted red.',
   },
   tr: {
-    'local-first-rust-coding-agent-architecture':
-      'CLI, TUI, Masaüstü, MCP ve ACP etiketli beş istemcinin, makineniz çerçevesi içindeki tek bir daemon kutusuna bağlandığını gösteren çizgi çizimi.',
-    'one-sqlite-wal-daemon-and-anchored-edits':
-      'CLI, Ratatui TUI, Tauri v2 Masaüstü, MCP istemcileri ve ACP istemcileri etiketli beş istemcinin, yalnızca eklenen günlük satırına kayıt ekleyen tek bir daemon kutusuna bağlandığını gösteren çizgi çizimi.',
-    'os-sandboxing-and-black-box-evals':
-      'Sandbox içindeki bir sürecin araç zinciri ve derleme çıktısına giden iki izinli okunu, ~/.ssh ve ağa giden engelli oklarını gösteren çizgi çizimi.',
-    'vertical-packs-and-fail-closed-domain-tools':
-      'Üç yuvası olan bir host çerçevesini ve her yuvada fsecurity, fmath ya da freverse etiketli sınırlı bir paneli gösteren çizgi çizimi.',
+    'local-first-rust-coding-agent-architecture': 'Karanlık bir odada açık duran dizüstü bilgisayarın mavi tonlu fotoğrafı.',
+    'one-sqlite-wal-daemon-and-anchored-edits': 'Koyu bir kâğıdın üzerinde duran iki kırmızı kalemin fotoğrafı.',
+    'os-sandboxing-and-black-box-evals': 'Ahşap bir kapıya takılı eski bir asma kilidin kehribar tonlu fotoğrafı.',
+    'vertical-packs-and-fail-closed-domain-tools': 'Yuvarlak bir girilmez trafik levhasının kırmızı tonlu fotoğrafı.',
   },
-}
-
-const FALLBACK_DESCRIPTION = {
-  en: 'Simple line drawing of a framed panel with connected nodes.',
-  tr: 'Çerçeveli bir paneli ve birbirine bağlı düğümleri gösteren basit çizgi çizimi.',
 }
 
 export function assertBlogSlug(slug) {
@@ -48,12 +38,8 @@ export function assertBlogSlug(slug) {
   return slug
 }
 
-export function hasDrawingDescription(locale, slug) {
-  return Object.hasOwn(DRAWING_DESCRIPTIONS[locale] ?? {}, slug)
-}
-
-export function blogDrawingSourcePath(locale, slug) {
-  return `blog/drawings/${locale}/${assertBlogSlug(slug)}.svg`
+export function blogPhotoSourcePath(slug) {
+  return `public/blog/covers/${assertBlogSlug(slug)}.jpg`
 }
 
 export function blogCoverPath(locale, slug) {
@@ -69,14 +55,16 @@ export function blogPreviewPath(locale, slug) {
 }
 
 // Duplicate detection allows the two locales of one post to share a generated
-// picture (for example, the same fallback cover), while rejecting collisions
-// across different posts or between a cover and a preview.
+// picture (both use the same photo), while rejecting collisions across different
+// posts or between a cover and a preview.
 export function blogPictureGroupKey(kind, slug) {
   return `${kind}:${slug}`
 }
 
 export function blogCoverAlt(locale, slug) {
-  return DRAWING_DESCRIPTIONS[locale]?.[slug] ?? FALLBACK_DESCRIPTION[locale] ?? FALLBACK_DESCRIPTION.en
+  const alt = PHOTO_DESCRIPTIONS[locale]?.[slug]
+  if (!alt) throw new Error(`blog photo ${slug} has no ${locale} alt text in PHOTO_DESCRIPTIONS`)
+  return alt
 }
 
 export function blogPreviewAlt(locale, slug, title) {

@@ -2,7 +2,7 @@
 layout: blog
 locale: tr
 title: Mühendislik blogu · ftooling araçları
-description: "ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri."
+description: "Rust ile yazılmış yerel kodlama ajanı fcode üzerine kısa yazılar: dosyaların, anahtarların, sandbox ve eklentiler. Her yazıda tek konu."
 ---
 
 <BlogIndex />

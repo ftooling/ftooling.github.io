@@ -22,7 +22,6 @@ interface BlogPostMeta {
   path: string
   title: string
   description: string
-  tldr?: string
   date: string
   updated?: string
   readingMinutes: number
@@ -46,8 +45,8 @@ const BLOG_TITLE: Record<BlogLocale, string> = {
   tr: 'Mühendislik blogu · ftooling araçları',
 }
 const BLOG_DESCRIPTION: Record<BlogLocale, string> = {
-  en: 'Engineering notes from ftooling on local-first Rust tools, SQLite WAL architecture, and fail-closed domain verticals for fcode.',
-  tr: 'ftooling mühendislik notları: yerel Rust araçları, SQLite WAL mimarisi ve fcode için fail-closed alan dikeyleri.',
+  en: 'Short posts about fcode, a local coding agent written in Rust: your files, your keys, its sandbox and its add-ons. One idea in each post.',
+  tr: 'Rust ile yazılmış yerel kodlama ajanı fcode üzerine kısa yazılar: dosyaların, anahtarların, sandbox ve eklentiler. Her yazıda tek konu.',
 }
 const BLOG_INDEX: Record<BlogLocale, string> = {
   en: '/blog/',
@@ -412,7 +411,7 @@ export default defineConfig({
   titleTemplate: false,
   description: COPY.en.meta.description,
   base: '/',
-  srcExclude: ['README.md', 'test-results/**', 'playwright-report/**', 'screenshots/**', 'node_modules/**'],
+  srcExclude: ['public/**', 'README.md', 'test-results/**', 'playwright-report/**', 'screenshots/**', 'node_modules/**'],
   vite: {
     plugins: [devBlogCovers()],
   },
