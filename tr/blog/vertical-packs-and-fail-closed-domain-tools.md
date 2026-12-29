@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Güvenlik, Rust, Vertical Pack]
 ---
 
-fcode için yaptığım güvenlik eklentisi, izin vermediğin hiçbir adresi test etmiyor. Adı fsecurity ve bütün olayı bu ret.
+fcode, Rust ile yazılmış bir kodlama ajanıdır; fsecurity ise güvenlik testlerini kapsam dosyasıyla sınırlayan yerel eklentisidir. Kapsam dosyana yazmadığın hiçbir adresi test etmeyi kabul etmez.
 
-## Hevesli bir ajan yanlış sunucuya dalabilir
+## Güvenlik taraması neden kapsam dosyası ister?
 
 Ajandan güvenlik açığı aramasını iste, bulduğu her bağlantının peşine düşer. İzinsiz sistem test etmek başını ciddi derde sokabilir.
 
@@ -39,7 +39,7 @@ O yüzden fsecurity, neye dokunabileceğini yazan bir dosyayla başlar. Listede 
 </svg>
 </figure>
 
-## Önce listeyi sen yazarsın
+## Kapsam dosyasını nasıl oluşturursun?
 
 Bu komut dosyayı oluşturur, burada kendi bilgisayarına izin vererek. Sonra dosyayı test etme iznin olan yerlere göre düzenlersin.
 
@@ -60,7 +60,7 @@ $ fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active
 }
 ```
 
-## Gerisi reddedilir
+## Kapsam dışındaki adrese ne olur?
 
 Listeye kimsenin eklemediği bir site:
 
@@ -120,4 +120,4 @@ fsecurity henüz v0.1.0 önizleme. Hazır indirme yalnızca Linux x86_64 için v
 
 İznin yerini de tutmaz. Listeye yanlış satır yazarsan sorumluluk yine sende.
 
-Kod [GitHub'da](https://github.com/ftooling/fsecurity), eklentilerin nasıl takıldığı <a href="https://ftooling.dev/fcode/tr/extensions" target="_self">eklenti rehberinde</a>.
+Kod [GitHub'da](https://github.com/ftooling/fsecurity), eklentilerin nasıl takıldığı <a href="https://ftooling.dev/fcode/tr/extensions" target="_self">eklenti rehberinde</a>. Komutların sınırı için [fcode sandbox'ının SSH anahtarlarını nasıl koruduğunu](/tr/blog/os-sandboxing-and-black-box-evals), tarama sürerken eski kalan düzenlemeler için de [fcode'un eski satır düzenlemesini nasıl reddettiğini](/tr/blog/one-sqlite-wal-daemon-and-anchored-edits) okuyabilirsin.

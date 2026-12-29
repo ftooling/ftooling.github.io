@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Security, Rust, Vertical packs]
 ---
 
-My security add-on for fcode refuses to test any address you didn't allow. It is called fsecurity, and the refusal is the point.
+fcode is a coding agent written in Rust, and fsecurity is its local security add-on that keeps every scan in scope. It refuses to test any address you did not write into the scope file.
 
-## An eager agent can hit the wrong server
+## Why does a security scan need a scope file?
 
 Ask an agent to look for security holes and it will happily follow links. Testing a system without permission can get you into real trouble.
 
@@ -39,7 +39,7 @@ So fsecurity starts from a file that lists what you may touch. Everything else i
 </svg>
 </figure>
 
-## You write the list first
+## How do you create the scope file?
 
 This creates the file, here with your own machine allowed. Then you edit it to match what you have permission to test.
 
@@ -60,7 +60,7 @@ $ fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active
 }
 ```
 
-## Anything else is refused
+## What happens to an address outside the scope?
 
 Here is a website nobody added to the list:
 
@@ -112,4 +112,4 @@ fsecurity is a v0.1.0 preview. Ready downloads exist only for Linux x86_64, and 
 
 It does not replace permission. A wrong line in your list is still your responsibility.
 
-The code is on [GitHub](https://github.com/ftooling/fsecurity), and the <a href="https://ftooling.dev/fcode/extensions" target="_self">extensions guide</a> explains how add-ons plug in.
+The code is on [GitHub](https://github.com/ftooling/fsecurity), and the <a href="https://ftooling.dev/fcode/extensions" target="_self">extensions guide</a> explains how add-ons plug in. For the boundary around the commands themselves, read [how the fcode sandbox protects your SSH keys](/blog/os-sandboxing-and-black-box-evals); for edits that can go stale while a scan runs, read [how fcode rejects stale line edits](/blog/one-sqlite-wal-daemon-and-anchored-edits).

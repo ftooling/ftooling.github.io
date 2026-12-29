@@ -8,14 +8,14 @@ readingMinutes: 3
 tags: [Yerel öncelikli, Rust, Mimari]
 ---
 
-fcode kendi bilgisayarında çalışan, açık kaynaklı bir kodlama ajanı. Geçmişin, ayarların ve araçların sende kalsın diye onu Rust ile yazdım.
+fcode, Rust ile yazılmış, kendi bilgisayarında çalışan açık kaynaklı bir kodlama ajanıdır. Geçmişin, ayarların ve araçların sende kalsın diye onu bu yüzden Rust ile yazdım.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode masaüstü uygulaması, koyu temada bir oturum çalışma alanı ve kontrol tablosu gösteriyor." width="720" height="450" loading="lazy" decoding="async">
   <figcaption>Masaüstü uygulaması. Terminalde de aynı oturumları görürsün.</figcaption>
 </figure>
 
-## İşi bilgisayarındaki tek bir program yapıyor
+## Tek bir yerel program ajanı nasıl çalıştırır?
 
 Terminal, masaüstü uygulaması ve editörün, arka planda çalışan aynı programla konuşuyor. Ajanı o çalıştırıyor, dosyaları o değiştiriyor, geçmişi o yazıyor.
 
@@ -42,7 +42,7 @@ Geçmiş, diskindeki bir SQLite veritabanında duruyor. SQLite tek dosyada yaşa
 </svg>
 </figure>
 
-## Pencereyi kapat, iş devam etsin
+## Pencereyi kapatınca ne olur?
 
 Görevin sahibi, komutu yazdığın pencere değil, arka plandaki program. Masaüstü uygulamasını kapatsan bile ajan çalışmaya devam edebilir.
 
@@ -68,7 +68,7 @@ Sağlayıcı listesinde arama yapmak için `/connect` yaz. Model o listede yoksa
 
 Kullanım verisi gönderimi, sen açana kadar kapalı. Ayrıntılar <a href="https://ftooling.dev/fcode/tr/providers" target="_self">sağlayıcı rehberinde</a> ve <a href="https://ftooling.dev/fcode/tr/privacy" target="_self">gizlilik sayfasında</a>.
 
-## Python ya da Node kurmana gerek yok
+## fcode için Python ya da Node gerekir mi?
 
 Linux, macOS ya da Windows için hazır programı indiriyorsun. Çalıştırmak için Python, Node veya Electron istemiyor.
 
@@ -103,3 +103,5 @@ fcode'u kaynaktan derlemek uzun sürüyor, çünkü Rust her şeyi baştan derli
 Sürümler henüz imzalı değil, sistemin seni uyarabilir. Kurulum betiği indirdiği dosyayı yayımlanan sağlama toplamıyla, yani dosyanın parmak iziyle karşılaştırır.
 
 Bulut tarafı da yapmadım. Oturumların bir sunucuda dursun, ekipçe girelim diyorsan fcode sana göre değil.
+
+Bu komutların arkasındaki dosya koruması için [fcode eski satır düzenlemesini nasıl reddeder?](/tr/blog/one-sqlite-wal-daemon-and-anchored-edits) ve tarama sınırı için [fsecurity güvenlik testini kapsam dosyasıyla nasıl sınırlar?](/tr/blog/vertical-packs-and-fail-closed-domain-tools) yazılarına bak.

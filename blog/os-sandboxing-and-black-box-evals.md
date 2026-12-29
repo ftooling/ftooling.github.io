@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Security, Sandbox, Rust]
 ---
 
-When fcode runs a command on your computer, that command can't read your SSH keys. It runs in a sandbox, a fenced area the operating system enforces.
+fcode is a coding agent written in Rust that runs its commands in an operating system sandbox, so they cannot read your SSH keys. The same fence applies on Linux, macOS and Windows.
 
-## A command gets your project, not your life
+## What can an fcode command read?
 
 A coding agent has to run things like `cargo` or `git`. Those need your project and the system's tools.
 
@@ -37,7 +37,7 @@ They don't need the key that logs you into your servers. So fcode doesn't hand i
 </svg>
 </figure>
 
-## The operating system says no, not the model
+## How does the operating system enforce the sandbox?
 
 Asking a model nicely to stay away from a folder is not a lock. fcode starts each command through a small helper that sets the limits first.
 
@@ -53,7 +53,7 @@ fcode also keeps a list of programs the agent may run. Shells and `python` are n
 
 But an allowed build tool can run scripts from your project. That is why the limit has to sit below the program, in the system.
 
-## If the sandbox fails, nothing runs
+## What happens if the sandbox fails?
 
 Maybe your kernel is too old, or the helper is missing. The command then exits with code 126.
 
@@ -87,4 +87,4 @@ On Linux, don't open your whole home folder as the project. The keys would be in
 
 A build script in your project still runs inside the fence. For code you don't trust, use a virtual machine or container.
 
-The <a href="https://ftooling.dev/fcode/security" target="_self">security model</a> lists every rule for all three systems.
+The <a href="https://ftooling.dev/fcode/security" target="_self">security model</a> lists every rule for all three systems. To see how those rules fit the rest of fcode, read [where fcode keeps your sessions](/blog/local-first-rust-coding-agent-architecture) and [how fsecurity keeps a security scan in scope](/blog/vertical-packs-and-fail-closed-domain-tools).

@@ -1634,6 +1634,7 @@ const BLOG_POSTS = {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'You changed line 12 before your agent did',
+      metaTitle: 'How does fcode reject stale line edits? | ftooling blog',
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1647,6 +1648,7 @@ const BLOG_POSTS = {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/blog/vertical-packs-and-fail-closed-domain-tools',
       title: 'The security add-on that says no',
+      metaTitle: 'How does fsecurity keep a security scan in scope? | ftooling',
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1660,6 +1662,7 @@ const BLOG_POSTS = {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/blog/os-sandboxing-and-black-box-evals',
       title: "Your coding agent can't read your SSH keys",
+      metaTitle: 'How does fcode sandbox a coding agent on Linux? | ftooling',
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1674,6 +1677,7 @@ const BLOG_POSTS = {
       slug: 'local-first-rust-coding-agent-architecture',
       path: '/blog/local-first-rust-coding-agent-architecture',
       title: 'Your coding agent lives on your computer',
+      metaTitle: 'What is a local first coding agent written in Rust? | fcode',
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1689,6 +1693,7 @@ const BLOG_POSTS = {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'Ajandan önce 12. satırı sen değiştirdin',
+      metaTitle: 'fcode eski satır düzenlemesini nasıl reddeder? | ftooling',
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1702,6 +1707,7 @@ const BLOG_POSTS = {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       title: 'Güvenlik eklentisi hayır demeyi biliyor',
+      metaTitle: 'fsecurity güvenlik testini kapsam dosyasıyla nasıl sınırlar?',
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1715,6 +1721,7 @@ const BLOG_POSTS = {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/tr/blog/os-sandboxing-and-black-box-evals',
       title: 'Kodlama ajanın SSH anahtarını okuyamaz',
+      metaTitle: 'Kodlama ajanı SSH anahtarlarından nasıl korunur? | fcode',
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1729,6 +1736,7 @@ const BLOG_POSTS = {
       slug: 'local-first-rust-coding-agent-architecture',
       path: '/tr/blog/local-first-rust-coding-agent-architecture',
       title: 'Kodlama ajanın kendi bilgisayarında yaşar',
+      metaTitle: 'fcode nedir? Rust ile yazılmış yerel kodlama ajanı | blog',
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1846,7 +1854,28 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     expect(blog?.blogPost).toHaveLength(posts.length)
     for (const ref of blog.blogPost) {
       expect(ref.inLanguage).toBe(lang)
-      expect(ref.image).toMatch(/^https:\/\/ftooling\.dev\/(tr\/)?blog\/covers\/.+-preview\.png$/)
+      expect(Array.isArray(ref.image)).toBe(true)
+      expect(ref.image).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: expect.stringMatching(
+              /^https:\/\/ftooling\.dev\/(tr\/)?blog\/covers\/.+-preview\.png$/,
+            ),
+            width: 1200,
+            height: 630,
+          }),
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: expect.stringMatching(/^https:\/\/ftooling\.dev\/(tr\/)?blog\/covers\/.+\.webp$/),
+            width: 1600,
+            height: 900,
+          }),
+        ]),
+      )
+      expect(ref.keywords).toBeTruthy()
+      expect(ref.author?.url).toBe('https://github.com/furkankoykiran')
+      expect(ref.mainEntityOfPage).toBe(ref.url)
     }
     const indexBreadcrumb = ld['@graph'].find((node) => node['@type'] === 'BreadcrumbList')
     expect(indexBreadcrumb?.itemListElement).toHaveLength(2)
@@ -1895,8 +1924,17 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
       await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
         'content',
-        `${post.title} · ftooling blog`,
+        post.metaTitle,
       )
+      await expect(page).toHaveTitle(post.metaTitle)
+      const markdownHref = `https://ftooling.dev${post.path}.md`
+      await expect(page.locator('link[rel="alternate"][type="text/markdown"]')).toHaveAttribute(
+        'href',
+        markdownHref,
+      )
+      const markdownResponse = await request.get(`${ORIGIN}${post.path}.md`)
+      expect(markdownResponse.status(), `${post.path}.md`).toBe(200)
+      expect(await markdownResponse.text()).toContain('fcode')
       await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', copy.ogLocale)
       await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
         'content',
@@ -1954,7 +1992,24 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       expect(posting?.url).toBe(`https://ftooling.dev${post.path}`)
       expect(posting?.mainEntityOfPage).toBe(`https://ftooling.dev${post.path}`)
       expect(posting?.inLanguage).toBe(lang)
-      expect(posting?.image).toBe(preview)
+      expect(Array.isArray(posting?.image)).toBe(true)
+      expect(posting?.image).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: preview,
+            width: 1200,
+            height: 630,
+          }),
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: `https://ftooling.dev${coverPath}`,
+            width: 1600,
+            height: 900,
+          }),
+        ]),
+      )
+      expect(posting?.keywords).toBeTruthy()
       expect(posting?.isPartOf?.['@id']).toBe(`https://ftooling.dev${copy.index}#blog`)
       expect(posting?.author?.name).toBe('Furkan Köykıran')
       expect(posting?.author?.url).toBe('https://github.com/furkankoykiran')
@@ -1968,6 +2023,8 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       await expect(page.locator('.post-cta')).toBeVisible()
       await expect(page.locator('.post-cta-command code')).toContainText('install.sh')
       await expect(page.locator('.post-nav')).toBeVisible()
+      await expect(page.locator('.post-related')).toBeVisible()
+      expect(await page.locator('.post-related-link').count()).toBeGreaterThanOrEqual(2)
       await expect(page.locator('.post-diagram svg')).toHaveCount(1)
       await expect(page.locator('.post-tldr, .post-warstory, .post-compare')).toHaveCount(0)
       await page.waitForFunction(() => document.querySelectorAll('.post-toc .post-toc-link').length > 2)

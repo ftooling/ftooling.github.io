@@ -8,14 +8,14 @@ readingMinutes: 3
 tags: [Local-first, Rust, Architecture]
 ---
 
-fcode is an open source coding agent that runs on your own computer. I built it in Rust so your history, settings and tools stay with you.
+fcode is a local-first, open source coding agent written in Rust that runs on your own computer. Your history, settings and tools stay on your disk, and I built it that way on purpose.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode desktop app showing a session workspace and a checks matrix in the dark theme." width="720" height="450" loading="lazy" decoding="async">
   <figcaption>The desktop app. The terminal app shows the same sessions.</figcaption>
 </figure>
 
-## One program on your machine does the work
+## How does one local program run the agent?
 
 The terminal app, the desktop app and your editor all talk to one background program. It runs the agent, edits the files and writes the history.
 
@@ -42,7 +42,7 @@ That history is a SQLite database on your disk. SQLite is a database that lives 
 </svg>
 </figure>
 
-## Close the window, the work goes on
+## What happens when you close the window?
 
 The background program owns the task, not the window you typed it in. Close the desktop app and the agent can keep working.
 
@@ -66,7 +66,7 @@ Type `/connect` to search the provider list. If a model is not on that list, fco
 
 Usage reporting is off until you turn it on. The <a href="https://ftooling.dev/fcode/providers" target="_self">provider guide</a> and the <a href="https://ftooling.dev/fcode/privacy" target="_self">privacy page</a> have the details.
 
-## No Python or Node to install
+## Do you need Python or Node to run fcode?
 
 You download ready programs for Linux, macOS or Windows. You don't need Python, Node or Electron to run them.
 
@@ -95,3 +95,5 @@ Building fcode from source is slow, because Rust compiles everything ahead of ti
 Releases are not signed yet, so your system may warn you. The install script checks each download against a published checksum, a fingerprint of the file.
 
 I also haven't built any cloud side. If you want your sessions on a server with teammates, fcode is the wrong tool.
+
+If you want the file guard behind these commands, read [how fcode rejects stale line edits](/blog/one-sqlite-wal-daemon-and-anchored-edits) and [how fsecurity keeps a security scan in scope](/blog/vertical-packs-and-fail-closed-domain-tools).

@@ -59,6 +59,17 @@ for (const locale of ['en', 'tr']) {
 }
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), buildSitemap(blogPosts))
 
+for (const locale of ['en', 'tr']) {
+  const dir = locale === 'tr' ? 'tr/blog' : 'blog'
+  for (const post of blogPosts[locale]) {
+    const source = path.join(ROOT, dir, `${post.slug}.md`)
+    const target = path.join(DIST, dir, `${post.slug}.md`)
+    if (!fs.existsSync(source)) fail(`missing blog markdown source ${dir}/${post.slug}.md`)
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.copyFileSync(source, target)
+  }
+}
+
 const feeds = [
   { locale: 'en', file: path.join(DIST, 'blog', 'rss.xml') },
   { locale: 'tr', file: path.join(DIST, 'tr', 'blog', 'rss.xml') },
@@ -132,6 +143,14 @@ for (const rel of blogHtmlFiles) {
   if (!fs.existsSync(path.join(DIST, rel))) {
     const alternative = path.join(DIST, rel.replace(/\.html$/, ''), 'index.html')
     if (!fs.existsSync(alternative)) fail(`missing built blog page ${rel}`)
+  }
+}
+for (const locale of ['en', 'tr']) {
+  const dir = locale === 'tr' ? 'tr/blog' : 'blog'
+  for (const post of blogPosts[locale]) {
+    if (!fs.existsSync(path.join(DIST, dir, `${post.slug}.md`))) {
+      fail(`missing dist markdown ${dir}/${post.slug}.md`)
+    }
   }
 }
 

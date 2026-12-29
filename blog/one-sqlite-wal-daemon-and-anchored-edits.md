@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Rust, Editing, Coding agent]
 ---
 
-Your agent wants to edit line 12, and you just changed it. In fcode, my coding agent written in Rust, that line edit is rejected.
+fcode is a coding agent written in Rust that rejects stale line edits: if you changed line 12 after the agent read it, that edit cannot land. It ties every edit to the text the agent saw, not just the line number.
 
-## Every line gets a fingerprint
+## How does fcode fingerprint every line?
 
 When the agent reads a file, fcode puts a number and a short code on each line. The code is made from the text of that line.
 
@@ -21,13 +21,13 @@ When the agent reads a file, fcode puts a number and a short code on each line. 
 
 Change one character and the code changes. The technical name is a hash, here the first eight characters of SHA-256.
 
-## A line number alone would lie
+## Why is a line number alone not enough?
 
 Numbers move. Add one line at the top of a file and everything below slides down.
 
 An agent that only says "change line 12" would now hit the wrong line. The code catches that, because line 12 holds different text.
 
-## The agent has to quote the fingerprint
+## How does the agent prove it read the line?
 
 To edit a line, the agent sends back its number and code. fcode reads the file again and compares them before writing.
 
@@ -104,4 +104,4 @@ The check only covers the lines being edited. If you changed something the edit 
 
 It is also not a lock. That is why agents working on the same repository through fcode have to take turns.
 
-I still think it is the cheapest guard you can give an agent. The <a href="https://ftooling.dev/fcode/memory" target="_self">session and memory docs</a> show what else fcode keeps.
+I still think it is the cheapest guard you can give an agent. The <a href="https://ftooling.dev/fcode/memory" target="_self">session and memory docs</a> show what else fcode keeps. For the rest of the local design, read [where fcode keeps your sessions](/blog/local-first-rust-coding-agent-architecture), and for the command side read [how the fcode sandbox protects your SSH keys](/blog/os-sandboxing-and-black-box-evals).
