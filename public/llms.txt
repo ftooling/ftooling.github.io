@@ -28,8 +28,8 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 - [Kodlama ajanın SSH anahtarını okuyamaz (TR)](https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals): Linux, macOS ve Windows sandbox'ı ajan komutlarını neyden uzak tutuyor, neyi tutmuyor.
 - [Your coding agent lives on your computer (EN)](https://ftooling.dev/blog/local-first-rust-coding-agent-architecture): Where your sessions live, what leaves your machine, and what still hurts in a local Rust coding agent.
 - [Kodlama ajanın kendi bilgisayarında yaşar (TR)](https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture): Oturumların nerede durduğu, makinenden neyin çıktığı ve yerel bir Rust ajanında hâlâ can sıkan yanlar.
-- [The kill command ended my session on Ubuntu (EN)](https://ftooling.dev/blog/kill-command-ended-my-session): On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. Version 1.0.10 keeps the stop inside the child group.
-- [kill komutu Ubuntu'da oturumumu bitirdi (TR)](https://ftooling.dev/tr/blog/kill-command-ended-my-session): Ubuntu 24.04'te fcode 1.0.5 ile 1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor.
+- [The kill command ended my session on Ubuntu (EN)](https://ftooling.dev/blog/kill-command-ended-my-session): On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. 1.0.10 keeps the stop inside the child group.
+- [kill komutu Ubuntu'da oturumumu bitirdi (TR)](https://ftooling.dev/tr/blog/kill-command-ended-my-session): Ubuntu 24.04'te fcode 1.0.5-1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor.
 - [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, pre-release note, architecture, standards, verified benchmarks with caveats, product boundaries, bilingual blog links, and brand contract.
 
 ## Brand and docs

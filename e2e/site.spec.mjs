@@ -9,6 +9,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test, expect } from 'playwright/test'
+import {
+  BLOG_CARD_SIZES,
+  BLOG_FEATURED_SIZES,
+  BLOG_POST_COVER_SIZES,
+  blogCoverAlt,
+} from '../scripts/blog-assets.mjs'
 
 const ORIGIN = 'http://127.0.0.1:4175'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -1145,6 +1151,29 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
     expect(result.status(), file).toBe(200)
     const body = await result.text()
     for (const needle of needles) expect(body, `${file} missing ${needle}`).toContain(needle)
+    if (file === 'robots.txt') {
+      for (const agent of ['*', 'Googlebot', 'Bingbot', 'Applebot', 'Yandex']) {
+        expect(body, `robots.txt ${agent} must block Markdown alternates`).toContain(
+          `User-agent: ${agent}\nDisallow: /*.md$\nAllow: /`,
+        )
+      }
+      for (const agent of [
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'PerplexityBot',
+        'Perplexity-User',
+        'Claude-SearchBot',
+        'Claude-User',
+        'GPTBot',
+        'ClaudeBot',
+        'Google-Extended',
+      ]) {
+        expect(body, `robots.txt ${agent} must stay allowed`).toContain(`User-agent: ${agent}\nAllow: /`)
+        expect(body, `robots.txt ${agent} must not be disallowed`).not.toMatch(
+          new RegExp(`User-agent: ${agent.replace('-', '\\-')}\\nDisallow:`),
+        )
+      }
+    }
     if (file === 'sitemap.xml') {
       const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
       expect(locs.sort()).toEqual([
@@ -1642,6 +1671,8 @@ const BLOG_POSTS = {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'You changed line 12 before your agent did',
+      metaTitle: 'How does fcode reject stale line edits? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1655,6 +1686,8 @@ const BLOG_POSTS = {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/blog/vertical-packs-and-fail-closed-domain-tools',
       title: 'The security add-on that says no',
+      metaTitle: 'How does fsecurity keep a scan in scope? | ftooling',
+      related: ['os-sandboxing-and-black-box-evals', 'one-sqlite-wal-daemon-and-anchored-edits'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1668,6 +1701,8 @@ const BLOG_POSTS = {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/blog/os-sandboxing-and-black-box-evals',
       title: "Your coding agent can't read your SSH keys",
+      metaTitle: 'How does fcode keep agents away from SSH keys? | ftooling',
+      related: ['vertical-packs-and-fail-closed-domain-tools', 'local-first-rust-coding-agent-architecture'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1682,6 +1717,8 @@ const BLOG_POSTS = {
       slug: 'local-first-rust-coding-agent-architecture',
       path: '/blog/local-first-rust-coding-agent-architecture',
       title: 'Your coding agent lives on your computer',
+      metaTitle: 'What is a local-first Rust coding agent? | ftooling',
+      related: ['one-sqlite-wal-daemon-and-anchored-edits', 'vertical-packs-and-fail-closed-domain-tools'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1695,6 +1732,8 @@ const BLOG_POSTS = {
       slug: 'kill-command-ended-my-session',
       path: '/blog/kill-command-ended-my-session',
       title: 'The kill command ended my session on Ubuntu',
+      metaTitle: 'Why did the kill command end my session? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
       date: '2026-12-31',
       updated: '2026-12-31',
       needles: [
@@ -1711,6 +1750,8 @@ const BLOG_POSTS = {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'Ajandan önce 12. satırı sen değiştirdin',
+      metaTitle: 'fcode eski satır düzenlemesini nasıl reddeder? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1724,6 +1765,8 @@ const BLOG_POSTS = {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       title: 'Güvenlik eklentisi hayır demeyi biliyor',
+      metaTitle: 'fsecurity taramayı kapsamda nasıl tutar? | ftooling',
+      related: ['os-sandboxing-and-black-box-evals', 'one-sqlite-wal-daemon-and-anchored-edits'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1737,6 +1780,8 @@ const BLOG_POSTS = {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/tr/blog/os-sandboxing-and-black-box-evals',
       title: 'Kodlama ajanın SSH anahtarını okuyamaz',
+      metaTitle: 'fcode SSH anahtarlarını ajanlardan nasıl korur? | ftooling',
+      related: ['vertical-packs-and-fail-closed-domain-tools', 'local-first-rust-coding-agent-architecture'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1751,6 +1796,8 @@ const BLOG_POSTS = {
       slug: 'local-first-rust-coding-agent-architecture',
       path: '/tr/blog/local-first-rust-coding-agent-architecture',
       title: 'Kodlama ajanın kendi bilgisayarında yaşar',
+      metaTitle: 'Yerel öncelikli Rust kodlama ajanı nedir? | ftooling',
+      related: ['one-sqlite-wal-daemon-and-anchored-edits', 'vertical-packs-and-fail-closed-domain-tools'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1764,6 +1811,8 @@ const BLOG_POSTS = {
       slug: 'kill-command-ended-my-session',
       path: '/tr/blog/kill-command-ended-my-session',
       title: "kill komutu Ubuntu'da oturumumu bitirdi",
+      metaTitle: 'kill komutu neden oturumumu bitirdi? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
       date: '2026-12-31',
       updated: '2026-12-31',
       needles: [
@@ -1810,6 +1859,9 @@ function blogPreviewUrl(locale, slug) {
 function blogCoverPath(locale, slug) {
   return `${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}.webp`
 }
+function blogCoverSmallPath(locale, slug) {
+  return `${locale === 'tr' ? '/tr' : ''}/blog/covers/${slug}-640.webp`
+}
 
 test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are live and clean', async ({
   page,
@@ -1833,9 +1885,31 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     for (const post of posts) {
       expect(await page.locator(`.blog-index-page a[href="${post.path}"]`).count()).toBeGreaterThan(0)
     }
+    const featuredHref = await page.locator('.blog-featured-title a').getAttribute('href')
     for (const post of posts) {
       const cover = page.locator(`img[src="${blogCoverPath(locale, post.slug)}"]`)
       expect(await cover.count(), `${locale} index missing cover for ${post.slug}`).toBeGreaterThan(0)
+      await expect(cover.first()).toHaveAttribute(
+        'srcset',
+        `${blogCoverSmallPath(locale, post.slug)} 640w, ${blogCoverPath(locale, post.slug)} 1600w`,
+      )
+      await expect(cover.first()).toHaveAttribute(
+        'sizes',
+        post.path === featuredHref ? BLOG_FEATURED_SIZES : BLOG_CARD_SIZES,
+      )
+      await expect(cover.first()).toHaveAttribute('alt', '')
+      const coverLink = page.locator(`.blog-cover-link[href="${post.path}"]`)
+      await expect(coverLink).toHaveCount(1)
+      await expect(coverLink).toHaveAttribute('aria-hidden', 'true')
+      await expect(coverLink).toHaveAttribute('tabindex', '-1')
+      const titleLink = page.locator(
+        `.blog-featured-title a[href="${post.path}"], .blog-card-title a[href="${post.path}"]`,
+      )
+      await expect(titleLink).toHaveCount(1)
+      await expect(titleLink).toBeVisible()
+      await expect(titleLink).toHaveText(post.title)
+      await expect(titleLink).not.toHaveAttribute('aria-hidden', 'true')
+      await expect(titleLink).not.toHaveAttribute('tabindex', '-1')
     }
     await expect(page.locator('.rss-link')).toHaveAttribute('href', copy.rss)
     await expect(page.locator('.rss-link')).toContainText(copy.rssLabel)
@@ -1874,7 +1948,28 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     expect(blog?.blogPost).toHaveLength(posts.length)
     for (const ref of blog.blogPost) {
       expect(ref.inLanguage).toBe(lang)
-      expect(ref.image).toMatch(/^https:\/\/ftooling\.dev\/(tr\/)?blog\/covers\/.+-preview\.png$/)
+      expect(Array.isArray(ref.image)).toBe(true)
+      expect(ref.image).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: expect.stringMatching(
+              /^https:\/\/ftooling\.dev\/(tr\/)?blog\/covers\/.+-preview\.png$/,
+            ),
+            width: 1200,
+            height: 630,
+          }),
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: expect.stringMatching(/^https:\/\/ftooling\.dev\/(tr\/)?blog\/covers\/.+\.webp$/),
+            width: 1600,
+            height: 900,
+          }),
+        ]),
+      )
+      expect(ref.keywords).toBeTruthy()
+      expect(ref.author?.url).toBe('https://github.com/furkankoykiran')
+      expect(ref.mainEntityOfPage).toBe(ref.url)
     }
     const indexBreadcrumb = ld['@graph'].find((node) => node['@type'] === 'BreadcrumbList')
     expect(indexBreadcrumb?.itemListElement).toHaveLength(2)
@@ -1923,8 +2018,21 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
       await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
         'content',
-        `${post.title} · ftooling blog`,
+        post.metaTitle,
       )
+      await expect(page).toHaveTitle(post.metaTitle)
+      const markdownHref = `https://ftooling.dev${post.path}.md`
+      await expect(page.locator('link[rel="alternate"][type="text/markdown"]')).toHaveAttribute(
+        'href',
+        markdownHref,
+      )
+      const markdownResponse = await request.get(`${ORIGIN}${post.path}.md`)
+      expect(markdownResponse.status(), `${post.path}.md`).toBe(200)
+      const sourceMarkdown = fs.readFileSync(path.join(ROOT, `${post.path}.md`))
+      expect(
+        Buffer.compare(await markdownResponse.body(), sourceMarkdown),
+        `${post.path}.md must match its source file`,
+      ).toBe(0)
       await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', copy.ogLocale)
       await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
         'content',
@@ -1951,14 +2059,25 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
         'summary_large_image',
       )
       const coverPath = blogCoverPath(locale, post.slug)
+      const coverSmallPath = blogCoverSmallPath(locale, post.slug)
       const coverImg = page.locator(`.post-cover img[src="${coverPath}"]`)
       await expect(coverImg).toHaveCount(1)
       await expect(coverImg).toHaveAttribute('width', '1600')
       await expect(coverImg).toHaveAttribute('height', '900')
+      await expect(coverImg).toHaveAttribute(
+        'srcset',
+        `${coverSmallPath} 640w, ${coverPath} 1600w`,
+      )
+      await expect(coverImg).toHaveAttribute('sizes', BLOG_POST_COVER_SIZES)
+      await expect(coverImg).toHaveAttribute('alt', blogCoverAlt(locale, post.slug))
       const coverResponse = await request.get(`${ORIGIN}${coverPath}`)
       expect(coverResponse.status(), coverPath).toBe(200)
       expect(coverResponse.headers()['content-type']).toContain('image/webp')
       expect(webpDims(await coverResponse.body()), coverPath).toEqual([1600, 900])
+      const coverSmallResponse = await request.get(`${ORIGIN}${coverSmallPath}`)
+      expect(coverSmallResponse.status(), coverSmallPath).toBe(200)
+      expect(coverSmallResponse.headers()['content-type']).toContain('image/webp')
+      expect(webpDims(await coverSmallResponse.body()), coverSmallPath).toEqual([640, 360])
       const previewPath = new URL(preview).pathname
       const previewResponse = await request.get(`${ORIGIN}${previewPath}`)
       expect(previewResponse.status(), previewPath).toBe(200)
@@ -1972,7 +2091,24 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       expect(posting?.url).toBe(`https://ftooling.dev${post.path}`)
       expect(posting?.mainEntityOfPage).toBe(`https://ftooling.dev${post.path}`)
       expect(posting?.inLanguage).toBe(lang)
-      expect(posting?.image).toBe(preview)
+      expect(Array.isArray(posting?.image)).toBe(true)
+      expect(posting?.image).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: preview,
+            width: 1200,
+            height: 630,
+          }),
+          expect.objectContaining({
+            '@type': 'ImageObject',
+            url: `https://ftooling.dev${coverPath}`,
+            width: 1600,
+            height: 900,
+          }),
+        ]),
+      )
+      expect(posting?.keywords).toBeTruthy()
       expect(posting?.isPartOf?.['@id']).toBe(`https://ftooling.dev${copy.index}#blog`)
       expect(posting?.author?.name).toBe('Furkan Köykıran')
       expect(posting?.author?.url).toBe('https://github.com/furkankoykiran')
@@ -1986,6 +2122,21 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       await expect(page.locator('.post-cta')).toBeVisible()
       await expect(page.locator('.post-cta-command code')).toContainText('install.sh')
       await expect(page.locator('.post-nav')).toBeVisible()
+      await expect(page.locator('.post-related')).toBeVisible()
+      const relatedHrefs = await page
+        .locator('.post-related-link')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+      expect(relatedHrefs).toEqual(post.related.map((slug) => `${copy.index}${slug}`))
+      for (const href of relatedHrefs) {
+        await expect(
+          page.locator(`.post-related-link[href="${href}"]`),
+          `${post.slug} related ${href}`,
+        ).toHaveCount(1)
+        await expect(
+          page.locator(`.post-body a[href="${href}"]`),
+          `${post.slug} body repeats ${href}`,
+        ).toHaveCount(0)
+      }
       await expect(page.locator('.post-diagram svg')).toHaveCount(1)
       await expect(page.locator('.post-tldr, .post-warstory, .post-compare')).toHaveCount(0)
       await page.waitForFunction(() => document.querySelectorAll('.post-toc .post-toc-link').length > 2)
@@ -2095,6 +2246,47 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
   await expect(mobilePage.locator('#mobile-menu')).toBeVisible()
   await expectNoOverflow(mobilePage, 'mobile TR blog menu')
   await mobileContext.close()
+  expectClean(tracker)
+})
+
+test('blog index card serves the 640px cover at a 1440px viewport', async ({ page }) => {
+  const tracker = trackPage(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
+  const card = page.locator('.blog-card').first()
+  const slug = await card.getAttribute('data-post')
+  const image = card.locator('.blog-card-cover img')
+  await image.scrollIntoViewIfNeeded()
+  await expect
+    .poll(async () => image.evaluate((el) => (el.complete ? el.currentSrc : '')))
+    .toBe(`${ORIGIN}/blog/covers/${slug}-640.webp`)
+  const renderedWidth = await image.evaluate((el) => el.getBoundingClientRect().width)
+  expect(renderedWidth).toBeGreaterThan(400)
+  expect(renderedWidth).toBeLessThanOrEqual(640)
+  await expect(card.locator('.blog-card-cover')).toHaveAttribute('aria-hidden', 'true')
+  await expect(card.locator('.blog-card-cover')).toHaveAttribute('tabindex', '-1')
+  await expect(card.locator('.blog-card-cover img')).toHaveAttribute('alt', '')
+  await expect(card.locator('.blog-card-title a')).toBeVisible()
+  expectClean(tracker)
+})
+
+test('clicking a blog cover opens its post', async ({ page }) => {
+  const tracker = trackPage(page)
+  await page.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
+  const card = page.locator('.blog-card').first()
+  const href = await card.locator('.blog-card-title a').getAttribute('href')
+  expect(href).toMatch(/^\/blog\/[a-z0-9-]+$/)
+  await card.locator('.blog-card-cover').click()
+  await expect(page).toHaveURL(`${ORIGIN}${href}`)
+  await expect(page.locator('.post-title')).toBeVisible()
+  await expect(page.locator('.post-cover')).toBeVisible()
+  await page.goto(`${ORIGIN}/tr/blog/`, { waitUntil: 'networkidle' })
+  const featured = page.locator('.blog-featured')
+  const featuredHref = await featured.locator('.blog-featured-title a').getAttribute('href')
+  expect(featuredHref).toMatch(/^\/tr\/blog\/[a-z0-9-]+$/)
+  await featured.locator('.blog-featured-cover').click()
+  await expect(page).toHaveURL(`${ORIGIN}${featuredHref}`)
+  await expect(page.locator('.post-title')).toBeVisible()
   expectClean(tracker)
 })
 

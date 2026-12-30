@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Güvenlik, Sandbox, Rust]
 ---
 
-fcode bilgisayarında bir komut çalıştırdığında o komut SSH anahtarını okuyamaz. Komut bir sandbox içinde döner: sınırlarını işletim sisteminin koyduğu kapalı bir alan.
+Bilgisayarında, SSH ve WSL oturumları dışında, kodlama ajanının çalıştırdığı bir komut SSH anahtarlarını açamaz. fcode bu komutları işletim sisteminin sandbox'ı içinde çalıştırır; aynı sınır Linux, macOS ve Windows'ta geçerli.
 
-## Komut projeni alır, hayatını değil
+## fcode komutları neye erişebilir?
 
 Kodlama ajanının `cargo` veya `git` gibi şeyleri çalıştırması gerekir. Bunlar projeni ve sistemdeki araçları ister.
 
@@ -37,7 +37,7 @@ Sunucularına giriş yaptığın anahtar onlara lazım değil. fcode da vermiyor
 </svg>
 </figure>
 
-## Hayır diyen model değil, işletim sistemi
+## Sandbox sınırını işletim sistemi nasıl uygular?
 
 Modele "o klasöre bakma" demek kilit sayılmaz. fcode her komutu, önce sınırları kuran küçük bir yardımcı programla başlatır.
 
@@ -53,7 +53,7 @@ fcode, ajanın çalıştırabileceği programların bir listesini de tutar. Shel
 
 Ama listedeki bir derleme aracı projendeki betikleri çalıştırabilir. O yüzden sınır programın altında, sistemin içinde durmak zorunda.
 
-## Sandbox kurulamazsa hiçbir şey çalışmaz
+## Sandbox kurulamazsa ne olur?
 
 Çekirdeğin eski olabilir ya da yardımcı program eksiktir. O zaman komut 126 koduyla çıkar.
 

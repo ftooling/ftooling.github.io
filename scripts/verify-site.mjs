@@ -15,9 +15,15 @@ import { fileURLToPath } from 'node:url'
 import { auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
 import {
+  BLOG_CARD_SIZES,
+  BLOG_FEATURED_SIZES,
+  BLOG_POST_COVER_SIZES,
   COVER_MAX_BYTES,
+  COVER_SMALL_MAX_BYTES,
   PREVIEW_MAX_BYTES,
+  blogCoverAlt,
   blogCoverPath,
+  blogCoverSmallPath,
   blogPreviewAlt,
   blogPreviewPath,
 } from './blog-assets.mjs'
@@ -90,9 +96,8 @@ const BANNED_HEXES = [
   '#06b6d4',
   '#22d3ee',
 ]
-const REQUIRED_ROBOTS_AGENTS = [
-  'Googlebot',
-  'Bingbot',
+const SEARCH_ROBOTS_AGENTS = ['Googlebot', 'Bingbot', 'Applebot', 'Yandex']
+const AI_ROBOTS_AGENTS = [
   'OAI-SearchBot',
   'ChatGPT-User',
   'PerplexityBot',
@@ -102,9 +107,20 @@ const REQUIRED_ROBOTS_AGENTS = [
   'GPTBot',
   'ClaudeBot',
   'Google-Extended',
-  'Applebot',
-  'Yandex',
 ]
+const REQUIRED_ROBOTS_AGENTS = [...SEARCH_ROBOTS_AGENTS, ...AI_ROBOTS_AGENTS]
+const TITLE_STOPWORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'was',
+  'were', 'be', 'been', 'being', 'do', 'does', 'did', 'your', 'you', 'yours', 'it', 'its',
+  'that', 'this', 'these', 'those', 'what', 'how', 'why', 'when', 'where', 'which', 'who',
+  'can', 'cannot', 'not', 'no', 'from', 'at', 'by', 'as', 'into', 'about', 'if', 'then',
+  'than', 'so', 'but', 'also', 'just', 'one',
+  'bir', 'bu', 'şu', 've', 'veya', 'ile', 'için', 'de', 'da', 'ne', 'nasıl', 'neden', 'niçin',
+  'kimin', 'neyi', 'mi', 'mı', 'mu', 'mü', 'sen', 'senin', 'seni', 'sana', 'sende', 'senden',
+  'biz', 'bizim', 'ben', 'benim', 'o', 'onun', 'onu', 'ona', 'onda', 'olan', 'olarak', 'ama',
+  'fakat', 'ancak', 'çok', 'daha', 'gibi', 'kadar', 'sonra', 'önce', 'her', 'şey', 'şeyi',
+  'şeyler', 'var', 'yok', 'değil', 'kendi',
+])
 const EXPECTED_FAQ_COUNT = 5
 const ADMIN_EMAILS = ['hello@ftooling.dev', 'security@ftooling.dev']
 
@@ -635,10 +651,46 @@ function checkPublicFiles(release) {
   const robots = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8')
   if (!robots.includes('Sitemap: https://ftooling.dev/sitemap.xml')) fail('ROBOTS: missing root sitemap')
   if (!robots.includes('Sitemap: https://ftooling.dev/fcode/sitemap.xml')) fail('ROBOTS: missing fcode sitemap')
-  if (!/User-agent: \*\s*\nAllow: \//.test(robots)) fail('ROBOTS: missing wildcard allow')
+  const robotGroups = robots
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#')),
+    )
+    .map((lines) => ({
+      agents: lines
+        .filter((line) => line.startsWith('User-agent:'))
+        .map((line) => line.slice('User-agent:'.length).trim()),
+      rules: lines.filter((line) => !line.startsWith('User-agent:')),
+    }))
+    .filter((group) => group.agents.length > 0)
+  const checkRobotGroup = (agent, { disallowMarkdown }) => {
+    const group = robotGroups.find((item) => item.agents.includes(agent))
+    if (!group) {
+      fail(`ROBOTS: missing group for ${agent}`)
+      return
+    }
+    if (!group.rules.includes('Allow: /')) fail(`ROBOTS: missing allow for ${agent}`)
+    if (disallowMarkdown) {
+      if (!group.rules.includes('Disallow: /*.md$')) {
+        fail(`ROBOTS: ${agent} must disallow raw Markdown alternates`)
+      }
+      if (group.rules.includes('Disallow: /')) fail(`ROBOTS: ${agent} must not disallow the whole site`)
+    } else {
+      if (group.rules.some((rule) => rule.startsWith('Disallow:'))) {
+        fail(`ROBOTS: AI crawler group ${agent} must not be blocked`)
+      }
+    }
+  }
+  checkRobotGroup('*', { disallowMarkdown: true })
+  for (const agent of SEARCH_ROBOTS_AGENTS) checkRobotGroup(agent, { disallowMarkdown: true })
+  for (const agent of AI_ROBOTS_AGENTS) checkRobotGroup(agent, { disallowMarkdown: false })
   for (const agent of REQUIRED_ROBOTS_AGENTS) {
-    const group = new RegExp(`User-agent: ${agent.replace('-', '\\-')}\\s*\\nAllow: /`)
-    if (!group.test(robots)) fail(`ROBOTS: missing allow group for ${agent}`)
+    if (!robotGroups.some((group) => group.agents.includes(agent))) {
+      fail(`ROBOTS: missing required agent ${agent}`)
+    }
   }
   if (/^Disallow:\s*\/\s*$/m.test(robots)) fail('ROBOTS: must not disallow the whole site')
   if (!robots.includes('https://ftooling.dev/llms.txt')) fail('ROBOTS: missing llms.txt reference')
@@ -888,6 +940,8 @@ function checkBlogHead(rel, html, expected) {
   ]
   if (expected.date) {
     needles.push(
+      'rel="alternate" type="text/markdown"',
+      `href="${canonical}.md"`,
       `property="article:published_time" content="${expected.date}T00:00:00Z"`,
       'property="article:author" content="Furkan Köykıran"',
     )
@@ -966,6 +1020,50 @@ function checkBlogHead(rel, html, expected) {
         if (!ref.url?.startsWith(`https://ftooling.dev/${copy.htmlDir}/`)) {
           fail(`DIST_BLOG_JSONLD: ${rel} blogPost ref url drift (${ref.url})`)
         }
+        const refPost = BLOG_POSTS[expected.locale].find(
+          (item) => `https://ftooling.dev${item.path}` === ref.url,
+        )
+        if (!refPost) {
+          fail(`DIST_BLOG_JSONLD: ${rel} unknown blogPost ref (${ref.url})`)
+          continue
+        }
+        const refImages = Array.isArray(ref.image) ? ref.image : []
+        const refPreview = `https://ftooling.dev${blogPreviewPath(expected.locale, refPost.slug)}`
+        const refCover = `https://ftooling.dev${blogCoverPath(expected.locale, refPost.slug)}`
+        if (
+          !refImages.some(
+            (img) =>
+              img?.['@type'] === 'ImageObject' &&
+              img.url === refPreview &&
+              img.width === 1200 &&
+              img.height === 630,
+          )
+        ) {
+          fail(`DIST_BLOG_JSONLD: ${rel} blogPost ref ${refPost.slug} missing 1200x630 preview image`)
+        }
+        if (
+          !refImages.some(
+            (img) =>
+              img?.['@type'] === 'ImageObject' &&
+              img.url === refCover &&
+              img.width === 1600 &&
+              img.height === 900,
+          )
+        ) {
+          fail(`DIST_BLOG_JSONLD: ${rel} blogPost ref ${refPost.slug} missing cover image`)
+        }
+        if (ref.keywords !== refPost.tags.join(', ')) {
+          fail(`DIST_BLOG_JSONLD: ${rel} blogPost ref ${refPost.slug} keywords drift`)
+        }
+        if (ref.author?.['@type'] !== 'Person' || !ref.author?.url) {
+          fail(`DIST_BLOG_JSONLD: ${rel} blogPost ref ${refPost.slug} author drift`)
+        }
+        if (ref.publisher?.name !== 'ftooling') {
+          fail(`DIST_BLOG_JSONLD: ${rel} blogPost ref ${refPost.slug} publisher drift`)
+        }
+        if (ref.mainEntityOfPage !== ref.url) {
+          fail(`DIST_BLOG_JSONLD: ${rel} blogPost ref ${refPost.slug} mainEntityOfPage drift`)
+        }
       }
     }
     if (expected.date) {
@@ -982,7 +1080,33 @@ function checkBlogHead(rel, html, expected) {
         if (posting.mainEntityOfPage !== canonical) fail(`DIST_BLOG_JSONLD: ${rel} mainEntityOfPage drift`)
         if (posting.inLanguage !== copy.inLanguage) fail(`DIST_BLOG_JSONLD: ${rel} inLanguage drift`)
         const expectedPreview = `https://ftooling.dev${blogPreviewPath(expected.locale, expected.slug)}`
-        if (posting.image !== expectedPreview) fail(`DIST_BLOG_JSONLD: ${rel} image drift`)
+        const expectedCover = `https://ftooling.dev${blogCoverPath(expected.locale, expected.slug)}`
+        const postingImages = Array.isArray(posting.image) ? posting.image : []
+        if (
+          !postingImages.some(
+            (img) =>
+              img?.['@type'] === 'ImageObject' &&
+              img.url === expectedPreview &&
+              img.width === 1200 &&
+              img.height === 630,
+          )
+        ) {
+          fail(`DIST_BLOG_JSONLD: ${rel} missing 1200x630 preview image`)
+        }
+        if (
+          !postingImages.some(
+            (img) =>
+              img?.['@type'] === 'ImageObject' &&
+              img.url === expectedCover &&
+              img.width === 1600 &&
+              img.height === 900,
+          )
+        ) {
+          fail(`DIST_BLOG_JSONLD: ${rel} missing cover image`)
+        }
+        if (posting.keywords !== (expected.tags ?? []).join(', ')) {
+          fail(`DIST_BLOG_JSONLD: ${rel} keywords drift`)
+        }
         if (posting.author?.['@type'] !== 'Person') fail(`DIST_BLOG_JSONLD: ${rel} author type drift`)
         if (posting.author?.name !== 'Furkan Köykıran') fail(`DIST_BLOG_JSONLD: ${rel} author name drift`)
         if (posting.author?.url !== 'https://github.com/furkankoykiran') fail(`DIST_BLOG_JSONLD: ${rel} author url drift`)
@@ -1020,6 +1144,8 @@ function checkBlogFcodeLinks(rel, html, locale) {
 }
 
 function checkBlogPages() {
+  const seenTitles = new Set()
+  const seenDescriptions = new Set()
   for (const locale of BLOG_LOCALES) {
     const copy = BLOG_COPY[locale]
     const posts = BLOG_POSTS[locale]
@@ -1034,12 +1160,56 @@ function checkBlogPages() {
         description: copy.description,
         ogType: 'website',
       })
+      const featuredSlug = [...posts].sort((left, right) => right.date.localeCompare(left.date))[0]?.slug
+      const imageTags = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0])
+      const anchorTags = [...html.matchAll(/<a\b[^>]*>/g)].map((match) => match[0])
+      const titleHeadings = [
+        ...html.matchAll(/<h2\b[^>]*class="[^"]*blog-(?:featured|card)-title[^"]*"[^>]*>\s*(<a\b[^>]*>)/g),
+      ]
       for (const post of posts) {
         if (post.path !== `${copy.index}${post.slug}`) {
           fail(`DIST_BLOG: ${locale} post path drift (${post.path})`)
         }
         if (!html.includes(`href="${post.path}"`)) fail(`DIST_BLOG: ${locale} index missing link to ${post.path}`)
         if (!html.includes(post.title)) fail(`DIST_BLOG: ${locale} index missing title ${post.title}`)
+        const indexCover = blogCoverPath(locale, post.slug)
+        const indexCoverSmall = blogCoverSmallPath(locale, post.slug)
+        if (!html.includes(`srcset="${indexCoverSmall} 640w, ${indexCover} 1600w"`)) {
+          fail(`DIST_BLOG: ${locale} index missing responsive srcset for ${post.slug}`)
+        }
+        const coverImg = imageTags.find((tag) => tag.includes(`src="${indexCover}"`))
+        if (!coverImg) {
+          fail(`DIST_BLOG: ${locale} index missing cover image tag for ${post.slug}`)
+        } else {
+          const expectedSizes = post.slug === featuredSlug ? BLOG_FEATURED_SIZES : BLOG_CARD_SIZES
+          if (!coverImg.includes(`sizes="${expectedSizes}"`)) {
+            fail(`DIST_BLOG: ${locale} index cover ${post.slug} sizes drift`)
+          }
+          if (!coverImg.includes('alt=""')) {
+            fail(`DIST_BLOG: ${locale} index cover ${post.slug} must have empty alt`)
+          }
+        }
+        const coverLink = anchorTags.find(
+          (tag) => tag.includes('blog-cover') && tag.includes(`href="${post.path}"`),
+        )
+        if (!coverLink) {
+          fail(`DIST_BLOG: ${locale} index missing cover link for ${post.slug}`)
+        } else {
+          if (!coverLink.includes('aria-hidden="true"')) {
+            fail(`DIST_BLOG: ${locale} index cover link ${post.slug} must be aria-hidden`)
+          }
+          if (!coverLink.includes('tabindex="-1"')) {
+            fail(`DIST_BLOG: ${locale} index cover link ${post.slug} must have tabindex -1`)
+          }
+        }
+        const titleLink = titleHeadings.find((match) => match[1].includes(`href="${post.path}"`))
+        if (!titleLink) {
+          fail(`DIST_BLOG: ${locale} index missing visible title link for ${post.slug}`)
+        } else {
+          if (titleLink[1].includes('aria-hidden') || titleLink[1].includes('tabindex="-1"')) {
+            fail(`DIST_BLOG: ${locale} index title link ${post.slug} must remain accessible`)
+          }
+        }
       }
       if (!html.includes(`href="${copy.rss}"`)) fail(`DIST_BLOG: ${locale} index missing visible RSS link`)
       if (!html.includes(`href="${copy.index}"`)) fail(`DIST_BLOG: ${locale} index missing blog nav link`)
@@ -1051,6 +1221,37 @@ function checkBlogPages() {
     }
 
     for (const post of posts) {
+      const titleLength = [...post.metaTitle].length
+      if (titleLength === 0 || titleLength > 60) {
+        fail(`DIST_BLOG_META: ${locale}/${post.slug} title tag is ${titleLength} chars (max 60)`)
+      }
+      if (!/\? \| ftooling$/.test(post.metaTitle)) {
+        fail(`DIST_BLOG_META: ${locale}/${post.slug} title tag must ask a question and end with | ftooling`)
+      }
+      const descriptionLength = [...post.description].length
+      if (descriptionLength < 120 || descriptionLength > 155) {
+        fail(
+          `DIST_BLOG_META: ${locale}/${post.slug} description is ${descriptionLength} chars (target 120-155)`,
+        )
+      }
+      if (seenTitles.has(post.metaTitle)) fail(`DIST_BLOG_META: duplicate title tag ${post.metaTitle}`)
+      seenTitles.add(post.metaTitle)
+      if (seenDescriptions.has(post.description)) {
+        fail(`DIST_BLOG_META: duplicate description for ${locale}/${post.slug}`)
+      }
+      seenDescriptions.add(post.description)
+      if (!Array.isArray(post.related) || post.related.length < 2) {
+        fail(`DIST_BLOG_LINKS: ${locale}/${post.slug} needs two related posts`)
+      } else {
+        if (post.related.includes(post.slug)) {
+          fail(`DIST_BLOG_LINKS: ${locale}/${post.slug} must not relate to itself`)
+        }
+        for (const relatedSlug of post.related) {
+          if (!posts.some((item) => item.slug === relatedSlug)) {
+            fail(`DIST_BLOG_LINKS: ${locale}/${post.slug} unknown related post ${relatedSlug}`)
+          }
+        }
+      }
       const rel = `${copy.htmlDir}/${post.slug}.html`
       const file = path.join(DIST, rel)
       if (!fs.existsSync(file)) {
@@ -1061,19 +1262,114 @@ function checkBlogPages() {
       checkBlogHead(rel, html, {
         locale,
         slug: post.slug,
-        title: `${post.title} · ftooling blog`,
+        title: post.metaTitle,
         description: post.description,
         ogType: 'article',
         date: post.date,
         updated: post.updated,
         postTitle: post.title,
+        tags: post.tags,
       })
       if (!html.includes('class="post-title"')) fail(`DIST_BLOG: ${rel} missing post title header`)
       const coverRel = blogCoverPath(locale, post.slug)
+      const coverSmallRel = blogCoverSmallPath(locale, post.slug)
       const previewRel = blogPreviewPath(locale, post.slug)
       if (!html.includes(`src="${coverRel}"`)) fail(`DIST_BLOG: ${rel} missing cover image`)
+      if (!html.includes(`alt="${blogCoverAlt(locale, post.slug)}"`)) {
+        fail(`DIST_BLOG: ${rel} missing descriptive cover alt`)
+      }
+      if (!html.includes(`srcset="${coverSmallRel} 640w, ${coverRel} 1600w"`)) {
+        fail(`DIST_BLOG: ${rel} missing responsive cover srcset`)
+      }
+      const postCoverImg = [...html.matchAll(/<img\b[^>]*>/g)]
+        .map((match) => match[0])
+        .find((tag) => tag.includes(`src="${coverRel}"`))
+      if (!postCoverImg) {
+        fail(`DIST_BLOG: ${rel} missing post cover image tag`)
+      } else {
+        if (!postCoverImg.includes(`sizes="${BLOG_POST_COVER_SIZES}"`)) {
+          fail(`DIST_BLOG: ${rel} post cover sizes drift`)
+        }
+        const expectedAlt = blogCoverAlt(locale, post.slug)
+        if (!postCoverImg.includes(`alt="${expectedAlt}"`)) {
+          fail(`DIST_BLOG: ${rel} post cover alt drift`)
+        }
+      }
+      if (!html.includes('width="1600"') || !html.includes('height="900"')) {
+        fail(`DIST_BLOG: ${rel} missing cover dimensions`)
+      }
+      const markdownFile = path.join(DIST, copy.htmlDir, `${post.slug}.md`)
+      const sourceMarkdown = path.join(ROOT, copy.htmlDir, `${post.slug}.md`)
+      if (!fs.existsSync(markdownFile)) {
+        fail(`DIST_BLOG_MD: missing ${copy.htmlDir}/${post.slug}.md`)
+      } else if (!fs.existsSync(sourceMarkdown)) {
+        fail(`DIST_BLOG_MD: missing source ${copy.htmlDir}/${post.slug}.md`)
+      } else if (!fs.readFileSync(markdownFile).equals(fs.readFileSync(sourceMarkdown))) {
+        fail(`DIST_BLOG_MD: ${copy.htmlDir}/${post.slug}.md does not match its source file`)
+      }
+      const relatedSection = html.match(
+        /<section[^>]*class="post-related"[^>]*>([\s\S]*?)<\/section>/,
+      )
+      if (!relatedSection) {
+        fail(`DIST_BLOG_LINKS: ${rel} missing related posts section`)
+      } else {
+        const renderedRelated = [...relatedSection[1].matchAll(/<a\b[^>]*>/g)]
+          .map((match) => match[0])
+          .filter((tag) => tag.includes('post-related-link'))
+          .map((tag) => tag.match(/\bhref="([^"]+)"/)?.[1])
+          .filter(Boolean)
+        const expectedRelated = (post.related ?? []).map(
+          (relatedSlug) => `${copy.index}${relatedSlug}`,
+        )
+        if (JSON.stringify(renderedRelated) !== JSON.stringify(expectedRelated)) {
+          fail(
+            `DIST_BLOG_LINKS: ${rel} related section links drift (${renderedRelated.join(', ')})`,
+          )
+        }
+        const bodyStartIndex = html.indexOf('<div class="post-body">')
+        const navIndex = html.indexOf('class="post-nav"', bodyStartIndex)
+        const postBodyHtml =
+          bodyStartIndex >= 0
+            ? html.slice(bodyStartIndex, navIndex >= 0 ? navIndex : undefined)
+            : ''
+        for (const href of expectedRelated) {
+          if (postBodyHtml.includes(`href="${href}"`)) {
+            fail(`DIST_BLOG_LINKS: ${rel} related link ${href} repeated in post body`)
+          }
+        }
+      }
+      const bodyStart = html.indexOf('<div class="post-body">')
+      const firstParagraph =
+        bodyStart >= 0 ? html.slice(bodyStart).match(/<p[^>]*>([\s\S]*?)<\/p>/) : null
+      if (!firstParagraph) {
+        fail(`DIST_BLOG: ${rel} missing first paragraph`)
+      } else {
+        const paragraphText = firstParagraph[1]
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&[a-z#0-9]+;/gi, ' ')
+          .toLowerCase()
+        const paragraphTokens = paragraphText.match(/[\p{L}\p{N}]+/gu) ?? []
+        const titleTokens = (post.title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+          (token) => token.length >= 2 && !TITLE_STOPWORDS.has(token),
+        )
+        const matches = titleTokens.filter((token) =>
+          paragraphTokens.some((word) => {
+            if (token === word) return true
+            if (/^\d+$/.test(token)) return false
+            if (token.length < 4 || word.length < 4) return false
+            return token.slice(0, 4) === word.slice(0, 4)
+          }),
+        )
+        const required = Math.min(2, titleTokens.length)
+        if (matches.length < required) {
+          fail(
+            `DIST_BLOG: ${rel} first paragraph does not answer the title (matched ${matches.join(', ')})`,
+          )
+        }
+      }
       for (const [assetRel, w, h, maxBytes] of [
         [coverRel, 1600, 900, COVER_MAX_BYTES],
+        [coverSmallRel, 640, 360, COVER_SMALL_MAX_BYTES],
         [previewRel, 1200, 630, PREVIEW_MAX_BYTES],
       ]) {
         const assetFile = path.join(DIST, assetRel.replace(/^\/+/, ''))
@@ -1151,6 +1447,42 @@ function checkBlogPages() {
       }
       const items = [...rss.matchAll(/<item>/g)].length
       if (items !== posts.length) fail(`BLOG_RSS: ${copy.rss} expected ${posts.length} items, found ${items}`)
+    }
+  }
+  checkBlogLocaleParity()
+}
+
+function checkBlogLocaleParity() {
+  for (const slug of BLOG_POSTS.en.map((post) => post.slug)) {
+    const en = BLOG_POSTS.en.find((post) => post.slug === slug)
+    const tr = BLOG_POSTS.tr.find((post) => post.slug === slug)
+    if (!en || !tr) {
+      fail(`BLOG_PARITY: missing EN or TR post for ${slug}`)
+      continue
+    }
+    for (const field of ['date', 'updated', 'readingMinutes']) {
+      if (en[field] !== tr[field]) {
+        fail(`BLOG_PARITY: ${slug} ${field} differs between EN and TR`)
+      }
+    }
+    const bodyOf = (file) =>
+      fs
+        .readFileSync(file, 'utf8')
+        .split(/^---[ \t]*$/m)
+        .slice(2)
+        .join('---')
+    const enSource = bodyOf(path.join(ROOT, 'blog', `${slug}.md`))
+    const trSource = bodyOf(path.join(ROOT, 'tr', 'blog', `${slug}.md`))
+    for (const [label, pattern] of [
+      ['fenced code blocks', /^```/gm],
+      ['figures', /<figure\b/g],
+      ['diagrams', /<svg\b/g],
+    ]) {
+      const enCount = (enSource.match(pattern) ?? []).length
+      const trCount = (trSource.match(pattern) ?? []).length
+      if (enCount !== trCount) {
+        fail(`BLOG_PARITY: ${slug} ${label} differ between EN (${enCount}) and TR (${trCount})`)
+      }
     }
   }
 }

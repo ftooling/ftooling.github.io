@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Rust, Düzenleme, Kodlama ajanı]
 ---
 
-Ajanın 12. satırı değiştirmek istiyor, sen az önce değiştirdin. Rust ile yazdığım kodlama ajanı fcode'da o satır düzenlemesi reddedilir.
+Bir satırı, örneğin 12. satırı, ajan okuduktan sonra sen değiştirdiysen, kodlama ajanı fcode oraya eski bilgiyle yazmaz. Satır düzenlemesi, ajanın gördüğü satır numarasını ve kısa kodu taşır; böylece zaten değiştirdiğin satıra yazamaz.
 
-## Her satırın bir parmak izi var
+## fcode her satırı nasıl işaretler?
 
 Ajan bir dosyayı okurken fcode her satırın başına numara ve kısa bir kod koyar. Kod o satırın yazısından üretilir.
 
@@ -21,13 +21,13 @@ Ajan bir dosyayı okurken fcode her satırın başına numara ve kısa bir kod k
 
 Tek bir karakter değişirse kod da değişir. Teknik adı hash, burada SHA-256'nın ilk sekiz karakteri.
 
-## Sadece satır numarası seni yanıltır
+## Neden yalnızca satır numarası yetmez?
 
 Numaralar kayar. Dosyanın en üstüne tek satır eklersen altındaki her şey bir aşağı iner.
 
 Yalnızca "12. satırı değiştir" diyen bir ajan artık yanlış yere vurur. Kod bunu yakalar, çünkü 12. satırda başka bir yazı vardır.
 
-## Ajan o kodu geri söylemek zorunda
+## Ajan okuduğu satırı nasıl doğrular?
 
 Bir satırı değiştirmek isteyen ajan numarayı ve kodu geri gönderir. fcode yazmadan önce dosyayı tekrar okuyup karşılaştırır.
 

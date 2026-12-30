@@ -1,14 +1,14 @@
 ---
 layout: post
 title: kill komutu Ubuntu'da oturumumu bitirdi
-description: "Ubuntu 24.04'te fcode 1.0.5 ile 1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor."
+description: "Ubuntu 24.04'te fcode 1.0.5-1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor."
 date: 2026-12-31
 updated: 2026-12-31
 readingMinutes: 3
 tags: [Rust, Linux, Güvenilirlik]
 ---
 
-fcode içinde küçük bir yardımcı sunucuyu kapattım ve bütün oturumum onunla bitti. fcode, geliştirdiğim kodlama ajanı; Linux'ta 1.0.5 ile 1.0.9 arasındaki sürümlerde kapanan bir MCP sunucusu ya da eklenti zaman aşımı, aynı kullanıcının başka süreçlerini sonlandırabiliyordu.
+fcode içinde küçük bir yardımcı sunucuyu kapattım ve bütün oturumum onunla bitti. fcode, geliştirdiğim kodlama ajanı; 1.0.5 ile 1.0.9 arasındaki sürümlerde eski sonlandırma kodu Ubuntu 24.04'te harici kill programını bir çocuk grubunu durdurmak için çağırıyordu, o sürüm ise isteği yanlış okuyordu.
 
 ## Eksi işareti bütün grubu ister
 

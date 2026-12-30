@@ -2708,16 +2708,43 @@ body.menu-open {
   object-fit: cover;
 }
 
+.blog-cover-link {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 160ms var(--ft-ease);
+}
+
+.blog-cover-link:hover {
+  border-color: var(--ft-accent);
+}
+
+.blog-cover-link img {
+  transition: transform 220ms var(--ft-ease), opacity 220ms var(--ft-ease);
+}
+
+.blog-cover-link:hover img {
+  transform: scale(1.03);
+  opacity: 0.88;
+}
+
 .blog-featured-cover {
-  margin-bottom: 1.2rem;
+  margin-bottom: 0;
+}
+
+.blog-featured-cover img {
+  max-height: 200px;
 }
 
 .blog-card-cover {
   margin-bottom: 0.9rem;
 }
 
+.blog-card-cover img {
+  max-height: 180px;
+}
+
 .post-cover {
-  margin: 1.5rem 0 0;
+  margin: 0.75rem 0 0;
   border: 1px solid var(--ft-border);
   border-radius: 8px;
   overflow: hidden;
@@ -2728,6 +2755,7 @@ body.menu-open {
   display: block;
   width: 100%;
   height: auto;
+  max-height: 320px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
@@ -2781,8 +2809,20 @@ body.menu-open {
 
 .blog-featured-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(1.25rem, 4vw, 3rem);
   align-items: start;
+}
+
+@media (min-width: 900px) {
+  .blog-featured-body {
+    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+  }
+
+  .blog-featured-cover img {
+    max-height: 360px;
+  }
 }
 
 .blog-tags {
@@ -2864,6 +2904,10 @@ body.menu-open {
   margin-bottom: 0.8rem;
 }
 
+.blog-card-title a {
+  transition: color 160ms var(--ft-ease);
+}
+
 .blog-card-title {
   margin: 0.75rem 0 0.65rem;
   font-family: var(--ft-font-display);
@@ -2911,7 +2955,7 @@ body.menu-open {
 }
 
 .post-head {
-  padding-block: clamp(2.25rem, 4.5vw, 3.75rem) clamp(1.5rem, 3vw, 2.25rem);
+  padding-block: clamp(1.25rem, 2.5vw, 2rem) clamp(1rem, 2vw, 1.5rem);
   border-bottom: 1px solid var(--ft-border);
 }
 
@@ -2921,7 +2965,7 @@ body.menu-open {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  margin-bottom: 1.1rem;
+  margin-bottom: 0.65rem;
 }
 
 .post-head-top .kicker {
@@ -2956,7 +3000,7 @@ body.menu-open {
 }
 
 .post-tags-header {
-  margin-bottom: 0.95rem;
+  margin-bottom: 0.55rem;
 }
 
 .post-tag {
@@ -2976,12 +3020,12 @@ body.menu-open {
 }
 
 .post-title {
-  max-width: 24ch;
-  margin-bottom: 1rem;
+  max-width: 30ch;
+  margin-bottom: 0.55rem;
   font-family: var(--ft-font-display);
-  font-size: clamp(2.05rem, 4.7vw, 3.55rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
   font-weight: 800;
-  line-height: 1.03;
+  line-height: 1.05;
   letter-spacing: -0.038em;
   color: var(--ft-text-1);
   text-wrap: balance;
@@ -2989,9 +3033,9 @@ body.menu-open {
 
 .post-dek {
   max-width: 68ch;
-  margin-bottom: 1.25rem;
-  font-size: clamp(1.02rem, 1.3vw, 1.17rem);
-  line-height: 1.62;
+  margin-bottom: 0.7rem;
+  font-size: clamp(0.98rem, 1.2vw, 1.08rem);
+  line-height: 1.55;
   color: var(--ft-text-2);
 }
 
@@ -3026,7 +3070,7 @@ body.menu-open {
   gap: clamp(2rem, 5vw, 4.5rem);
   align-items: start;
   justify-content: center;
-  padding-block: clamp(2rem, 4vw, 3.25rem) clamp(2rem, 4vw, 3rem);
+  padding-block: clamp(1.25rem, 2.5vw, 2rem) clamp(2rem, 4vw, 3rem);
 }
 
 .post-main {
@@ -3617,6 +3661,54 @@ html[lang^='tr'] .post-body div[class*='language-'] > button.copy.copied::after 
   border-top: 1px solid var(--ft-border);
 }
 
+.post-related {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ft-border);
+}
+
+.post-related-title {
+  margin: 0 0 0.75rem;
+  color: var(--ft-text-3);
+}
+
+.post-related-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.post-related-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--ft-border);
+  border-radius: 6px;
+  background: var(--ft-bg-alt);
+  text-decoration: none;
+  transition: border-color 160ms var(--ft-ease);
+}
+
+.post-related-link:hover,
+.post-related-link:focus-visible {
+  border-color: var(--ft-accent);
+  text-decoration: none;
+}
+
+.post-related-link-title {
+  font-family: var(--ft-font-display);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ft-text-1);
+}
+
+.post-related-link-dek {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ft-text-3);
+}
+
 @media (max-width: 1080px) {
   .post-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -3636,8 +3728,87 @@ html[lang^='tr'] .post-body div[class*='language-'] > button.copy.copied::after 
   }
 }
 
+@media (min-width: 761px) and (max-height: 760px) {
+  .post-head {
+    padding-block: 1rem 0.9rem;
+  }
+
+  .post-title {
+    max-width: 42ch;
+  }
+
+  .post-cover img {
+    max-height: 240px;
+  }
+}
+
 @media (max-width: 760px) {
   .blog-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .blog-card {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas:
+      "cover meta"
+      "cover title"
+      "tags tags"
+      "dek dek"
+      "read read";
+    column-gap: 0.9rem;
+    row-gap: 0.35rem;
+    align-items: start;
+  }
+
+  .blog-card-cover {
+    grid-area: cover;
+    width: 96px;
+    height: 96px;
+    max-height: none;
+    margin-bottom: 0;
+  }
+
+  .blog-card-cover img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: 1 / 1;
+  }
+
+  .blog-card-meta {
+    grid-area: meta;
+    margin-bottom: 0;
+  }
+
+  .blog-card .blog-tags {
+    grid-area: tags;
+    margin-top: 0.45rem;
+  }
+
+  .blog-card-title {
+    grid-area: title;
+    margin: 0;
+  }
+
+  .blog-card-dek {
+    grid-area: dek;
+  }
+
+  .blog-card .blog-read-link {
+    grid-area: read;
+    padding-top: 0.5rem;
+  }
+
+  .post-head {
+    padding-block: 0.95rem 0.85rem;
+  }
+
+  .post-cover img {
+    max-height: 200px;
+  }
+
+  .post-related-links {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -3660,8 +3831,12 @@ html[lang^='tr'] .post-body div[class*='language-'] > button.copy.copied::after 
 
 @media (prefers-reduced-motion: reduce) {
   .blog-card,
+  .blog-card-title a,
+  .blog-cover-link,
+  .blog-cover-link img,
   .post-nav-link,
-  .post-cta-copy {
+  .post-cta-copy,
+  .post-related-link {
     transition: none;
   }
 }

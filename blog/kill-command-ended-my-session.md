@@ -1,14 +1,14 @@
 ---
 layout: post
 title: The kill command ended my session on Ubuntu
-description: "On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. Version 1.0.10 keeps the stop inside the child group."
+description: "On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. 1.0.10 keeps the stop inside the child group."
 date: 2026-12-31
 updated: 2026-12-31
 readingMinutes: 3
 tags: [Rust, Linux, Reliability]
 ---
 
-I closed a small helper server inside fcode and my whole session ended with it. fcode is the coding agent I build, and on Linux versions 1.0.5 to 1.0.9 a closed MCP server or a plugin timeout could end other processes of the same user.
+I closed a small helper server inside fcode and my whole session ended with it. fcode is the coding agent I build, and in versions 1.0.5 to 1.0.9 the old teardown asked the external kill program to stop a child group on Ubuntu 24.04, where that version read the request wrong.
 
 ## The minus sign asks for the whole group
 
