@@ -6,7 +6,12 @@ import { computed } from 'vue'
 import { useData } from 'vitepress'
 import Icon from './Icon.vue'
 import postsByLocale from '../data/blog-posts.json'
-import { blogCoverAlt, blogCoverPath, blogCoverSmallPath } from '../../scripts/blog-assets.mjs'
+import {
+  BLOG_CARD_SIZES,
+  BLOG_FEATURED_SIZES,
+  blogCoverPath,
+  blogCoverSmallPath,
+} from '../../scripts/blog-assets.mjs'
 import type { Locale } from './copy'
 
 interface BlogPostSummary {
@@ -68,10 +73,6 @@ function coverSrcset(post: BlogPostSummary): string {
   return `${blogCoverSmallPath(locale.value, post.slug)} 640w, ${coverUrl(post)} 1600w`
 }
 
-function coverAlt(post: BlogPostSummary): string {
-  return blogCoverAlt(locale.value, post.slug)
-}
-
 function formatDate(iso: string): string {
   const date = new Date(`${iso}T00:00:00Z`)
   return new Intl.DateTimeFormat(locale.value === 'tr' ? 'tr-TR' : 'en-US', {
@@ -118,8 +119,8 @@ function formatDate(iso: string): string {
             <img
               :src="coverUrl(featured)"
               :srcset="coverSrcset(featured)"
-              sizes="(min-width: 900px) 44vw, calc(100vw - 3rem)"
-              :alt="coverAlt(featured)"
+              :sizes="BLOG_FEATURED_SIZES"
+              alt=""
               width="1600"
               height="900"
               loading="eager"
@@ -158,8 +159,8 @@ function formatDate(iso: string): string {
             <img
               :src="coverUrl(post)"
               :srcset="coverSrcset(post)"
-              sizes="(min-width: 761px) 50vw, 96px"
-              :alt="coverAlt(post)"
+              :sizes="BLOG_CARD_SIZES"
+              alt=""
               width="1600"
               height="900"
               loading="lazy"
