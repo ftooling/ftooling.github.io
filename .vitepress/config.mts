@@ -6,6 +6,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { COPY } from './theme/copy.ts'
+import {
+  PRODUCT_PAGES,
+  PRODUCT_SLUGS,
+  productPagePath,
+} from './data/product-pages.mjs'
 import { blogCoverPath, blogPreviewAlt, blogPreviewPath } from '../scripts/blog-assets.mjs'
 
 interface ReleaseMeta {
@@ -190,6 +195,146 @@ function blogPostingPublisher() {
     name: 'ftooling',
     url: SITE,
   }
+}
+
+function productRoute(relativePath: string) {
+  const match = relativePath.match(/^(tr\/)?([a-z-]+)\/index\.md$/)
+  if (!match) return null
+  const locale: BlogLocale = match[1] ? 'tr' : 'en'
+  const slug = match[2]
+  if (!PRODUCT_SLUGS.includes(slug)) return null
+  return { slug, locale }
+}
+
+function productAlternates(slug: string, locale: BlogLocale) {
+  const enPath = productPagePath(slug, 'en')
+  const trPath = productPagePath(slug, 'tr')
+  return {
+    canonical: `${SITE}${locale === 'tr' ? trPath : enPath}`,
+    en: `${SITE}${enPath}`,
+    tr: `${SITE}${trPath}`,
+    xDefault: `${SITE}${enPath}`,
+  }
+}
+
+function productImages(slug: string, locale: BlogLocale) {
+  return [
+    {
+      '@type': 'ImageObject',
+      url: `${SITE}/og/${slug}-og-${locale}.png`,
+      width: 1200,
+      height: 630,
+    },
+  ]
+}
+
+function buildProductStructuredData(slug: string, locale: BlogLocale) {
+  const page = PRODUCT_PAGES[slug]
+  const copy = page[locale]
+  const isTr = locale === 'tr'
+  const lang = isTr ? 'tr-TR' : 'en-US'
+  const alternates = productAlternates(slug, locale)
+  const software: Record<string, unknown> = {
+    '@type': 'SoftwareApplication',
+    '@id': `${alternates.canonical}#software`,
+    name: slug,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: page.operatingSystem,
+    description: copy.metaDescription,
+    url: alternates.canonical,
+    mainEntityOfPage: alternates.canonical,
+    downloadUrl: page.downloadUrl,
+    releaseNotes: page.releaseUrl,
+    softwareVersion: '0.1.0',
+    license: SOFTWARE_LICENSE,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    codeRepository: page.repo,
+    image: productImages(slug, locale),
+    author: { '@id': `${SITE}/#organization` },
+    publisher: { '@id': `${SITE}/#organization` },
+  }
+  if (page.trackMcpUrl) {
+    software.sameAs = [page.trackMcpUrl]
+  }
+  const breadcrumb = {
+    '@type': 'BreadcrumbList',
+    '@id': `${alternates.canonical}#breadcrumb`,
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: isTr ? 'Ana sayfa' : 'Home',
+        item: isTr ? `${SITE}/tr/` : `${SITE}/`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: slug,
+        item: alternates.canonical,
+      },
+    ],
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      organizationNode(),
+      websiteNode(COPY[locale].meta.description, lang),
+      software,
+      breadcrumb,
+    ],
+  }
+}
+
+function buildProductHead(relativePath: string): HeadConfig[] {
+  const route = productRoute(relativePath)
+  if (!route) throw new Error(`missing product route for ${relativePath}`)
+  const { slug, locale } = route
+  const page = PRODUCT_PAGES[slug]
+  const copy = page[locale]
+  const isTr = locale === 'tr'
+  const alternates = productAlternates(slug, locale)
+  const ogImage = `${SITE}/og/${slug}-og-${locale}.png`
+  const head: HeadConfig[] = [
+    ['meta', { name: 'robots', content: 'index, follow, max-image-preview:large' }],
+    ['link', { rel: 'canonical', href: alternates.canonical }],
+    ['link', { rel: 'alternate', hreflang: 'en', href: alternates.en }],
+    ['link', { rel: 'alternate', hreflang: 'tr', href: alternates.tr }],
+    ['link', { rel: 'alternate', hreflang: 'x-default', href: alternates.xDefault }],
+    ['link', { rel: 'describedby', href: '/llms.txt' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'ftooling' }],
+    ['meta', { property: 'og:title', content: copy.metaTitle }],
+    ['meta', { property: 'og:description', content: copy.metaDescription }],
+    ['meta', { property: 'og:url', content: alternates.canonical }],
+    ['meta', { property: 'og:locale', content: COPY[locale].meta.ogLocale }],
+    ['meta', { property: 'og:locale:alternate', content: isTr ? 'en_US' : 'tr_TR' }],
+    ['meta', { property: 'og:image', content: ogImage }],
+    ['meta', { property: 'og:image:secure_url', content: ogImage }],
+    ['meta', { property: 'og:image:type', content: 'image/png' }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:image:alt', content: copy.ogImageAlt }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:title', content: copy.metaTitle }],
+    ['meta', { name: 'twitter:description', content: copy.metaDescription }],
+    ['meta', { name: 'twitter:image', content: ogImage }],
+    ['meta', { name: 'twitter:image:alt', content: copy.ogImageAlt }],
+    ['script', { type: 'application/ld+json' }, JSON.stringify(buildProductStructuredData(slug, locale))],
+  ]
+  if (isTr) {
+    head.push([
+      'link',
+      {
+        rel: 'preload',
+        href: '/fonts/archivo-latin-ext-wght-normal.woff2',
+        as: 'font',
+        type: 'font/woff2',
+        crossorigin: '',
+      },
+    ])
+  }
+  return head
 }
 
 function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) {
@@ -422,7 +567,7 @@ const themeInit = `(function(){try{var t=localStorage.getItem('ft-theme');if(t!=
 // remembers Turkish; visiting an EN portal or blog URL remembers English. Only
 // the bare root "/" honors a stored Turkish preference; explicit URLs (including
 // bookmarks and crawlers) are never redirected away.
-const localeMemory = `(function(){try{var k='ftooling-locale',p=location.pathname;var s=localStorage.getItem(k);if(p==='/'&&s==='tr'){location.replace('/tr/'+location.search+location.hash);return;}if(p==='/tr'||p.indexOf('/tr/')===0){localStorage.setItem(k,'tr');}else if(p==='/'||p.indexOf('/blog/')===0){localStorage.setItem(k,'en');}}catch(e){}})();`
+const localeMemory = `(function(){try{var k='ftooling-locale',p=location.pathname;var s=localStorage.getItem(k);if(p==='/'&&s==='tr'){location.replace('/tr/'+location.search+location.hash);return;}if(p==='/tr'||p.indexOf('/tr/')===0){localStorage.setItem(k,'tr');}else if(p==='/'||p.indexOf('/blog/')===0||/^\\/(fsecurity|fmath|freverse|vertical-template)(\\/|$)/.test(p)){localStorage.setItem(k,'en');}}catch(e){}})();`
 
 // Official Microsoft Clarity inline loader for project zyxkvr3xge. The loader
 // only queues calls and injects the tag script from https://www.clarity.ms
@@ -460,7 +605,12 @@ export default defineConfig({
   },
   transformPageData(pageData) {
     const rel = pageData.relativePath
-    if (rel === 'blog/index.md' || rel === 'tr/blog/index.md') {
+    const product = productRoute(rel)
+    if (product) {
+      const copy = PRODUCT_PAGES[product.slug][product.locale]
+      pageData.title = copy.metaTitle
+      pageData.description = copy.metaDescription
+    } else if (rel === 'blog/index.md' || rel === 'tr/blog/index.md') {
       const locale: BlogLocale = rel.startsWith('tr/') ? 'tr' : 'en'
       pageData.title = BLOG_TITLE[locale]
       pageData.description = BLOG_DESCRIPTION[locale]
@@ -515,6 +665,9 @@ export default defineConfig({
     const rel = pageData.relativePath
     if (rel === '404.md') {
       return [['meta', { name: 'robots', content: 'noindex, follow' }]]
+    }
+    if (productRoute(rel)) {
+      return buildProductHead(rel)
     }
     if (rel.startsWith('blog/') || rel.startsWith('tr/blog/')) {
       return buildBlogHead(rel)

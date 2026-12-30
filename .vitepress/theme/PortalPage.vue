@@ -22,6 +22,7 @@ import {
   type ReleaseInfo,
 } from './release'
 import postsByLocale from '../data/blog-posts.json'
+import { PRODUCT_SLUGS, productPagePath } from '../data/product-pages.mjs'
 import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
 
 interface BlogPostSummary {
@@ -501,6 +502,17 @@ onBeforeUnmount(() => {
               <p>{{ addon.sentence }}</p>
             </a>
           </div>
+          <nav class="addon-pages" :aria-label="copy.addons.pagesLabel">
+            <a
+              v-for="slug in PRODUCT_SLUGS"
+              :key="slug"
+              class="addon-page-link"
+              :href="productPagePath(slug, locale)"
+              :data-product-page="slug"
+            >
+              {{ slug }}
+            </a>
+          </nav>
         </div>
       </section>
 

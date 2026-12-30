@@ -15,6 +15,7 @@ import {
   BLOG_POST_COVER_SIZES,
   blogCoverAlt,
 } from '../scripts/blog-assets.mjs'
+import { PRODUCT_SLUGS, productPagePath } from '../.vitepress/data/product-pages.mjs'
 
 const ORIGIN = 'http://127.0.0.1:4175'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -183,6 +184,19 @@ async function brokenImages(page) {
       await new Promise((resolve) => setTimeout(resolve, 25))
     }
     window.scrollTo(0, 0)
+    // A fast scroll sweep can pass a lazy image before the browser starts its
+    // request. Force pending images to load so a broken one never hides.
+    for (const image of [...document.images]) {
+      if (image.complete) continue
+      image.loading = 'eager'
+      await Promise.race([
+        new Promise((resolve) => {
+          image.addEventListener('load', resolve, { once: true })
+          image.addEventListener('error', resolve, { once: true })
+        }),
+        new Promise((resolve) => setTimeout(resolve, 10000)),
+      ])
+    }
   })
   await page.waitForFunction(() => [...document.images].every((image) => image.complete), undefined, {
     timeout: 15000,
@@ -755,6 +769,35 @@ test('mobile menu toggles with keyboard, locks scroll, and stays inside 390px', 
   expectClean(tracker)
 })
 
+test('product mobile menu returns focus on Escape and locale links remember the choice', async ({
+  page,
+}) => {
+  const tracker = trackPage(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${ORIGIN}/fsecurity/`, { waitUntil: 'networkidle' })
+  const toggle = page.locator('.menu-toggle')
+  await toggle.click()
+  await expect(page.locator('#mobile-menu')).toBeVisible()
+  const firstLink = page.locator('#mobile-menu a').first()
+  await firstLink.focus()
+  await expect(firstLink).toBeFocused()
+  await expect(toggle).not.toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#mobile-menu')).toBeHidden()
+  await expect(toggle).toBeFocused()
+
+  await toggle.click()
+  await page.locator('#mobile-menu a[href="/tr/fsecurity/"]').click()
+  await page.waitForURL(`${ORIGIN}/tr/fsecurity/`)
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('tr')
+
+  await toggle.click()
+  await page.locator('#mobile-menu a[href="/fsecurity/"]').click()
+  await page.waitForURL(`${ORIGIN}/fsecurity/`)
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('en')
+  expectClean(tracker)
+})
+
 for (const viewport of VIEWPORTS) {
   test(`layout matrix ${viewport.width}x${viewport.height}: locales, themes, fonts, marks, console`, async ({
     browser,
@@ -1137,6 +1180,31 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
     const body = await result.text()
     for (const needle of needles) expect(body, `${file} missing ${needle}`).toContain(needle)
     if (file === 'robots.txt') {
+      const contentSignal = 'Content-Signal: search=yes, ai-input=yes, ai-train=no'
+      const blocks = body
+        .split(/\n\s*\n/)
+        .map((block) =>
+          block
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line && !line.startsWith('#')),
+        )
+      for (const lines of blocks) {
+        if (
+          lines.some((line) => line.startsWith('Content-Signal:')) &&
+          !lines.some((line) => line.startsWith('User-agent:'))
+        ) {
+          throw new Error('robots.txt Content-Signal must be inside a User-agent group')
+        }
+      }
+      const groups = blocks
+        .map((lines) => ({
+          agents: lines
+            .filter((line) => line.startsWith('User-agent:'))
+            .map((line) => line.slice('User-agent:'.length).trim()),
+          rules: lines.filter((line) => !line.startsWith('User-agent:')),
+        }))
+        .filter((group) => group.agents.length > 0)
       for (const agent of ['*', 'Googlebot', 'Bingbot', 'Applebot', 'Yandex']) {
         expect(body, `robots.txt ${agent} must block Markdown alternates`).toContain(
           `User-agent: ${agent}\nDisallow: /*.md$\nAllow: /`,
@@ -1158,9 +1226,36 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
           new RegExp(`User-agent: ${agent.replace('-', '\\-')}\\nDisallow:`),
         )
       }
+      for (const agent of [
+        '*',
+        'Googlebot',
+        'Bingbot',
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'PerplexityBot',
+        'Perplexity-User',
+        'Claude-SearchBot',
+        'Claude-User',
+        'GPTBot',
+        'ClaudeBot',
+        'Google-Extended',
+        'Applebot',
+        'Yandex',
+      ]) {
+        const group = groups.find((item) => item.agents.includes(agent))
+        expect(group, `robots.txt missing group for ${agent}`).toBeTruthy()
+        if (!group) continue
+        expect(group.rules, `robots.txt ${agent} group missing Content-Signal`).toContain(
+          contentSignal,
+        )
+      }
     }
     if (file === 'sitemap.xml') {
       const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
+      const expectedProductLocs = PRODUCT_SLUGS.flatMap((slug) => [
+        `https://ftooling.dev${productPagePath(slug, 'en')}`,
+        `https://ftooling.dev${productPagePath(slug, 'tr')}`,
+      ])
       expect(locs.sort()).toEqual([
         'https://ftooling.dev/',
         'https://ftooling.dev/blog/',
@@ -1168,13 +1263,15 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+        ...expectedProductLocs.filter((loc) => !loc.includes('/tr/')).sort(),
         'https://ftooling.dev/tr/',
         'https://ftooling.dev/tr/blog/',
         'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
-      ])
+        ...expectedProductLocs.filter((loc) => loc.includes('/tr/')).sort(),
+      ].sort())
       expect(body).not.toContain('README')
       const urlBlocks = [...body.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1])
       for (const block of urlBlocks) {

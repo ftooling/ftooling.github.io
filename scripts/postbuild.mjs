@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { buildLlmsFull } from './llms-full.mjs'
 import { buildBlogRss } from './blog-rss.mjs'
 import { buildSitemap } from './sitemap.mjs'
+import { PRODUCT_PAGES, PRODUCT_SLUGS, productPagePath } from '../.vitepress/data/product-pages.mjs'
 import {
   COVER_MAX_BYTES,
   COVER_SMALL_MAX_BYTES,
@@ -159,6 +160,22 @@ const indexNowKeys = fs
   .filter((name) => /^[a-f0-9]{32}\.txt$/.test(name))
 if (indexNowKeys.length !== 1) fail(`expected exactly one IndexNow key file, found ${indexNowKeys.length}`)
 
+const productRequired = []
+for (const slug of PRODUCT_SLUGS) {
+  for (const locale of ['en', 'tr']) {
+    productRequired.push(
+      `${productPagePath(slug, locale).replace(/^\/+/, '')}index.html`,
+      `og/${slug}-og-${locale}.png`,
+    )
+  }
+  productRequired.push(
+    `marks/${slug}-mark-on-dark.svg`,
+    `marks/${slug}-mark-on-light.svg`,
+  )
+  const page = PRODUCT_PAGES[slug]
+  if (!page.repo || !page.releaseUrl) fail(`product metadata missing repo or release for ${slug}`)
+}
+
 const required = [
   'index.html',
   'tr/index.html',
@@ -181,12 +198,14 @@ const required = [
   'icon-192.png',
   'icon-512.png',
   'marks/ftooling-mark-on-dark.svg',
+  'marks/ftooling-mark-on-light.svg',
   'fonts/archivo-latin-wght-normal.woff2',
   'demo/card/desktop-sessions.webp',
   'demo/home/diff-dark.webp',
   'demo/home/mission-dark.webp',
   'demo/home/session-dark.webp',
   'demo/home/session-light.webp',
+  ...productRequired,
 ]
 for (const rel of required) {
   if (!fs.existsSync(path.join(DIST, rel))) fail(`missing dist/${rel}`)
@@ -196,6 +215,14 @@ const sitemap = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8')
 if (!sitemap.includes('<loc>https://ftooling.dev/</loc>')) fail('sitemap missing EN root')
 if (!sitemap.includes('<loc>https://ftooling.dev/tr/</loc>')) fail('sitemap missing TR root')
 if (!sitemap.includes('<loc>https://ftooling.dev/tr/blog/</loc>')) fail('sitemap missing TR blog')
+for (const slug of PRODUCT_SLUGS) {
+  for (const locale of ['en', 'tr']) {
+    const pathname = productPagePath(slug, locale)
+    if (!sitemap.includes(`<loc>https://ftooling.dev${pathname}</loc>`)) {
+      fail(`sitemap missing product page ${pathname}`)
+    }
+  }
+}
 if (!sitemap.includes('hreflang="x-default"')) fail('sitemap missing x-default alternates')
 if (!sitemap.includes('<lastmod>')) fail('sitemap missing lastmod')
 

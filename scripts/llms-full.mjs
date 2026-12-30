@@ -38,6 +38,10 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 - fcode benchmarks: ${SITE}/fcode/benchmarks (TR: ${SITE}/fcode/tr/benchmarks)
 - fcode security: ${SITE}/fcode/security
 - fcode standards: ${SITE}/fcode/standards (TR: ${SITE}/fcode/tr/standards)
+- fsecurity product page: ${SITE}/fsecurity/ (TR: ${SITE}/tr/fsecurity/)
+- fmath product page: ${SITE}/fmath/ (TR: ${SITE}/tr/fmath/)
+- freverse product page: ${SITE}/freverse/ (TR: ${SITE}/tr/freverse/)
+- vertical-template product page: ${SITE}/vertical-template/ (TR: ${SITE}/tr/vertical-template/)
 - llms.txt index: ${SITE}/llms.txt
 - Sitemaps: ${SITE}/sitemap.xml and ${SITE}/fcode/sitemap.xml
 - Brand repository: https://github.com/ftooling/brand
@@ -181,6 +185,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Evidence ledger: deterministic dedup key sha256(module|asset|location|title), proof hashes, redaction before storage, SQLite plus append-only evidence.jsonl, deterministic Markdown, SARIF 2.1.0, and HackerOne-style draft exports. Reports are drafts for human review and are never submitted automatically.
 - Interfaces: fsecurity CLI, 10 schema-locked MCP tools, four declarative panels (scope_guard_status, findings_table, attack_surface, report_actions), and an fcode Vertical Pack v2 manifest with /sec-audit (plan), /hack (ask), and /bounty (ask) modes.
 - Brand: Signal Amber #F59E0B (dark ink #FBB43B, light ink #B45309); audit wedge signature in the mark; playful wordmark f*cksecurity exists only as a UI reveal.
+- Product page: ${SITE}/fsecurity/ (TR: ${SITE}/tr/fsecurity/)
 - Add-on overview: ${SITE}/#addons (TR: ${SITE}/tr/#addons)
 
 ## fmath: v0.1.0 Linux preview release
@@ -191,6 +196,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Known v0.1.0 limit: Interval::pow_u32 repeats interval multiplication and can leave a negative lower bound for an even power of an interval that straddles zero; interval bounds are a bounded helper, not a formal proof.
 - Interfaces: fmath CLI, 11 schema-locked MCP tools, four declarative panels (proof_status_badge, proof_goals, claim_ledger, qed_actions), and an fcode Vertical Pack v2 manifest with /math and /prove modes.
 - Brand: Proof Cobalt #3B82F6 (dark ink #6BA3FF, light ink #1D5FD0); proof slash signature in the mark; playful wordmark f*ckmath exists only as a UI reveal.
+- Product page: ${SITE}/fmath/ (TR: ${SITE}/tr/fmath/)
 - Add-on overview: ${SITE}/#addons (TR: ${SITE}/tr/#addons)
 
 ## vertical-template: v0.1.0 source release template
@@ -198,6 +204,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Status: public repository at https://github.com/ftooling/vertical-template, AGPL-3.0-or-later. The v0.1.0 source release at https://github.com/ftooling/vertical-template/releases/tag/v0.1.0 has no binary assets; hydrate a new vertical with Rust 1.90+ and the checked-in Python script.
 - Scope: reusable starter for new fcode verticals with vertical-core identity and panel wire contract, rmcp 3.14 stdio server, SHA-256 schema-lock tests, validated fcode-plugin.toml v2 manifest, hydration script, and Steel Slate defaults (#64748B, dark ink #94A3B8, light ink #475569) with WCAG AA contrast checks.
 - Brand: Steel Slate #64748B; stacked template bars signature in the mark.
+- Product page: ${SITE}/vertical-template/ (TR: ${SITE}/tr/vertical-template/)
 
 ## freverse: v0.1.0 Linux preview release
 
@@ -207,6 +214,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Known v0.1.0 limit: use a local filesystem with SQLite WAL; a non-WAL ledger path hit a 14.48 s timeout on ext4 in local QA versus 20 ms on tmpfs, and network shares are unsupported.
 - Interfaces: freverse CLI, 10 schema-locked MCP tools, four declarative panels (binary_status, sections_entropy, findings_notes, reverse_actions), and an fcode Vertical Pack v2 manifest with /reverse (plan) and /decompile (ask) modes.
 - Brand: Acid Lime #84CC16 (dark ink #A3E635, light ink #4D7C0F); reverse chevron signature in the mark; playful wordmark f*ckreverse exists only as a UI reveal.
+- Product page: ${SITE}/freverse/ (TR: ${SITE}/tr/freverse/)
 - Add-on overview: ${SITE}/#addons (TR: ${SITE}/tr/#addons)
 
 ## Engineering blog (EN and TR)

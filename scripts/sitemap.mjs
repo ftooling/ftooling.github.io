@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Furkan Köykıran
 
-// Builds /sitemap.xml from one source of truth: the portal locale pairs and the
-// bilingual blog post pairs. Every URL carries bidirectional xhtml:link hreflang
-// alternates (en, tr) plus x-default pointing at the English URL.
+// Builds /sitemap.xml from one source of truth: the portal, product page, and
+// bilingual blog post locale pairs. Every URL carries bidirectional xhtml:link
+// hreflang alternates (en, tr) plus x-default pointing at the English URL.
+
+import { PRODUCT_SLUGS, productPagePath } from '../.vitepress/data/product-pages.mjs'
 
 export const SITE = 'https://ftooling.dev'
 
@@ -29,6 +31,10 @@ export function sitemapGroups(blogPosts) {
   const groups = [
     { en: '/', tr: '/tr/', xDefault: '/' },
     { en: '/blog/', tr: '/tr/blog/', xDefault: '/blog/' },
+    ...PRODUCT_SLUGS.map((slug) => {
+      const en = productPagePath(slug, 'en')
+      return { en, tr: productPagePath(slug, 'tr'), xDefault: en }
+    }),
   ]
   for (const post of blogPosts.en) {
     const trPost = trBySlug.get(post.slug)
