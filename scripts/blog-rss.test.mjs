@@ -28,8 +28,8 @@ test('EN and TR post sets keep the same slugs and order', () => {
     posts.en.map((post) => post.slug),
     posts.tr.map((post) => post.slug),
   )
-  assert.equal(posts.en.length, 5)
-  assert.equal(posts.tr.length, 5)
+  assert.equal(posts.en.length, 6)
+  assert.equal(posts.tr.length, 6)
 })
 
 for (const [locale, feed] of Object.entries(FEEDS)) {

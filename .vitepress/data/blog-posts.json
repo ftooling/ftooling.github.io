@@ -12,6 +12,11 @@
         "Rust",
         "Editing",
         "Coding agent"
+      ],
+      "metaTitle": "How does fcode reject stale line edits? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
       ]
     },
     {
@@ -26,6 +31,11 @@
         "Security",
         "Rust",
         "Vertical packs"
+      ],
+      "metaTitle": "How does fsecurity keep a scan in scope? | ftooling",
+      "related": [
+        "os-sandboxing-and-black-box-evals",
+        "one-sqlite-wal-daemon-and-anchored-edits"
       ]
     },
     {
@@ -40,6 +50,11 @@
         "Security",
         "Sandbox",
         "Rust"
+      ],
+      "metaTitle": "How does fcode keep agents away from SSH keys? | ftooling",
+      "related": [
+        "vertical-packs-and-fail-closed-domain-tools",
+        "local-first-rust-coding-agent-architecture"
       ]
     },
     {
@@ -54,6 +69,30 @@
         "Local-first",
         "Rust",
         "Architecture"
+      ],
+      "metaTitle": "What is a local-first Rust coding agent? | ftooling",
+      "related": [
+        "one-sqlite-wal-daemon-and-anchored-edits",
+        "vertical-packs-and-fail-closed-domain-tools"
+      ]
+    },
+    {
+      "slug": "kill-command-ended-my-session",
+      "path": "/blog/kill-command-ended-my-session",
+      "title": "The kill command ended my session on Ubuntu",
+      "description": "On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. 1.0.10 keeps the stop inside the child group.",
+      "date": "2026-12-31",
+      "updated": "2026-12-31",
+      "readingMinutes": 3,
+      "tags": [
+        "Rust",
+        "Linux",
+        "Reliability"
+      ],
+      "metaTitle": "Why did the kill command end my session? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
       ]
     },
     {
@@ -68,6 +107,11 @@
         "Windows",
         "Rust",
         "Reliability"
+      ],
+      "metaTitle": "Why does your PowerShell command never return? | ftooling",
+      "related": [
+        "kill-command-ended-my-session",
+        "os-sandboxing-and-black-box-evals"
       ]
     }
   ],
@@ -84,6 +128,11 @@
         "Rust",
         "Düzenleme",
         "Kodlama ajanı"
+      ],
+      "metaTitle": "fcode eski satır düzenlemesini nasıl reddeder? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
       ]
     },
     {
@@ -98,6 +147,11 @@
         "Güvenlik",
         "Rust",
         "Vertical Pack"
+      ],
+      "metaTitle": "fsecurity taramayı kapsamda nasıl tutar? | ftooling",
+      "related": [
+        "os-sandboxing-and-black-box-evals",
+        "one-sqlite-wal-daemon-and-anchored-edits"
       ]
     },
     {
@@ -112,6 +166,11 @@
         "Güvenlik",
         "Sandbox",
         "Rust"
+      ],
+      "metaTitle": "fcode SSH anahtarlarını ajanlardan nasıl korur? | ftooling",
+      "related": [
+        "vertical-packs-and-fail-closed-domain-tools",
+        "local-first-rust-coding-agent-architecture"
       ]
     },
     {
@@ -126,6 +185,30 @@
         "Yerel öncelikli",
         "Rust",
         "Mimari"
+      ],
+      "metaTitle": "Yerel öncelikli Rust kodlama ajanı nedir? | ftooling",
+      "related": [
+        "one-sqlite-wal-daemon-and-anchored-edits",
+        "vertical-packs-and-fail-closed-domain-tools"
+      ]
+    },
+    {
+      "slug": "kill-command-ended-my-session",
+      "path": "/tr/blog/kill-command-ended-my-session",
+      "title": "kill komutu Ubuntu'da oturumumu bitirdi",
+      "description": "Ubuntu 24.04'te fcode 1.0.5-1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor.",
+      "date": "2026-12-31",
+      "updated": "2026-12-31",
+      "readingMinutes": 3,
+      "tags": [
+        "Rust",
+        "Linux",
+        "Güvenilirlik"
+      ],
+      "metaTitle": "kill komutu neden oturumumu bitirdi? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
       ]
     },
     {
@@ -140,6 +223,11 @@
         "Windows",
         "Rust",
         "Güvenilirlik"
+      ],
+      "metaTitle": "PowerShell komutu neden hiç dönmüyor? | ftooling",
+      "related": [
+        "kill-command-ended-my-session",
+        "os-sandboxing-and-black-box-evals"
       ]
     }
   ]

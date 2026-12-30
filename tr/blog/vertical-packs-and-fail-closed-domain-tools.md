@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Güvenlik, Rust, Vertical Pack]
 ---
 
-fcode için yaptığım güvenlik eklentisi, izin vermediğin hiçbir adresi test etmiyor. Adı fsecurity ve bütün olayı bu ret.
+fsecurity, kapsam dosyana yazmadığın bir adrese hayır der. fcode'a takılan bu yerel güvenlik eklentisi, taramayı izin verdiğin adreslerin listesinde tutar.
 
-## Hevesli bir ajan yanlış sunucuya dalabilir
+## Güvenlik taraması neden kapsam dosyası ister?
 
 Ajandan güvenlik açığı aramasını iste, bulduğu her bağlantının peşine düşer. İzinsiz sistem test etmek başını ciddi derde sokabilir.
 
@@ -39,7 +39,7 @@ O yüzden fsecurity, neye dokunabileceğini yazan bir dosyayla başlar. Listede 
 </svg>
 </figure>
 
-## Önce listeyi sen yazarsın
+## Kapsam dosyasını nasıl oluşturursun?
 
 Bu komut dosyayı oluşturur, burada kendi bilgisayarına izin vererek. Sonra dosyayı test etme iznin olan yerlere göre düzenlersin.
 
@@ -60,7 +60,7 @@ $ fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active
 }
 ```
 
-## Gerisi reddedilir
+## Kapsam dışındaki adrese ne olur?
 
 Listeye kimsenin eklemediği bir site:
 

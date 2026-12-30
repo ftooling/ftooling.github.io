@@ -19,11 +19,15 @@ import subsetFont from 'subset-font'
 import {
   COVER_HEIGHT,
   COVER_MAX_BYTES,
+  COVER_SMALL_HEIGHT,
+  COVER_SMALL_MAX_BYTES,
+  COVER_SMALL_WIDTH,
   COVER_WIDTH,
   PREVIEW_HEIGHT,
   PREVIEW_MAX_BYTES,
   PREVIEW_WIDTH,
   blogCoverPath,
+  blogCoverSmallPath,
   blogPhotoSourcePath,
   blogPictureGroupKey,
   blogPreviewPath,
@@ -237,16 +241,16 @@ async function assertPicture(buffer, { label, width, height, format, maxBytes })
   if (channels.every((channel) => channel.stdev < 2)) throw new Error(`blog picture ${label} looks blank`)
 }
 
-async function encodeCover(pngBuffer, label) {
+async function encodeCover(pngBuffer, label, maxBytes = COVER_MAX_BYTES) {
   for (const quality of [86, 80, 74, 66, 58, 50]) {
     const webp = await sharp(pngBuffer)
       .flatten({ background: BRAND.bg })
       .removeAlpha()
       .webp({ quality, effort: 6 })
       .toBuffer()
-    if (webp.byteLength < COVER_MAX_BYTES) return webp
+    if (webp.byteLength < maxBytes) return webp
   }
-  throw new Error(`blog picture ${label} could not be compressed under ${COVER_MAX_BYTES} bytes`)
+  throw new Error(`blog picture ${label} could not be compressed under ${maxBytes} bytes`)
 }
 
 // Darkens the left side of the photo so that the title stays readable.
@@ -286,27 +290,49 @@ export async function generateBlogCovers(outDir = DIST) {
   for (const locale of ['en', 'tr']) {
     for (const post of posts[locale]) {
       const photo = fs.readFileSync(path.join(ROOT, blogPhotoSourcePath(post.slug)))
-      const coverLabel = blogCoverPath(locale, post.slug)
-      const coverBuffer = await encodeCover(
-        await sharp(photo).resize(COVER_WIDTH, COVER_HEIGHT, { fit: 'cover' }).png().toBuffer(),
-        coverLabel,
-      )
-      await assertPicture(coverBuffer, {
-        label: coverLabel,
-        width: COVER_WIDTH,
-        height: COVER_HEIGHT,
-        format: 'webp',
-        maxBytes: COVER_MAX_BYTES,
-      })
-      const coverFile = path.join(outDir, coverLabel.replace(/^\/+/, ''))
-      fs.mkdirSync(path.dirname(coverFile), { recursive: true })
-      fs.writeFileSync(coverFile, coverBuffer)
-      written.push({
-        rel: coverLabel,
-        width: COVER_WIDTH,
-        height: COVER_HEIGHT,
-        bytes: coverBuffer.byteLength,
-      })
+      const coverSource = await sharp(photo)
+        .resize(COVER_WIDTH, COVER_HEIGHT, { fit: 'cover' })
+        .png()
+        .toBuffer()
+      const coverLabels = [
+        [blogCoverPath(locale, post.slug), COVER_WIDTH, COVER_HEIGHT, COVER_MAX_BYTES, coverSource],
+        [
+          blogCoverSmallPath(locale, post.slug),
+          COVER_SMALL_WIDTH,
+          COVER_SMALL_HEIGHT,
+          COVER_SMALL_MAX_BYTES,
+          await sharp(coverSource)
+            .resize(COVER_SMALL_WIDTH, COVER_SMALL_HEIGHT, { fit: 'cover' })
+            .png()
+            .toBuffer(),
+        ],
+      ]
+      for (const [coverLabel, width, height, maxBytes, source] of coverLabels) {
+        const coverBuffer = await encodeCover(source, coverLabel, maxBytes)
+        await assertPicture(coverBuffer, {
+          label: coverLabel,
+          width,
+          height,
+          format: 'webp',
+          maxBytes,
+        })
+        const coverFile = path.join(outDir, coverLabel.replace(/^\/+/, ''))
+        fs.mkdirSync(path.dirname(coverFile), { recursive: true })
+        fs.writeFileSync(coverFile, coverBuffer)
+        written.push({
+          rel: coverLabel,
+          width,
+          height,
+          bytes: coverBuffer.byteLength,
+        })
+        const digest = crypto.createHash('sha256').update(coverBuffer).digest('hex')
+        const group = blogPictureGroupKey('cover', post.slug)
+        const previous = seen.get(digest)
+        if (previous && previous.group !== group) {
+          throw new Error(`blog picture ${coverLabel} duplicates ${previous.label}`)
+        }
+        if (!previous) seen.set(digest, { label: coverLabel, group })
+      }
 
       const previewLabel = blogPreviewPath(locale, post.slug)
       const previewSvg = await satori(previewTree(post, locale, markUri), {
@@ -332,17 +358,14 @@ export async function generateBlogCovers(outDir = DIST) {
         bytes: previewBuffer.byteLength,
       })
 
-      for (const [label, buffer, kind] of [
-        [coverLabel, coverBuffer, 'cover'],
-        [previewLabel, previewBuffer, 'preview'],
-      ]) {
-        const digest = crypto.createHash('sha256').update(buffer).digest('hex')
-        const group = blogPictureGroupKey(kind, post.slug)
+      {
+        const digest = crypto.createHash('sha256').update(previewBuffer).digest('hex')
+        const group = blogPictureGroupKey('preview', post.slug)
         const previous = seen.get(digest)
         if (previous && previous.group !== group) {
-          throw new Error(`blog picture ${label} duplicates ${previous.label}`)
+          throw new Error(`blog picture ${previewLabel} duplicates ${previous.label}`)
         }
-        if (!previous) seen.set(digest, { label, group })
+        if (!previous) seen.set(digest, { label: previewLabel, group })
       }
     }
   }
