@@ -96,8 +96,13 @@ export interface PortalCopy {
     github: string
   }
   hero: {
-    title: string
+    kicker: string
+    titleLead: string
+    titleTail: string
     docsCta: string
+    githubCta: string
+    releaseLabel: string
+    publishedPrefix: string
     imageDark: string
     imageLight: string
     imageAltDark: string
@@ -204,8 +209,13 @@ export const en: PortalCopy = {
     github: 'GitHub',
   },
   hero: {
-    title: 'fcode, an open source coding agent that runs on your computer',
+    kicker: 'FCODE / OPEN SOURCE RUST CODING AGENT',
+    titleLead: 'fcode, an open source coding agent',
+    titleTail: 'that runs on your computer',
     docsCta: 'Read the docs',
+    githubCta: 'View on GitHub',
+    releaseLabel: 'Stable',
+    publishedPrefix: 'Published',
     imageDark: '/demo/home/session-dark.webp',
     imageLight: '/demo/home/session-light.webp',
     imageAltDark:
@@ -336,8 +346,13 @@ export const tr: PortalCopy = {
     github: 'GitHub',
   },
   hero: {
-    title: 'fcode, bilgisayarında çalışan açık kaynak bir kodlama ajanı',
+    kicker: 'FCODE / AÇIK KAYNAK RUST KODLAMA AJANI',
+    titleLead: 'fcode, bilgisayarında çalışan',
+    titleTail: 'açık kaynak bir kodlama ajanı',
     docsCta: 'Dokümanları oku',
+    githubCta: 'GitHub’da gör',
+    releaseLabel: 'Kararlı sürüm',
+    publishedPrefix: 'Yayın tarihi',
     imageDark: '/demo/home/session-dark.webp',
     imageLight: '/demo/home/session-light.webp',
     imageAltDark:

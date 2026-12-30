@@ -15,6 +15,12 @@ import {
   fcodeHref,
   type Locale,
 } from './copy'
+import {
+  formatReleaseDate,
+  initialRelease,
+  refreshReleaseIfFallback,
+  type ReleaseInfo,
+} from './release'
 import postsByLocale from '../data/blog-posts.json'
 import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
 
@@ -38,6 +44,8 @@ const benchmarksHref = computed(() => fcodeHref(props.locale, 'benchmarks'))
 const standardsHref = computed(() => fcodeHref(props.locale, 'standards'))
 const securityHref = computed(() => fcodeHref(props.locale, 'security'))
 const blogHref = computed(() => (props.locale === 'tr' ? '/tr/blog/' : '/blog/'))
+const release = ref<ReleaseInfo>(initialRelease)
+const releaseDate = computed(() => formatReleaseDate(release.value.publishedAt, props.locale))
 
 const homePosts = computed(() => {
   const posts = (postsByLocale as Record<Locale, BlogPostSummary[]>)[props.locale] ?? []
@@ -171,6 +179,9 @@ onMounted(() => {
   const platform = `${navigator.platform || ''} ${navigator.userAgent || ''}`
   if (/win/i.test(platform)) heroInstallKind.value = 'windows'
   window.addEventListener('keydown', onKeydown)
+  void refreshReleaseIfFallback((live) => {
+    release.value = live
+  })
 })
 
 onBeforeUnmount(() => {
@@ -282,7 +293,27 @@ onBeforeUnmount(() => {
     <main id="main-content" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
         <div class="container hero-inner">
-          <h1 id="hero-title" class="hero-title">{{ copy.hero.title }}</h1>
+          <p class="kicker hero-kicker">{{ copy.hero.kicker }}</p>
+          <h1 id="hero-title" class="hero-title">
+            {{ copy.hero.titleLead }} <span class="hero-title-accent">{{ copy.hero.titleTail }}</span>
+          </h1>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" :href="docsHref" target="_self">
+              {{ copy.hero.docsCta }}
+              <Icon name="arrow-right" />
+            </a>
+            <a
+              class="btn btn-ghost"
+              :href="FOOTER_LINKS.github"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="github" />
+              {{ copy.hero.githubCta }}
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
+          </div>
 
           <div class="hero-install" data-hero-install>
             <div class="hero-install-row install-quick-row">
@@ -352,10 +383,19 @@ onBeforeUnmount(() => {
             </span>
           </div>
 
-          <div class="hero-actions">
-            <a class="btn btn-primary" :href="docsHref" target="_self">
-              {{ copy.hero.docsCta }}
-              <Icon name="arrow-right" />
+          <div class="hero-release-row">
+            <a
+              class="hero-release-meta"
+              :href="release.htmlUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="status-pill is-stable">{{ copy.hero.releaseLabel }}</span>
+              <span class="mono-tag hero-release-version">{{ release.tag }}</span>
+              <span v-if="releaseDate" class="hero-release-date">
+                {{ copy.hero.publishedPrefix }} {{ releaseDate }}
+              </span>
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
             </a>
           </div>
         </div>

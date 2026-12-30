@@ -1442,6 +1442,11 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
     en: {
       path: '/',
       title: 'fcode, an open source coding agent that runs on your computer',
+      heroKicker: 'FCODE / OPEN SOURCE RUST CODING AGENT',
+      titleTail: 'that runs on your computer',
+      docsCta: 'Read the docs',
+      githubCta: 'View on GitHub',
+      releaseLabel: 'Stable',
       features: ['Starts in 1.27 ms.', "It won't edit a line you just changed.", 'Built-in /swarm.'],
       quick: 'npx @ftooling/fcode',
       unix:
@@ -1476,6 +1481,11 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
     tr: {
       path: '/tr/',
       title: 'fcode, bilgisayarında çalışan açık kaynak bir kodlama ajanı',
+      heroKicker: 'FCODE / AÇIK KAYNAK RUST KODLAMA AJANI',
+      titleTail: 'açık kaynak bir kodlama ajanı',
+      docsCta: 'Dokümanları oku',
+      githubCta: 'GitHub’da gör',
+      releaseLabel: 'Kararlı sürüm',
       features: ["1,27 ms'de açılır.", 'Az önce değiştirdiğin satırı düzenlemez.', 'Yerleşik /swarm.'],
       quick: 'npx @ftooling/fcode',
       unix:
@@ -1514,6 +1524,66 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
     await expect(page.locator('h1')).toHaveText(item.title)
     const wordCount = await page.locator('main').innerText().then((text) => text.trim().split(/\s+/).length)
     expect(wordCount, `${locale} home word budget`).toBeLessThanOrEqual(350)
+
+    const heroDecor = await page.evaluate(() => {
+      const hero = document.querySelector('.hero')
+      const kicker = document.querySelector('.hero .kicker')
+      const accent = document.querySelector('.hero-title-accent')
+      const title = document.querySelector('.hero-title')
+      const actions = [...document.querySelectorAll('.hero-actions .btn')]
+      const release = document.querySelector('.hero-release-meta')
+      const pseudo = (el, name, prop) => (el ? getComputedStyle(el, name)[prop] : '')
+      return {
+        kickerText: kicker?.textContent?.trim() || '',
+        kickerMark: pseudo(kicker, '::before', 'backgroundColor'),
+        accentText: accent?.textContent?.trim() || '',
+        accentColor: accent ? getComputedStyle(accent).color : '',
+        titleColor: title ? getComputedStyle(title).color : '',
+        gridImage: pseudo(hero, '::before', 'backgroundImage'),
+        gridSize: pseudo(hero, '::before', 'backgroundSize'),
+        gridMask:
+          pseudo(hero, '::before', 'maskImage') || pseudo(hero, '::before', 'webkitMaskImage'),
+        glowColor: pseudo(hero, '::after', 'backgroundColor'),
+        glowMask:
+          pseudo(hero, '::after', 'maskImage') || pseudo(hero, '::after', 'webkitMaskImage'),
+        actions: actions.map((el) => ({
+          text: (el.textContent || '').trim().replace(/\s+/g, ' '),
+          href: el.getAttribute('href'),
+          target: el.getAttribute('target'),
+          className: el.className,
+        })),
+        releaseText: release?.textContent?.trim().replace(/\s+/g, ' ') || '',
+        releaseHref: release?.getAttribute('href') || '',
+        releaseTarget: release?.getAttribute('target') || '',
+      }
+    })
+    expect(heroDecor.kickerText, `${locale} hero kicker`).toBe(item.heroKicker)
+    expect(heroDecor.kickerMark, `${locale} hero kicker red bar`).toBe('rgb(229, 72, 77)')
+    expect(heroDecor.accentText, `${locale} hero title accent`).toBe(item.titleTail)
+    expect(['rgb(255, 107, 112)', 'rgb(196, 43, 51)'], `${locale} accent color`).toContain(
+      heroDecor.accentColor,
+    )
+    expect(heroDecor.accentColor).not.toBe(heroDecor.titleColor)
+    expect(heroDecor.gridImage, `${locale} hero grid`).toContain('linear-gradient')
+    expect(heroDecor.gridSize, `${locale} hero grid size`).toBe('72px 72px')
+    expect(heroDecor.gridMask, `${locale} hero grid mask`).toContain('radial-gradient')
+    expect(heroDecor.glowColor, `${locale} hero glow`).toMatch(/^rgba\(\d+, \d+, \d+, 0\.\d+\)$/)
+    expect(heroDecor.glowMask, `${locale} hero glow mask`).toContain('radial-gradient')
+    expect(heroDecor.actions, `${locale} hero actions`).toHaveLength(2)
+    expect(heroDecor.actions[0].text, `${locale} hero primary button`).toContain(item.docsCta)
+    expect(heroDecor.actions[0].href).toBe(item.docs)
+    expect(heroDecor.actions[0].target).toBe('_self')
+    expect(heroDecor.actions[0].className).toContain('btn-primary')
+    expect(heroDecor.actions[1].text, `${locale} hero GitHub button`).toContain(item.githubCta)
+    expect(heroDecor.actions[1].href).toBe('https://github.com/ftooling/fcode')
+    expect(heroDecor.actions[1].target).toBe('_blank')
+    expect(heroDecor.actions[1].className).toContain('btn-ghost')
+    expect(heroDecor.actions[1].className).not.toContain('btn-primary')
+    expect(heroDecor.releaseText, `${locale} hero release line`).toContain(item.releaseLabel)
+    expect(heroDecor.releaseText, `${locale} hero release version`).toContain(release.tag)
+    expect(heroDecor.releaseText).not.toContain(OLD_VERSION)
+    expect(heroDecor.releaseHref).toBe(release.htmlUrl)
+    expect(heroDecor.releaseTarget).toBe('_blank')
 
     const quick = page.locator('[data-install-command="npx"]')
     await expect(quick).toContainText(item.quick)
@@ -1609,9 +1679,167 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
       await expect(page.locator(selector)).toHaveCount(0)
     }
     expect(await brokenImages(page), `${locale} home broken images`).toEqual([])
+    const postState = await page.evaluate(() =>
+      [...document.querySelectorAll('.home-post-card')].map((card) => {
+        const rect = card.getBoundingClientRect()
+        const image = card.querySelector('img')
+        return {
+          href: card.getAttribute('href'),
+          width: rect.width,
+          height: rect.height,
+          complete: Boolean(image?.complete),
+          naturalWidth: image?.naturalWidth || 0,
+          naturalHeight: image?.naturalHeight || 0,
+        }
+      }),
+    )
+    expect(postState, `${locale} newest posts laid out`).toHaveLength(3)
+    for (const post of postState) {
+      expect(post.width, `${locale} ${post.href} width`).toBeGreaterThan(0)
+      expect(post.height, `${locale} ${post.href} height`).toBeGreaterThan(0)
+      expect(post.complete, `${locale} ${post.href} image loaded`).toBe(true)
+      expect(post.naturalWidth, `${locale} ${post.href} image width`).toBeGreaterThan(0)
+      expect(post.naturalHeight, `${locale} ${post.href} image height`).toBeGreaterThan(0)
+    }
     await expectNoOverflow(page, `${locale} home content`)
   }
   expectClean(tracker)
+})
+
+async function scrollThroughPage(page) {
+  await page.evaluate(async () => {
+    const step = Math.max(240, Math.floor(window.innerHeight * 0.7))
+    const bottom = document.body.scrollHeight
+    for (let y = 0; y <= bottom; y += step) {
+      window.scrollTo(0, y)
+      await new Promise((resolve) => setTimeout(resolve, 35))
+    }
+    window.scrollTo(0, bottom)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  })
+  await page.waitForFunction(
+    () => [...document.images].every((image) => image.complete && image.naturalWidth > 0),
+    undefined,
+    { timeout: 15000 },
+  )
+}
+
+test('home install command stays fully readable at 320, 360, and 390 px', async ({ browser }) => {
+  for (const locale of ['en', 'tr']) {
+    for (const width of [320, 360, 390]) {
+      const context = await browser.newContext({ viewport: { width, height: 844 } })
+      const page = await context.newPage()
+      const tracker = trackPage(page)
+      const label = `${locale} ${width}px`
+      await page.goto(`${ORIGIN}${locale === 'tr' ? '/tr/' : '/'}`, { waitUntil: 'networkidle' })
+      await page.evaluate(() => document.fonts.ready)
+      const report = await page.evaluate(() => {
+        const info = (el) => {
+          const rect = el.getBoundingClientRect()
+          return {
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            bottom: rect.bottom,
+            width: rect.width,
+            height: rect.height,
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+          }
+        }
+        const row = document.querySelector('.install-quick-row')
+        const labelEl = document.querySelector('.install-quick-label')
+        const cmd = document.querySelector('[data-install-command="npx"]')
+        const copy = document.querySelector('[data-copy="npx"]')
+        return {
+          vw: document.documentElement.clientWidth,
+          docWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          row: info(row),
+          label: info(labelEl),
+          cmd: info(cmd),
+          copy: info(copy),
+          text: cmd.textContent.trim().replace(/\s+/g, ' '),
+        }
+      })
+      expect(report.docWidth - report.vw, `${label} document overflow`).toBeLessThanOrEqual(0)
+      expect(report.bodyWidth - report.vw, `${label} body overflow`).toBeLessThanOrEqual(0)
+      expect(report.text, `${label} install command text`).toContain('npx @ftooling/fcode')
+      expect(report.cmd.scrollWidth, `${label} command clipped`).toBeLessThanOrEqual(
+        report.cmd.clientWidth + 1,
+      )
+      expect(report.row.scrollWidth, `${label} row clipped`).toBeLessThanOrEqual(
+        report.row.clientWidth + 1,
+      )
+      expect(report.cmd.left, `${label} command left edge`).toBeGreaterThanOrEqual(0)
+      expect(report.cmd.right, `${label} command right edge`).toBeLessThanOrEqual(report.vw)
+      expect(report.copy.left, `${label} copy button left edge`).toBeGreaterThanOrEqual(0)
+      expect(report.copy.right, `${label} copy button right edge`).toBeLessThanOrEqual(report.vw)
+      expect(report.label.left, `${label} label left edge`).toBeGreaterThanOrEqual(0)
+      expect(report.label.right, `${label} label right edge`).toBeLessThanOrEqual(report.vw)
+      const overlaps =
+        !(report.label.right <= report.cmd.left + 0.5 ||
+          report.cmd.right <= report.label.left + 0.5 ||
+          report.label.bottom <= report.cmd.top + 0.5 ||
+          report.cmd.bottom <= report.label.top + 0.5)
+      expect(overlaps, `${label} label overlaps command`).toBe(false)
+      expectClean(tracker)
+      await context.close()
+    }
+  }
+})
+
+test('home images keep their file aspect ratio at 390 and 1280 px', async ({ browser }) => {
+  for (const width of [390, 1280]) {
+    for (const locale of ['en', 'tr']) {
+      const context = await browser.newContext({
+        viewport: { width, height: width === 390 ? 844 : 720 },
+      })
+      const page = await context.newPage()
+      const tracker = trackPage(page)
+      const label = `${locale} ${width}px`
+      await page.goto(`${ORIGIN}${locale === 'tr' ? '/tr/' : '/'}`, { waitUntil: 'networkidle' })
+      await scrollThroughPage(page)
+      const images = await page.evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            '.hero-shot img, .feature-media img, .home-post-cover img',
+          ),
+        ].map((image) => {
+          const rect = image.getBoundingClientRect()
+          const style = getComputedStyle(image)
+          const borderX =
+            parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
+          const borderY =
+            parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
+          return {
+            src: image.getAttribute('src'),
+            complete: image.complete,
+            naturalWidth: image.naturalWidth,
+            naturalHeight: image.naturalHeight,
+            drawnWidth: rect.width - borderX,
+            drawnHeight: rect.height - borderY,
+          }
+        }),
+      )
+      expect(images.length, `${label} main images`).toBe(6)
+      for (const image of images) {
+        expect(image.complete, `${label} ${image.src} loaded`).toBe(true)
+        expect(image.naturalWidth, `${label} ${image.src} natural width`).toBeGreaterThan(0)
+        expect(image.naturalHeight, `${label} ${image.src} natural height`).toBeGreaterThan(0)
+        expect(image.drawnWidth, `${label} ${image.src} drawn width`).toBeGreaterThan(0)
+        expect(image.drawnHeight, `${label} ${image.src} drawn height`).toBeGreaterThan(0)
+        const natural = image.naturalWidth / image.naturalHeight
+        const drawn = image.drawnWidth / image.drawnHeight
+        expect(
+          Math.abs(drawn - natural) / natural,
+          `${label} ${image.src} drawn ${drawn.toFixed(4)} vs file ${natural.toFixed(4)}`,
+        ).toBeLessThan(0.005)
+      }
+      expectClean(tracker)
+      await context.close()
+    }
+  }
 })
 
 const BLOG_POSTS = {
