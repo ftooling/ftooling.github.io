@@ -22,9 +22,19 @@ export const MIN_START_CONTENT_SHARE = 0.001
 export const MAX_START_RATIO = 0.25
 export const MIN_MOTION_SHARE = 0.005
 export const COLOR_DIFF_THRESHOLD = 32
+export const SURFACE_WEBP_MAX_BYTES = 60 * 1024
+export const HOME_WEBP_MAX_BYTES = 100 * 1024
+export const VIDEO_MAX_BYTES = 120 * 1024
+export const DEMO_TOTAL_MAX_BYTES = 350 * 1024
 const LUMINANCE = [0.2126, 0.7152, 0.0722]
 const IMAGE_EXTENSIONS = new Set(['.png', '.webp', '.gif', '.jpg', '.jpeg'])
 const VIDEO_EXTENSIONS = new Set(['.webm', '.mp4'])
+const HOME_DIMENSIONS = new Map([
+  ['session-dark.webp', [1680, 1050]],
+  ['session-light.webp', [1680, 1050]],
+  ['mission-dark.webp', [742, 1068]],
+  ['diff-dark.webp', [742, 530]],
+])
 
 function run(args, binary = false) {
   return execFileSync(args[0], args.slice(1), {
@@ -293,14 +303,14 @@ export function auditMediaDir(dir, { labelPrefix = '' } = {}) {
         const ext = path.extname(entry.name).toLowerCase()
         if (IMAGE_EXTENSIONS.has(ext) || VIDEO_EXTENSIONS.has(ext)) {
           const rel = path.relative(dir, full).split(path.sep).join('/')
-          const requireSignalRed = /tui-welcome\.png$/.test(entry.name)
-          const options = { label: `${labelPrefix}${rel}`, requireSignalRed }
-          if (/tui-welcome\.(png|gif)$/.test(entry.name)) {
-            options.expectWidth = 1200
-            options.expectHeight = 720
-          } else if (/tui-welcome\.(webp|webm|mp4)$/.test(entry.name)) {
-            options.expectWidth = 900
-            options.expectHeight = 540
+          const options = { label: `${labelPrefix}${rel}` }
+          const dims = HOME_DIMENSIONS.get(entry.name)
+          if (rel.startsWith('home/') && dims) {
+            options.expectWidth = dims[0]
+            options.expectHeight = dims[1]
+          } else if (rel === 'card/desktop-sessions.webp') {
+            options.expectWidth = 720
+            options.expectHeight = 450
           }
           results.push({ file: full, rel, ...auditMediaFile(full, options) })
         }
@@ -311,11 +321,47 @@ export function auditMediaDir(dir, { labelPrefix = '' } = {}) {
   return results
 }
 
+export function auditDemoBudgets(dir) {
+  const findings = []
+  if (!fs.existsSync(dir)) return [`demo media directory missing: ${dir}`]
+  let total = 0
+  function walk(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name)
+      if (entry.isDirectory()) {
+        walk(full)
+        continue
+      }
+      const ext = path.extname(entry.name).toLowerCase()
+      if (!IMAGE_EXTENSIONS.has(ext) && !VIDEO_EXTENSIONS.has(ext)) continue
+      const rel = path.relative(dir, full).split(path.sep).join('/')
+      const bytes = fs.statSync(full).size
+      total += bytes
+      if (VIDEO_EXTENSIONS.has(ext) || ext === '.gif') {
+        if (bytes > VIDEO_MAX_BYTES) {
+          findings.push(`${rel} is ${bytes} bytes (> ${VIDEO_MAX_BYTES / 1024}KB video limit)`)
+        }
+      } else if (rel.startsWith('home/')) {
+        if (bytes > HOME_WEBP_MAX_BYTES) {
+          findings.push(`${rel} is ${bytes} bytes (> ${HOME_WEBP_MAX_BYTES / 1024}KB home image limit)`)
+        }
+      } else if (bytes > SURFACE_WEBP_MAX_BYTES) {
+        findings.push(`${rel} is ${bytes} bytes (> ${SURFACE_WEBP_MAX_BYTES / 1024}KB surface WebP limit)`)
+      }
+    }
+  }
+  walk(dir)
+  if (total > DEMO_TOTAL_MAX_BYTES) {
+    findings.push(`demo media total is ${total} bytes (> ${DEMO_TOTAL_MAX_BYTES / 1024}KB combined limit)`)
+  }
+  return findings
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const target = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve('.vitepress/dist/demo')
   const results = fs.statSync(target).isDirectory()
     ? auditMediaDir(target)
-    : [{ file: target, ...auditMediaFile(target, { requireSignalRed: /tui-welcome\.png$/.test(target) }) }]
+    : [{ file: target, ...auditMediaFile(target) }]
   const failures = results.flatMap((item) => item.findings)
   for (const failure of failures) console.error(`MEDIA_GATE_FAIL: ${failure}`)
   if (failures.length) process.exit(1)

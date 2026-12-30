@@ -302,6 +302,32 @@ async function runLocaleFlow(browser) {
   await context.close()
 }
 
+async function runPortalHomeFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await context.newPage()
+  const tracker = trackPage(page, 'HOME portal')
+  await visit(page, `${BASE}/`)
+  const hero = page.locator('.hero-shot img')
+  record('HOME portal', (await hero.count()) === 1, 'missing hero screenshot')
+  const features = page.locator('.feature')
+  record('HOME portal', (await features.count()) === 3, `expected 3 feature blocks, found ${await features.count()}`)
+  const addons = page.locator('.addon-card')
+  record('HOME portal', (await addons.count()) === 3, `expected 3 add-on cards, found ${await addons.count()}`)
+  const unsafeAddons = await addons.evaluateAll((links) =>
+    links.filter((link) => {
+      const rel = (link.getAttribute('rel') || '').split(/\s+/)
+      return link.getAttribute('target') !== '_blank' || !rel.includes('noopener') || !rel.includes('noreferrer')
+    }).length,
+  )
+  record('HOME portal', unsafeAddons === 0, `add-on links missing safe target/rel: ${unsafeAddons}`)
+  const posts = page.locator('.home-post-card')
+  record('HOME portal', (await posts.count()) === 3, `expected 3 latest posts, found ${await posts.count()}`)
+  await checkRenderedImages(page, 'HOME portal images')
+  await assertNoOverflow(page, 'HOME portal overflow')
+  assertCleanTracker(tracker, 'HOME portal')
+  await context.close()
+}
+
 async function runExplorerFlow(browser, url, label) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -691,12 +717,19 @@ async function runVisualMatrix(browser) {
 
 async function runMediaAssetGate() {
   const known = [
-    `${BASE}/demo/tui-welcome.png`,
-    `${BASE}/demo/tui-welcome.gif`,
-    `${BASE}/demo/card/tui-welcome.webp`,
-    `${BASE}/demo/tui-welcome.webm`,
-    `${BASE}/demo/tui-welcome.mp4`,
+    `${BASE}/demo/home/session-dark.webp`,
+    `${BASE}/demo/home/session-light.webp`,
+    `${BASE}/demo/home/mission-dark.webp`,
+    `${BASE}/demo/home/diff-dark.webp`,
+    `${BASE}/demo/card/desktop-sessions.webp`,
   ]
+  const dimensions = new Map([
+    ['session-dark.webp', [1680, 1050]],
+    ['session-light.webp', [1680, 1050]],
+    ['mission-dark.webp', [742, 1068]],
+    ['diff-dark.webp', [742, 530]],
+    ['desktop-sessions.webp', [720, 450]],
+  ])
   for (const url of known) mediaRefs.add(url)
   for (const url of [...mediaRefs].sort()) {
     let response
@@ -714,13 +747,11 @@ async function runMediaAssetGate() {
     const basename = path.basename(new URL(url).pathname)
     const filePath = path.join(TEMP_DIR, `${mediaReports.length}-${basename}`)
     fs.writeFileSync(filePath, buffer)
-    const options = { label: url, requireSignalRed: /tui-welcome\.png$/.test(basename) }
-    if (/tui-welcome\.(png|gif)$/.test(basename)) {
-      options.expectWidth = 1200
-      options.expectHeight = 720
-    } else if (/tui-welcome\.(webp|webm|mp4)$/.test(basename)) {
-      options.expectWidth = 900
-      options.expectHeight = 540
+    const options = { label: url }
+    const dims = dimensions.get(basename)
+    if (dims) {
+      options.expectWidth = dims[0]
+      options.expectHeight = dims[1]
     }
     const audit = auditMediaFile(filePath, options)
     mediaReports.push({ url, ok: audit.ok, kind: audit.kind, findings: audit.findings })
@@ -733,9 +764,8 @@ const browser = await chromium.launch()
 try {
   await auditRoutes(browser)
   await runLocaleFlow(browser)
-  await runExplorerFlow(browser, `${BASE}/`, 'EXPLORER portal')
+  await runPortalHomeFlow(browser)
   await runExplorerFlow(browser, `${BASE}/fcode/`, 'EXPLORER fcode')
-  await runHoverFlow(browser, `${BASE}/`, 'SURFACES portal')
   await runHoverFlow(browser, `${BASE}/fcode/`, 'SURFACES fcode')
   await runThemeAndMobileFlow(browser)
   await runVisualMatrix(browser)
