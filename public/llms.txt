@@ -28,7 +28,7 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 - [Kodlama ajanın SSH anahtarını okuyamaz (TR)](https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals): Linux, macOS ve Windows sandbox'ı ajan komutlarını neyden uzak tutuyor, neyi tutmuyor.
 - [Your coding agent lives on your computer (EN)](https://ftooling.dev/blog/local-first-rust-coding-agent-architecture): Where your sessions live, what leaves your machine, and what still hurts in a local Rust coding agent.
 - [Kodlama ajanın kendi bilgisayarında yaşar (TR)](https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture): Oturumların nerede durduğu, makinenden neyin çıktığı ve yerel bir Rust ajanında hâlâ can sıkan yanlar.
-- [Why your PowerShell command never returns (EN)](https://ftooling.dev/blog/nobody-read-the-output): A PowerShell command can hang when a child process keeps its output pipe open. fcode is a coding agent, and its Windows daemon fix ships with the next version.
+- [Why your PowerShell command never returns (EN)](https://ftooling.dev/blog/nobody-read-the-output): A PowerShell command can hang when a child process keeps its output pipe open. fcode is a coding agent, and the fix ships with the next version.
 - [PowerShell komutu neden hiç dönmüyor? (TR)](https://ftooling.dev/tr/blog/nobody-read-the-output): PowerShell'de bir komut, alt süreç çıktı borusunu açık tutunca takılabilir. fcode bir kodlama ajanı ve düzeltme bir sonraki sürümle geliyor.
 - [Full reference (llms-full.txt)](https://ftooling.dev/llms-full.txt): Live fcode version, pre-release note, architecture, standards, verified benchmarks with caveats, product boundaries, bilingual blog links, and brand contract.
 

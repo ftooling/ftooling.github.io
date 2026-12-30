@@ -12,11 +12,11 @@ PowerShell'de `fcode doctor | Out-Null` komutunu çalıştırdım ve 120 saniye 
 
 ## Açık bırakılan musluk boruyu bekletir
 
-Boru, birinin açık bıraktığı musluktur. Okuyan uç son damlayı bekler. Borunun bittiğini ancak her yazan kendi ucunu kapatınca görür. `Out-Null` çıktıyı okuyup atar ama yine de o ucu bekler. Komut da onunla birlikte bekler. Bu yüzden komutun bitmesi, çıktıyı üreten her sürecin işini gerçekten bırakmasına bağlıdır. Raporda doktor komutu, daemon denilen arka plan yardımcısını Windows 11 Pro ve PowerShell 7 üzerinde yeni bir alt süreç olarak başlattı. Alt süreç borunun yazma ucunu devraldı. Yaşadığı sürece o ucu açık tuttu. Kimse çıktıyı okumuyordu, ama boru açık kaldı. Aynı sorun, çıktısı bir boruya yönlendirilen her komutta yeniden ortaya çıkabilir.
+Boru, birinin açık bıraktığı musluktur. Okuyan uç son damlayı bekler. Borunun bittiğini ancak her yazan kendi ucunu kapatınca görür. `Out-Null` çıktıyı okuyup atar ama yine de o ucu bekler. Komut da onunla birlikte bekler. Raporda doktor komutu, daemon denilen arka plan yardımcısını Windows 11 Pro ve PowerShell 7 üzerinde yeni bir alt süreç olarak başlattı. Alt süreç borunun yazma ucunu devraldı. Yaşadığı sürece o ucu açık tuttu. Çıktı atıldı, ama boru yine de açık kaldı.
 
 ## Windows alt sürece boruyu da veriyor
 
-Windows'ta bir alt süreç, ebeveyninin devralınabilir tüm tanıtıcılarını birlikte alır. Buna PowerShell'in komuta verdiği borunun yazma ucu da dahildir. Daemon o boruyu kullanmıyordu, ama işletim sistemi yine de onu geçirdi. Linux'ta daemon kendi süreç grubunda başlıyor. Windows'ta da ayrı çalışıyor, üstelik başlatmadan önce standart tanıtıcıların çocuğa geçmesini engelleyen bir adım daha gerekiyor. Başka bir deyişle alt süreç, kendisine verilmeyen bir çıktı yolunu da yanında taşıyordu. Devralınan o tanıtıcı, boruyu daemonun bütün ömrü boyunca açık tutmaya yetti.
+Windows'ta bir alt süreç, ebeveyninin devralınabilir tüm tanıtıcılarını birlikte alır. Buna PowerShell'in komuta verdiği borunun yazma ucu da dahildir. Daemon o boruyu kullanmıyordu, ama işletim sistemi yine de onu geçirdi. Düzeltmeden önce daemon konsoldan ya da süreç grubundan da ayrılmıyordu. Devralınan o tanıtıcı, boruyu daemonun bütün ömrü boyunca açık tutmaya yetti.
 
 <figure class="post-diagram">
 <svg viewBox="0 0 560 250" role="img" aria-label="Düzeltmeden önce PowerShell fcode doctor komutunu çalıştırır ve daemon borunun yazma ucunu devraldığı için istem bekler. Düzeltmeden sonra daemon boruyu devralmadan bir günlük dosyasına yazar, böylece boru kapanır ve istem geri döner." style="max-width:560px;margin:0 auto">
@@ -60,7 +60,7 @@ Windows'ta bir alt süreç, ebeveyninin devralınabilir tüm tanıtıcılarını
 
 ## Daemon artık boruyu tutmuyor
 
-Düzeltme daemonun girişini boş bırakıyor ve çıktısını bir günlük dosyasına yazıyor. Windows'ta başlatmadan hemen önce ebeveyn, kendi üç standart tanıtıcısındaki devralma bayrağını temizliyor. Böylece daemon çağıranın borusunu tutamıyor ve komut bitince boru kapanıyor. Bu değişiklik, arka plandaki yardımcı sürecin çıktısını veya girişini komutu çalıştıran terminale bağlamamasını sağlıyor. Bu küçük fark, çıktıyı bekleyen her çağıranın istemini geri getiriyor. Daemon pid dosyasını artık yalnızca portu ve dinleyicisi bağlandıktan sonra yazıyor; 120 saniyelik bir regresyon testi de istemin geri döndüğünü kontrol ediyor. Düzeltme birleşti ve bir sonraki sürümle geliyor.
+Düzeltme daemonun girişini boş bırakıyor ve çıktısını bir günlük dosyasına yazıyor. Daemonu Linux'ta kendi süreç grubunda, Windows'ta ise ayrılmış olarak başlatıyor. Windows'ta başlatmadan hemen önce ebeveyn, kendi üç standart tanıtıcısındaki devralma bayrağını temizliyor. Böylece daemon çağıranın borusunu tutamıyor ve komut bitince boru kapanıyor. Daemon pid dosyasını artık yalnızca portu ve dinleyicisi bağlandıktan sonra yazıyor; 120 saniyelik bir regresyon testi de istemin geri döndüğünü kontrol ediyor. Düzeltme birleşti ve bir sonraki sürümle geliyor.
 
 ```powershell
 # Windows PowerShell 7'de takılan komut.
@@ -69,7 +69,7 @@ fcode doctor | Out-Null
 
 ## Kendi programında iki şeyi kontrol et
 
-- Arka planda bir alt süreç başlatıyorsan ve çıktısını kimse okumayacaksa girişini boş bırak, çıktısını bir günlük dosyasına yaz. Böylece okuyucu, kimsenin kullanmadığı bir uç yüzünden beklemez.
-- Windows'ta başlatmadan önce standart tanıtıcılarının devralma bayrağını temizle; yoksa alt süreç senin borunu açık tutabilir. Bu adımı atlarsan aynı takılma senin programında da görülebilir.
+- Arka planda bir alt süreç başlatıyorsan ve çıktısını kimse okumayacaksa girişini boş bırak, çıktısını bir günlük dosyasına yaz.
+- Windows'ta başlatmadan önce standart tanıtıcılarının devralma bayrağını temizle; yoksa alt süreç senin borunu açık tutabilir.
 
 Kurulumu <a href="https://ftooling.dev/fcode/tr/" target="_self">fcode dokümanları</a> anlatıyor, diğer yazılar [mühendislik blogunda](/tr/blog/). Kod [PR #134](https://github.com/ftooling/fcode/pull/134) içinde.

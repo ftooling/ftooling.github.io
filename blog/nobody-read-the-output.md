@@ -8,15 +8,15 @@ readingMinutes: 3
 tags: [Windows, Rust, Reliability]
 ---
 
-The prompt did not come back after I ran `fcode doctor | Out-Null` in PowerShell. fcode is the coding agent I build, and its background helper kept the output pipe open after the command had done its work.
+The prompt did not come back after I ran `fcode doctor | Out-Null` in PowerShell; 120 seconds later it was still waiting. fcode is the coding agent I build, and its background helper kept the output pipe open after the command had done its work.
 
 ## A tap left open keeps the pipe waiting
 
-A pipe is a tap that somebody left open. The reader on one end waits for the last drop. It only sees the end when every writer closes its end. `Out-Null` reads the output and throws it away, but it still waits for that end, and the command waits with it. In the report, the doctor command started a daemon, a background helper, as a new child process on Windows 11 Pro with PowerShell 7. The child inherited the write end of the pipe. It kept that end open for as long as it ran. Nobody was reading the output, yet the pipe stayed open.
+A pipe is a tap that somebody left open. The reader on one end waits for the last drop. It only sees the end when every writer closes its end. `Out-Null` reads the output and throws it away, but it still waits for that end, and the command waits with it. In the report, the doctor command started a daemon, a background helper, as a new child process on Windows 11 Pro with PowerShell 7. The child inherited the write end of the pipe. It kept that end open for as long as it ran. The output was thrown away, yet the pipe stayed open.
 
 ## Windows hands the child the pipe
 
-On Windows a child process inherits every inheritable handle its parent holds. That includes the write end of the pipe PowerShell gave to the command. The daemon was not using that pipe, but the operating system still passed it on. Linux starts the daemon in its own process group. Windows also runs it detached, and it needed one extra step before the spawn to stop the standard handles from passing to the child. That inherited handle was enough to keep the pipe alive for the daemon's whole life.
+On Windows a child process inherits every inheritable handle its parent holds. That includes the write end of the pipe PowerShell gave to the command. The daemon was not using that pipe, but the operating system still passed it on. Before the fix, the daemon was not detached from the console or the process group either. That inherited handle was enough to keep the pipe alive for the daemon's whole life.
 
 <figure class="post-diagram">
 <svg viewBox="0 0 560 250" role="img" aria-label="Before the fix, PowerShell runs fcode doctor and the daemon inherits the write end of the pipe, so the prompt waits. After the fix, the daemon writes to a log file without inheriting the pipe, so the pipe closes and the prompt returns." style="max-width:560px;margin:0 auto">
@@ -60,7 +60,7 @@ On Windows a child process inherits every inheritable handle its parent holds. T
 
 ## The daemon no longer holds the pipe
 
-The fix gives the daemon a null input and sends its output to a log file. Right before the Windows spawn, the parent clears the inheritance flag on its own three standard handles. Then the daemon cannot hold the caller's pipe, and the pipe closes when the command is done. The daemon writes its pid file only after its port and listener are bound, and a 120-second regression test checks that the prompt returns. The fix is merged and ships with the next version.
+The fix gives the daemon a null input and sends its output to a log file. It starts the daemon in its own process group on Linux and detached on Windows. Right before the Windows spawn, the parent clears the inheritance flag on its own three standard handles. Then the daemon cannot hold the caller's pipe, and the pipe closes when the command is done. The daemon writes its pid file only after its port and listener are bound, and a 120-second regression test checks that the prompt returns. The fix is merged and ships with the next version.
 
 ```powershell
 # The command from Windows PowerShell 7 that stopped the prompt.
