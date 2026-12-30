@@ -1,30 +1,28 @@
 ---
 layout: post
 title: The kill command ended my session on Ubuntu
-description: "On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end your other programs when a helper closed. Version 1.0.10 keeps the stop inside the child group."
+description: "On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. Version 1.0.10 keeps the stop inside the child group."
 date: 2026-12-31
 updated: 2026-12-31
 readingMinutes: 3
 tags: [Rust, Linux, Reliability]
 ---
 
-I closed a small helper program inside fcode and my whole session ended with it. fcode is the coding agent I build, and on Linux versions 1.0.5 to 1.0.9 a closed MCP server or a plugin timeout could end every program running as my user.
+I closed a small helper server inside fcode and my whole session ended with it. fcode is the coding agent I build, and on Linux versions 1.0.5 to 1.0.9 a closed MCP server or a plugin timeout could end other processes of the same user.
 
 ## The minus sign asks for the whole group
 
 A child process can start helpers of its own, and they share its process group. To stop the whole group, you put a minus sign in front of the child's process number. The minus sign turns the number into a request for a whole group. The old teardown ran the external `kill` program with that negative number. An MCP server is a small helper program that fcode talks to. A plugin command is another helper it starts for a task.
 
-```bash
-# Illustration only. Do not paste or run this line.
-kill -KILL -<child-pid>
-```
+<div class="language-bash" role="img" aria-label="Illustration only. Do not paste or run this line: kill minus KILL with a negative child process id."><span class="lang">bash</span><pre><code># Illustration only. Do not paste or run this line.
+kill -KILL -&lt;child-pid&gt;</code></pre></div>
 
 ## Ubuntu 24.04 reads the minus sign wrong
 
-Ubuntu 24.04 ships with procps 4.0.4, and that version of kill reads the negative form wrong. The request could reach processes outside the child's group or leave the child's helpers alive. So closing one MCP helper could signal other programs running as the same user. Those programs had nothing to do with fcode or the closed server. A browser or editor running as the same user could get the signal too.
+Ubuntu 24.04 ships with procps 4.0.4, and that version of kill reads the negative form wrong. The request could reach processes outside the child's group or leave the child's helpers alive. So closing one MCP helper could signal other processes of the same user. Those processes had nothing to do with fcode or the closed server. Closing one program could end another unrelated program. A browser or editor running as the same user could get the signal too.
 
 <figure class="post-diagram">
-<svg viewBox="0 0 640 260" role="img" aria-label="Before the fix, fcode calls the external kill program with a negative process id, the misread sign reaches other programs of the same user, and the session can end. After the fix, fcode calls the kernel kill system call, stops only the child group, spares other programs, and refuses process 0 and process 1." style="max-width:640px;margin:0 auto">
+<svg viewBox="0 0 640 260" role="img" aria-label="Before the fix, fcode calls the external kill program with a negative process id, the misread sign reaches other programs of the same user, and the session can end. After the fix, fcode calls the kernel kill system call, stops only the child group, and spares other programs." style="max-width:640px;margin:0 auto">
   <defs>
     <marker id="arrow-kill-before-en" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
@@ -68,12 +66,12 @@ Ubuntu 24.04 ships with procps 4.0.4, and that version of kill reads the negativ
 
 ## The fix stops only the child group
 
-Version 1.0.10, released on 2026-12-28, stops calling the external program; MCP close and plugin teardown now use one shared helper that asks the kernel directly, stops the child's group, waits for the child to exit last, and refuses process 0, process 1 and numbers too large to be a process id. A group that is already gone counts as success, and Windows paths did not change.
+Version 1.0.10, released on 2026-12-28, stops calling the external program. MCP close and plugin teardown now use one shared helper that asks the kernel directly, stops the child's group, and refuses process 0, process 1 and numbers too large to be a process id. Callers wait for the child to exit after that group kill. A group that is already gone counts as success, and Windows paths did not change. So no process outside the closed helper's group is touched.
 
-The new tests start a child with a grandchild, keep a process in another group alive, pass zero, one and out-of-range numbers, and check that a background helper stops writing after a timeout. One case stays open: a declared command can still wait without a limit when a background child keeps its output open.
+The new tests start a child with a grandchild, keep a process in another group alive, pass zero, one and out-of-range numbers, and check that a background helper stops writing after a timeout. One test also checks that the grandchild's output pipe closes when the group stops. One case stays open: a declared command can still wait without a limit when a background child keeps its output open.
 
 ## Check your version on Linux
 
-If you run Linux with procps 4.0.4, check the fcode version on that machine. The affected range is 1.0.5 to 1.0.9; update to 1.0.10 or newer. The release notes keep that range to Linux with procps 4.0.4.
+If you run Linux with procps 4.0.4, check the fcode version on that machine. The affected range is 1.0.5 to 1.0.9; update to 1.0.10 or newer. The release notes keep that range to Linux with procps 4.0.4. After the update, the stop stays inside its own group.
 
 The <a href="https://ftooling.dev/fcode/" target="_self">fcode docs</a> cover installation, and [all engineering posts](/blog/) live on the blog. The full change is in [PR #103](https://github.com/ftooling/fcode/pull/103).

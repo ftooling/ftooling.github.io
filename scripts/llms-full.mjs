@@ -223,8 +223,8 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Kodlama ajanın SSH anahtarını okuyamaz (TR): ${SITE}/tr/blog/os-sandboxing-and-black-box-evals. Linux, macOS ve Windows sandbox'ı ajan komutlarını neyden uzak tutuyor, neyi tutmuyor.
 - Your coding agent lives on your computer (EN): ${SITE}/blog/local-first-rust-coding-agent-architecture. Where your sessions live, what leaves your machine, and what still hurts in a local Rust coding agent.
 - Kodlama ajanın kendi bilgisayarında yaşar (TR): ${SITE}/tr/blog/local-first-rust-coding-agent-architecture. Oturumların nerede durduğu, makinenden neyin çıktığı ve yerel bir Rust ajanında hâlâ can sıkan yanlar.
-- The kill command ended my session on Ubuntu (EN): ${SITE}/blog/kill-command-ended-my-session. On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end your other programs when a helper closed. Version 1.0.10 keeps the stop inside the child group.
-- kill komutu Ubuntu'da oturumumu bitirdi (TR): ${SITE}/tr/blog/kill-command-ended-my-session. Ubuntu 24.04'te fcode 1.0.5 ile 1.0.9, kapanan yardımcı yüzünden başka programlarını da bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunun içinde tutuyor.
+- The kill command ended my session on Ubuntu (EN): ${SITE}/blog/kill-command-ended-my-session. On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. Version 1.0.10 keeps the stop inside the child group.
+- kill komutu Ubuntu'da oturumumu bitirdi (TR): ${SITE}/tr/blog/kill-command-ended-my-session. Ubuntu 24.04'te fcode 1.0.5 ile 1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor.
 
 ## Brand and naming contract
 

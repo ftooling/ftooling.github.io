@@ -1,30 +1,28 @@
 ---
 layout: post
 title: kill komutu Ubuntu'da oturumumu bitirdi
-description: "Ubuntu 24.04'te fcode 1.0.5 ile 1.0.9, kapanan yardımcı yüzünden başka programlarını da bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunun içinde tutuyor."
+description: "Ubuntu 24.04'te fcode 1.0.5 ile 1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor."
 date: 2026-12-31
 updated: 2026-12-31
 readingMinutes: 3
 tags: [Rust, Linux, Güvenilirlik]
 ---
 
-fcode içinde küçük bir yardımcı programı kapattım ve bütün oturumum onunla bitti. fcode, geliştirdiğim kodlama ajanı; Linux'ta 1.0.5 ile 1.0.9 arasındaki sürümlerde kapanan bir MCP sunucusu ya da eklenti zaman aşımı, aynı kullanıcıya ait bütün programları sonlandırabiliyordu.
+fcode içinde küçük bir yardımcı sunucuyu kapattım ve bütün oturumum onunla bitti. fcode, geliştirdiğim kodlama ajanı; Linux'ta 1.0.5 ile 1.0.9 arasındaki sürümlerde kapanan bir MCP sunucusu ya da eklenti zaman aşımı, aynı kullanıcının başka süreçlerini sonlandırabiliyordu.
 
 ## Eksi işareti bütün grubu ister
 
-Bir alt süreç kendi yardımcılarını başlatabilir; bu yardımcılar onunla aynı süreç grubundadır. Bütün grubu durdurmak için çocuğun süreç numarasının önüne eksi işareti koyulur. Eksi işareti, numarayı bütün bir grup için istek haline getirir. Aynı gruptaki süreçler birlikte durdurulur. Eski sonlandırma kodu harici `kill` programını bu negatif numarayla çalıştırıyordu. MCP sunucusu, fcode'un konuştuğu küçük bir yardımcı programdır. Eklenti komutu ise bir görev için başlattığı başka bir yardımcıdır.
+Bir alt süreç kendi yardımcılarını başlatabilir; bu yardımcılar onunla aynı süreç grubundadır. Bütün grubu durdurmak için çocuğun süreç numarasının önüne eksi işareti koyulur. Eksi işareti, numarayı bütün bir grup için istek haline getirir. Eski sonlandırma kodu harici `kill` programını bu negatif numarayla çalıştırıyordu. MCP sunucusu, fcode'un konuştuğu küçük bir yardımcı programdır. Eklenti komutu ise bir görev için başlattığı başka bir yardımcıdır.
 
-```bash
-# Yalnızca örnek. Bu satırı kopyalayıp çalıştırma.
-kill -KILL -<child-pid>
-```
+<div class="language-bash" role="img" aria-label="Yalnızca örnek. Bu satırı kopyalayıp çalıştırma: kill eksi KILL ve eksi işaretli çocuk süreç kimliği."><span class="lang">bash</span><pre><code># Yalnızca örnek. Bu satırı kopyalayıp çalıştırma.
+kill -KILL -&lt;child-pid&gt;</code></pre></div>
 
 ## Ubuntu 24.04 eksi işaretini yanlış okuyor
 
-Ubuntu 24.04'te procps sürümü 4.0.4. Bu sürümdeki kill, eksi işaretli biçimi yanlış okuyor. İstek çocuğun grubunun dışındaki süreçlere ulaşabiliyor ya da çocuğun yardımcılarını ayakta bırakabiliyordu. Yani tek bir MCP yardımcısını kapatmak, aynı kullanıcıyla çalışan başka programlara sinyal gönderebiliyordu. O programların ne fcode ile ne de kapanan sunucuyla ilgisi vardı. Kapanan yardımcı küçük bir sunucuydu; buna karşılık gelen hata bütün bir oturumu etkileyebiliyordu. Bir programı kapatmak, hiç ilgisi olmayan başka bir programı da kapatabiliyordu.
+Ubuntu 24.04'te procps sürümü 4.0.4. Bu sürümdeki kill, eksi işaretli biçimi yanlış okuyor. İstek çocuğun grubunun dışındaki süreçlere ulaşabiliyor ya da çocuğun yardımcılarını ayakta bırakabiliyordu. Yani tek bir MCP yardımcısını kapatmak, aynı kullanıcının başka süreçlerine sinyal gönderebiliyordu. O süreçlerin ne fcode ile ne de kapanan sunucuyla ilgisi vardı. Bir programı kapatmak, hiç ilgisi olmayan başka bir programı da kapatabiliyordu. Aynı kullanıcının tarayıcısı ya da düzenleyicisi de sinyali alabilirdi.
 
 <figure class="post-diagram">
-<svg viewBox="0 0 640 260" role="img" aria-label="Düzeltmeden önce fcode harici kill programını eksi işaretli süreç kimliğiyle çağırır, yanlış okunan işaret aynı kullanıcının diğer programlarına ulaşır ve oturum bitebilir. Düzeltmeden sonra fcode çekirdeğin kill sistem çağrısını çağırır, yalnızca çocuk grubunu durdurur, diğer programlara dokunmaz ve süreç 0 ile süreç 1'i reddeder." style="max-width:640px;margin:0 auto">
+<svg viewBox="0 0 640 260" role="img" aria-label="Düzeltmeden önce fcode harici kill programını eksi işaretli süreç kimliğiyle çağırır, yanlış okunan işaret aynı kullanıcının diğer programlarına ulaşır ve oturum bitebilir. Düzeltmeden sonra fcode çekirdeğin kill sistem çağrısını çağırır, yalnızca çocuk grubunu durdurur ve diğer programlara dokunmaz." style="max-width:640px;margin:0 auto">
   <defs>
     <marker id="arrow-kill-before-tr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ft-accent)"></path>
@@ -68,9 +66,9 @@ Ubuntu 24.04'te procps sürümü 4.0.4. Bu sürümdeki kill, eksi işaretli biç
 
 ## Düzeltme yalnızca çocuk grubunu durduruyor
 
-2026-12-28 tarihli 1.0.10 sürümü harici programı çağırmayı bırakıyor; MCP kapanışı ve eklenti sonlandırması artık tek bir ortak yardımcıyla doğrudan çekirdeğe soruyor, çocuğun grubunu durduruyor, çocuğun çıkmasını en son bekliyor ve süreç 0, süreç 1 ile süreç kimliğine sığmayan sayıları reddediyor. Zaten gitmiş bir grup başarı sayılıyor ve Windows yolları değişmedi. Böylece kapanan yardımcının grubu dışında hiçbir sürece dokunulmuyor.
+2026-12-28 tarihli 1.0.10 sürümü harici programı çağırmayı bırakıyor. MCP kapanışı ve eklenti sonlandırması artık tek bir ortak yardımcıyla doğrudan çekirdeğe soruyor, çocuğun grubunu durduruyor ve süreç 0, süreç 1 ile süreç kimliğine sığmayan sayıları reddediyor. Çağıranlar grup durdurmasından sonra çocuğun çıkmasını bekliyor. Zaten gitmiş bir grup başarı sayılıyor ve Windows yolları değişmedi. Böylece kapanan yardımcının grubu dışında hiçbir sürece dokunulmuyor.
 
-Yeni testler alt süreci olan bir çocuk başlatıyor, başka gruptaki bir sürecin yaşadığını doğruluyor, sıfır, bir ve aralık dışı sayıları deniyor ve arka plandaki yardımcının zaman aşımından sonra yazmayı bıraktığını kontrol ediyor. Testlerden biri de alt sürecin çıktı borusunun grup durunca kapandığına bakıyor. Bir durum değişmedi: bildirilen bir komut, arka plandaki çocuk çıktısını açık tutarsa hâlâ süresiz bekleyebiliyor.
+Yeni testler alt süreci olan bir çocuk başlatıyor, başka gruptaki bir sürecin yaşadığını doğruluyor, sıfır, bir ve aralık dışı sayıları deniyor ve arka plandaki yardımcının zaman aşımından sonra yazmayı bıraktığını kontrol ediyor. Bir test de grup durunca çocuğun alt sürecinin çıktı borusunun kapandığına bakıyor. Bir durum değişmedi: bildirilen bir komut, arka plandaki çocuk çıktısını açık tutarsa hâlâ süresiz bekleyebiliyor.
 
 ## Sürümünü kontrol et
 

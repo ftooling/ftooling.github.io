@@ -1,6 +1,6 @@
 # Blog cover pictures
 
-The stock photos come from CC0 1.0 (public domain) sources: StockSnap, PxHere and Wikimedia Commons. The licence was read on each source page on 2026-12-30.
+The stock photos come from StockSnap under CC0 1.0 (public domain). The licence was read on each source page on 2026-12-30.
 Each stock file was cropped to 1600x900, turned into a two-tone picture in the brand colours and given light grain. The image-model picture was made for this post and keeps its own colours.
 
 | File | Author | Source | Licence |
