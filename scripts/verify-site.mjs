@@ -1017,7 +1017,10 @@ function checkBlogHead(rel, html, expected) {
         const refPost = BLOG_POSTS[expected.locale].find(
           (item) => `https://ftooling.dev${item.path}` === ref.url,
         )
-        if (!refPost) continue
+        if (!refPost) {
+          fail(`DIST_BLOG_JSONLD: ${rel} unknown blogPost ref (${ref.url})`)
+          continue
+        }
         const refImages = Array.isArray(ref.image) ? ref.image : []
         const refPreview = `https://ftooling.dev${blogPreviewPath(expected.locale, refPost.slug)}`
         const refCover = `https://ftooling.dev${blogCoverPath(expected.locale, refPost.slug)}`

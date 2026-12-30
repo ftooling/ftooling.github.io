@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Yerel öncelikli, Rust, Mimari]
 ---
 
-İşinle ilgili her şey kendi bilgisayarında kalır. fcode yerel öncelikli, açık kaynaklı bir kodlama ajanı; onu Rust ile yazdım, geçmişin, ayarların ve araçların sende kalsın diye.
+fcode geçmişini, ayarlarını ve araçlarını kendi bilgisayarında tutar. İstemler ve içlerindeki kod yalnızca seçtiğin modele gider. fcode, Rust ile yazılmış yerel öncelikli ve açık kaynaklı bir kodlama ajanıdır.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode masaüstü uygulaması, koyu temada bir oturum çalışma alanı ve kontrol tablosu gösteriyor." width="720" height="450" loading="lazy" decoding="async">

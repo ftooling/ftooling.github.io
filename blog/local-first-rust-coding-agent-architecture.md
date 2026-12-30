@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Local-first, Rust, Architecture]
 ---
 
-Everything fcode remembers about your work stays on your own computer. It is a local-first, open source coding agent written in Rust, and your history, settings and tools stay on your disk on purpose.
+fcode keeps your history, settings and tools on your own computer. Prompts, and the code in them, go only to the model you pick. It is a local-first, open source coding agent written in Rust.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode desktop app showing a session workspace and a checks matrix in the dark theme." width="720" height="450" loading="lazy" decoding="async">

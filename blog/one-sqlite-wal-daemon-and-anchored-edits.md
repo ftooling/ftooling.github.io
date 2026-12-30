@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Rust, Editing, Coding agent]
 ---
 
-If you change line 12 after the agent read it, fcode refuses the agent's stale edit. Each edit carries the text the agent saw, so it cannot land on a line you already changed.
+If you change line 12 after the agent read it, fcode refuses the agent's stale line edit. An anchored line edit carries the line number and fingerprint the agent saw, so it cannot land on a line you already changed.
 
 ## How does fcode fingerprint every line?
 

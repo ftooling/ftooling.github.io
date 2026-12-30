@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Security, Sandbox, Rust]
 ---
 
-A command your coding agent runs cannot open your SSH keys. fcode puts each command inside an operating system sandbox, and the same fence works on Linux, macOS and Windows.
+On your computer, outside SSH and WSL sessions, a command your coding agent runs cannot open your SSH keys. fcode runs those commands inside an operating system sandbox, and the same fence works on Linux, macOS and Windows.
 
 ## What can an fcode command read?
 

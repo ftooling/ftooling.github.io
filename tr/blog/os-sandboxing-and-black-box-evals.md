@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Güvenlik, Sandbox, Rust]
 ---
 
-Kodlama ajanının çalıştırdığı bir komut SSH anahtarlarını açamaz. fcode her komutu işletim sisteminin sandbox'ı içinde başlatır; aynı sınır Linux, macOS ve Windows'ta geçerli.
+Bilgisayarında, SSH ve WSL oturumları dışında, kodlama ajanının çalıştırdığı bir komut SSH anahtarlarını açamaz. fcode bu komutları işletim sisteminin sandbox'ı içinde çalıştırır; aynı sınır Linux, macOS ve Windows'ta geçerli.
 
 ## fcode komutları neye erişebilir?
 

@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Rust, Düzenleme, Kodlama ajanı]
 ---
 
-Bir satırı, örneğin 12. satırı, ajan okuduktan sonra sen değiştirdiysen fcode oraya eski bilgiyle yazmaz. Her düzenlemeyi ajanın gördüğü metne bağlar, yalnızca satır numarasına değil.
+Bir satırı, örneğin 12. satırı, ajan okuduktan sonra sen değiştirdiysen fcode oraya eski bilgiyle yazmaz. Satır düzenlemesi, ajanın gördüğü satır numarasını ve kısa kodu taşır; böylece zaten değiştirdiğin satıra yazamaz.
 
 ## fcode her satırı nasıl işaretler?
 
