@@ -12,6 +12,11 @@
         "Rust",
         "Editing",
         "Coding agent"
+      ],
+      "metaTitle": "How does fcode reject stale line edits? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
       ]
     },
     {
@@ -26,6 +31,11 @@
         "Security",
         "Rust",
         "Vertical packs"
+      ],
+      "metaTitle": "How does fsecurity keep a scan in scope? | ftooling",
+      "related": [
+        "os-sandboxing-and-black-box-evals",
+        "one-sqlite-wal-daemon-and-anchored-edits"
       ]
     },
     {
@@ -40,6 +50,11 @@
         "Security",
         "Sandbox",
         "Rust"
+      ],
+      "metaTitle": "How does fcode keep agents away from SSH keys? | ftooling",
+      "related": [
+        "vertical-packs-and-fail-closed-domain-tools",
+        "local-first-rust-coding-agent-architecture"
       ]
     },
     {
@@ -54,6 +69,11 @@
         "Local-first",
         "Rust",
         "Architecture"
+      ],
+      "metaTitle": "What is a local-first Rust coding agent? | ftooling",
+      "related": [
+        "one-sqlite-wal-daemon-and-anchored-edits",
+        "vertical-packs-and-fail-closed-domain-tools"
       ]
     }
   ],
@@ -70,6 +90,11 @@
         "Rust",
         "Düzenleme",
         "Kodlama ajanı"
+      ],
+      "metaTitle": "fcode eski satır düzenlemesini nasıl reddeder? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
       ]
     },
     {
@@ -84,6 +109,11 @@
         "Güvenlik",
         "Rust",
         "Vertical Pack"
+      ],
+      "metaTitle": "fsecurity taramayı kapsamda nasıl tutar? | ftooling",
+      "related": [
+        "os-sandboxing-and-black-box-evals",
+        "one-sqlite-wal-daemon-and-anchored-edits"
       ]
     },
     {
@@ -98,6 +128,11 @@
         "Güvenlik",
         "Sandbox",
         "Rust"
+      ],
+      "metaTitle": "fcode SSH anahtarlarını ajanlardan nasıl korur? | ftooling",
+      "related": [
+        "vertical-packs-and-fail-closed-domain-tools",
+        "local-first-rust-coding-agent-architecture"
       ]
     },
     {
@@ -112,6 +147,11 @@
         "Yerel öncelikli",
         "Rust",
         "Mimari"
+      ],
+      "metaTitle": "Yerel öncelikli Rust kodlama ajanı nedir? | ftooling",
+      "related": [
+        "one-sqlite-wal-daemon-and-anchored-edits",
+        "vertical-packs-and-fail-closed-domain-tools"
       ]
     }
   ]

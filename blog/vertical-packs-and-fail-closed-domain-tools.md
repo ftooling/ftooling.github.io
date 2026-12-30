@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Security, Rust, Vertical packs]
 ---
 
-My security add-on for fcode refuses to test any address you didn't allow. It is called fsecurity, and the refusal is the point.
+fsecurity will not test an address you never wrote into its scope file. It is a local add-on for fcode that holds a security scan inside the list of hosts you are allowed to check.
 
-## An eager agent can hit the wrong server
+## Why does a security scan need a scope file?
 
 Ask an agent to look for security holes and it will happily follow links. Testing a system without permission can get you into real trouble.
 
@@ -39,7 +39,7 @@ So fsecurity starts from a file that lists what you may touch. Everything else i
 </svg>
 </figure>
 
-## You write the list first
+## How do you create the scope file?
 
 This creates the file, here with your own machine allowed. Then you edit it to match what you have permission to test.
 
@@ -60,7 +60,7 @@ $ fsecurity scope check --scope scope.toml http://127.0.0.1:8080/ --probe active
 }
 ```
 
-## Anything else is refused
+## What happens to an address outside the scope?
 
 Here is a website nobody added to the list:
 

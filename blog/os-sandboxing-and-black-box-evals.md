@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Security, Sandbox, Rust]
 ---
 
-When fcode runs a command on your computer, that command can't read your SSH keys. It runs in a sandbox, a fenced area the operating system enforces.
+On your computer, outside SSH and WSL sessions, a command your coding agent runs cannot open your SSH keys. fcode runs those commands inside an operating system sandbox, and the same fence works on Linux, macOS and Windows.
 
-## A command gets your project, not your life
+## What can an fcode command read?
 
 A coding agent has to run things like `cargo` or `git`. Those need your project and the system's tools.
 
@@ -37,7 +37,7 @@ They don't need the key that logs you into your servers. So fcode doesn't hand i
 </svg>
 </figure>
 
-## The operating system says no, not the model
+## How does the operating system enforce the sandbox?
 
 Asking a model nicely to stay away from a folder is not a lock. fcode starts each command through a small helper that sets the limits first.
 
@@ -53,7 +53,7 @@ fcode also keeps a list of programs the agent may run. Shells and `python` are n
 
 But an allowed build tool can run scripts from your project. That is why the limit has to sit below the program, in the system.
 
-## If the sandbox fails, nothing runs
+## What happens if the sandbox fails?
 
 Maybe your kernel is too old, or the helper is missing. The command then exits with code 126.
 

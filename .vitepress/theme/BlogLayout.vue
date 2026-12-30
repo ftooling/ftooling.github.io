@@ -10,14 +10,21 @@ import Icon from './Icon.vue'
 import { FOOTER_LINKS, fcodeHref, type Locale } from './copy'
 import { initialRelease } from './release'
 import postsByLocale from '../data/blog-posts.json'
-import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
+import {
+  BLOG_POST_COVER_SIZES,
+  blogCoverAlt,
+  blogCoverPath,
+  blogCoverSmallPath,
+} from '../../scripts/blog-assets.mjs'
 
 interface BlogPostSummary {
   slug: string
   path: string
   title: string
+  description: string
   date: string
   updated?: string
+  related?: string[]
 }
 
 interface TocItem {
@@ -69,6 +76,7 @@ const UI = {
     progressAria: 'Reading progress',
     prevPost: 'Previous post',
     nextPost: 'Next post',
+    related: 'Related posts',
     builderKicker: 'BUILDER SIGN-OFF',
     builderTitle: 'Install fcode and read the source.',
     builderLead:
@@ -134,6 +142,7 @@ const UI = {
     progressAria: 'Okuma ilerlemesi',
     prevPost: 'Önceki yazı',
     nextPost: 'Sonraki yazı',
+    related: 'İlgili yazılar',
     builderKicker: 'BUILDER KAPANIŞI',
     builderTitle: 'fcode’u kurun, kaynağı okuyun.',
     builderLead:
@@ -201,6 +210,10 @@ const cover = computed(() => {
   if (!isPost.value || !slug.value || slug.value === 'index') return ''
   return blogCoverPath(locale.value, slug.value)
 })
+const coverSrcset = computed(() => {
+  if (!cover.value) return ''
+  return `${blogCoverSmallPath(locale.value, slug.value)} 640w, ${cover.value} 1600w`
+})
 const title = computed(() => String(frontmatter.value.title ?? ''))
 const coverAlt = computed(() => blogCoverAlt(locale.value, slug.value))
 const description = computed(() => String(frontmatter.value.description ?? ''))
@@ -246,6 +259,13 @@ const nextPost = computed(() =>
     ? orderedPosts.value[currentIndex.value + 1]
     : null,
 )
+const relatedPosts = computed(() => {
+  const current = orderedPosts.value.find((item) => item.slug === currentSlug.value)
+  if (!current?.related?.length) return []
+  return current.related
+    .map((relatedSlug) => orderedPosts.value.find((item) => item.slug === relatedSlug))
+    .filter((item): item is BlogPostSummary => Boolean(item))
+})
 
 const scrollProgress = ref(0)
 const tocItems = ref<TocItem[]>([])
@@ -604,6 +624,8 @@ onBeforeUnmount(() => {
           <figure v-if="cover" class="post-cover">
             <img
               :src="cover"
+              :srcset="coverSrcset"
+              :sizes="BLOG_POST_COVER_SIZES"
               :alt="coverAlt"
               width="1600"
               height="900"
@@ -699,6 +721,21 @@ onBeforeUnmount(() => {
                 <Icon name="arrow-up-right" />
               </a>
             </footer>
+
+            <section v-if="relatedPosts.length" class="post-related" :aria-labelledby="'post-related-title'">
+              <h2 id="post-related-title" class="mono-label post-related-title">{{ ui.related }}</h2>
+              <div class="post-related-links">
+                <a
+                  v-for="item in relatedPosts"
+                  :key="item.slug"
+                  class="post-related-link"
+                  :href="item.path"
+                >
+                  <span class="post-related-link-title">{{ item.title }}</span>
+                  <span class="post-related-link-dek">{{ item.description }}</span>
+                </a>
+              </div>
+            </section>
           </div>
 
           <aside class="post-toc" :aria-label="ui.tocAria">
