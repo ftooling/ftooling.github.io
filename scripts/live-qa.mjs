@@ -18,14 +18,55 @@ import { partitionThirdPartyRequests } from './approved-third-party.mjs'
 import { chromium } from 'playwright'
 
 const args = process.argv.slice(2)
-function argValue(flag, fallback = '') {
-  const index = args.indexOf(flag)
-  return index >= 0 && args[index + 1] ? args[index + 1] : fallback
+function failFast(message) {
+  console.error(`LIVE_QA_FAIL: CONFIG: ${message}`)
+  process.exit(1)
 }
-const BASE = argValue(
-  '--base',
-  argValue('--base-url', process.env.LIVE_QA_URL || 'https://ftooling.dev'),
-).replace(/\/+$/, '')
+function argValue(flag, fallback = '') {
+  const inline = args.find((arg) => arg.startsWith(`${flag}=`))
+  if (inline !== undefined) {
+    const value = inline.slice(flag.length + 1)
+    if (!value || value.startsWith('--')) failFast(`${flag} requires a value`)
+    return value
+  }
+  const index = args.indexOf(flag)
+  if (index < 0) return fallback
+  const value = args[index + 1]
+  if (!value || value.startsWith('--')) failFast(`${flag} requires a value`)
+  return value
+}
+function httpOrigin(value, source) {
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    failFast(`${source} is not a valid URL: ${value}`)
+  }
+  if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    !url.hostname ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
+    failFast(`${source} must be an HTTP(S) origin: ${value}`)
+  }
+  return url.origin
+}
+function hasFlag(flag) {
+  return args.some((arg) => arg === flag || arg.startsWith(`${flag}=`))
+}
+function resolveBase() {
+  for (const flag of ['--base', '--base-url']) {
+    if (hasFlag(flag)) return httpOrigin(argValue(flag), flag)
+  }
+  const envBase = process.env.LIVE_QA_URL?.trim()
+  if (envBase) return httpOrigin(envBase, 'LIVE_QA_URL')
+  return httpOrigin('https://ftooling.dev', 'default base URL')
+}
+const BASE = resolveBase()
 const PORTAL_ONLY = args.includes('--portal-only')
 const ORIGIN = new URL(BASE).origin
 const SITE_ORIGIN = 'https://ftooling.dev'
@@ -403,6 +444,22 @@ async function auditInstallInteractions(page, label, { expectedTabs, expectedCop
       const code = row?.querySelector('.hero-install-cmd')
       return (code?.textContent || '').replace(/^\s*\$\s*/, '').replace(/\s+/g, ' ').trim()
     })
+    const previousCleared = await page
+      .waitForFunction(
+        () =>
+          ![...document.querySelectorAll('[role="status"]')].some((node) =>
+            /copied|kopyalandı/i.test(node.textContent || ''),
+          ),
+        null,
+        { timeout: 3500 },
+      )
+      .then(() => true)
+      .catch(() => false)
+    record(
+      label,
+      previousCleared,
+      `copy button ${index + 1} previous copied announcement did not clear before click`,
+    )
     await button.click()
     await page.waitForTimeout(120)
     const copied = (await page.evaluate(() => navigator.clipboard.readText())).trim()
@@ -411,11 +468,17 @@ async function auditInstallInteractions(page, label, { expectedTabs, expectedCop
       expectedCopy.length > 0 && copied === expectedCopy,
       `copy button ${index + 1} copied "${copied}", expected "${expectedCopy}"`,
     )
-    const announced = await page.evaluate(() =>
-      [...document.querySelectorAll('[role="status"]')].some((node) =>
-        /copied|kopyalandı/i.test(node.textContent || ''),
-      ),
-    )
+    const announced = await page
+      .waitForFunction(
+        () =>
+          [...document.querySelectorAll('[role="status"]')].some((node) =>
+            /copied|kopyalandı/i.test(node.textContent || ''),
+          ),
+        null,
+        { timeout: 2000 },
+      )
+      .then(() => true)
+      .catch(() => false)
     record(label, announced, `copy button ${index + 1} did not announce copied state`)
   }
   if (requireGuide) {
@@ -451,27 +514,34 @@ async function runPortalHomeFlow(browser) {
     const hero = page.locator('.hero-shot img')
     const heroSrc = await hero.getAttribute('src')
     await page.locator('.theme-toggle').first().click()
-    await page
+    const heroSwapped = await page
       .waitForFunction(
         (previous) => document.querySelector('.hero-shot img')?.getAttribute('src') !== previous,
         heroSrc,
         { timeout: 2000 },
       )
-      .catch(() => {})
+      .then(() => true)
+      .catch(() => false)
     const toggledSrc = await hero.getAttribute('src')
     record(
       label,
-      toggledSrc !== heroSrc && /session-(dark|light)\.webp$/.test(toggledSrc || ''),
+      heroSwapped && toggledSrc !== heroSrc && /session-(dark|light)\.webp$/.test(toggledSrc || ''),
       `hero screenshot did not swap with theme: ${heroSrc} -> ${toggledSrc}`,
     )
     await page.locator('.theme-toggle').first().click()
-    await page
+    const heroRestored = await page
       .waitForFunction(
         (expected) => document.querySelector('.hero-shot img')?.getAttribute('src') === expected,
         heroSrc,
         { timeout: 2000 },
       )
-      .catch(() => {})
+      .then(() => true)
+      .catch(() => false)
+    record(
+      label,
+      heroRestored,
+      `hero screenshot did not restore after theme toggle: ${toggledSrc} -> ${await hero.getAttribute('src')}`,
+    )
     if (mobile) {
       const toggle = page.locator('.menu-toggle').first()
       await toggle.click()
