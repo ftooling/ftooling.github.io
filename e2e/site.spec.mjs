@@ -264,9 +264,16 @@ function contrastEvaluate() {
     '.hero-title',
     '.hero-install-tab',
     '.hero-copy-btn',
+    '.install-quick-label',
+    '.install-managers',
+    '.install-guide',
     '.btn-primary',
     '.feature-copy h2',
     '.feature-copy p',
+    '.feature-source',
+    '.speed-diagram-title',
+    '.speed-value',
+    '.speed-label',
     '.section-title',
     '.addon-card h3',
     '.addon-card p',
@@ -636,35 +643,84 @@ test('copy buttons copy install commands and announce state in EN and TR', async
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const tracker = trackPage(page)
+  const quick = 'npx @ftooling/fcode'
   const unix =
     'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash'
   const windows = 'irm https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.ps1 | iex'
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
-  const button = page.locator('.hero-copy-btn')
-  await expect(button).toHaveCount(1)
-  await expect(page.locator('.hero-install-cmd')).toContainText(unix)
+  const quickButton = page.locator('[data-copy="npx"]')
+  const installerButton = page.locator('[data-copy="one-line"]')
+  await expect(quickButton).toHaveCount(1)
+  await expect(installerButton).toHaveCount(1)
+  await expect(page.locator('[data-install-command="npx"]')).toContainText(quick)
+  await page.locator('[data-install-os="unix"]').click()
   await expect(page.locator('[data-install-os="unix"]')).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('[data-install-os="windows"]')).toHaveAttribute('aria-selected', 'false')
+  await expect(page.locator('[data-install-command="one-line"]')).toContainText(unix)
 
-  await button.click()
-  await expect(button).toHaveClass(/is-copied/)
-  await expect(button).toContainText('Copied')
+  await quickButton.click()
+  await expect(quickButton).toHaveClass(/is-copied/)
+  await expect(quickButton).toContainText('Copied')
   await expect(page.locator('.hero-install [role="status"]')).toHaveText('Copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(quick)
+
+  await installerButton.click()
+  await expect(installerButton).toHaveClass(/is-copied/)
+  await expect(installerButton).toContainText('Copied')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(unix)
 
   await page.locator('[data-install-os="windows"]').click()
   await expect(page.locator('[data-install-os="windows"]')).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.hero-install-cmd')).toContainText(windows)
-  await page.locator('.hero-copy-btn').click()
+  await expect(page.locator('[data-install-command="one-line"]')).toContainText(windows)
+  await installerButton.click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(windows)
 
   await page.goto(`${ORIGIN}/tr/`, { waitUntil: 'networkidle' })
-  const trButton = page.locator('.hero-copy-btn')
-  await trButton.click()
-  await expect(trButton).toContainText('Kopyalandı')
+  await page.locator('[data-install-os="unix"]').click()
+  const trQuick = page.locator('[data-copy="npx"]')
+  const trInstaller = page.locator('[data-copy="one-line"]')
+  await expect(page.locator('[data-install-command="one-line"]')).toContainText(unix)
+  await trQuick.click()
+  await expect(trQuick).toContainText('Kopyalandı')
   await expect(page.locator('.hero-install [role="status"]')).toHaveText('Kopyalandı')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(quick)
+  await trInstaller.click()
+  await expect(trInstaller).toContainText('Kopyalandı')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(unix)
   expectClean(tracker)
+})
+
+test('install tabs default from a deterministic platform string in EN and TR', async ({
+  browser,
+}) => {
+  const platforms = [
+    { platform: 'Linux x86_64', userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', expected: 'unix' },
+    { platform: 'Win32', userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', expected: 'windows' },
+  ]
+  for (const item of platforms) {
+    const context = await browser.newContext()
+    await context.addInitScript(
+      ({ platform, userAgent }) => {
+        Object.defineProperty(window.navigator, 'platform', { get: () => platform })
+        Object.defineProperty(window.navigator, 'userAgent', { get: () => userAgent })
+      },
+      item,
+    )
+    const page = await context.newPage()
+    for (const path of ['/', '/tr/']) {
+      await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' })
+      const other = item.expected === 'unix' ? 'windows' : 'unix'
+      await expect(page.locator(`[data-install-os="${item.expected}"]`)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+      await expect(page.locator(`[data-install-os="${other}"]`)).toHaveAttribute(
+        'aria-selected',
+        'false',
+      )
+    }
+    await context.close()
+  }
 })
 
 test('mobile menu toggles with keyboard, locks scroll, and stays inside 390px', async ({
@@ -1142,10 +1198,6 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
       expect(Date.parse(expires[1])).toBeGreaterThan(Date.now())
     }
   }
-  const og = await request.get(`${ORIGIN}/og-image.png`)
-  expect(og.status()).toBe(200)
-  expect(og.headers()['content-type']).toContain('image/png')
-
   await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' })
   const fcodeAnchors = await page
     .locator('a[href^="https://ftooling.dev/fcode"]')
@@ -1233,13 +1285,11 @@ test('per-locale OG and Twitter cards, manifest, and icons are complete and dist
     expect(pngDims(await imageResponse.body()), item.image).toEqual([1200, 630])
   }
 
-  const alias = await request.get(`${ORIGIN}/og-image.png`)
   const en = await request.get(`${ORIGIN}/og-image-en.png`)
   const tr = await request.get(`${ORIGIN}/og-image-tr.png`)
-  const [aliasBuf, enBuf, trBuf] = await Promise.all([alias.body(), en.body(), tr.body()])
-  expect(Buffer.compare(aliasBuf, enBuf)).toBe(0)
+  const [enBuf, trBuf] = await Promise.all([en.body(), tr.body()])
   expect(Buffer.compare(enBuf, trBuf)).not.toBe(0)
-  for (const buffer of [aliasBuf, enBuf, trBuf]) expect(pngDims(buffer)).toEqual([1200, 630])
+  for (const buffer of [enBuf, trBuf]) expect(pngDims(buffer)).toEqual([1200, 630])
 
   const manifestResponse = await request.get(`${ORIGIN}/site.webmanifest`)
   expect(manifestResponse.status()).toBe(200)
@@ -1393,6 +1443,28 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
       path: '/',
       title: 'fcode, an open source coding agent that runs on your computer',
       features: ['Starts in 1.27 ms.', "It won't edit a line you just changed.", 'Built-in /swarm.'],
+      quick: 'npx @ftooling/fcode',
+      unix:
+        'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+      managers: ['npm', 'Homebrew', 'Scoop'],
+      diagramValue: '1.27 ms',
+      sourceHrefs: [
+        'https://ftooling.dev/fcode/benchmarks',
+        'https://ftooling.dev/fcode/standards',
+        'https://ftooling.dev/fcode/swarm',
+      ],
+      guideHref: 'https://ftooling.dev/fcode/getting-started',
+      darkAlt: 'dark theme',
+      lightAlt: 'light theme',
+      featureImages: [
+        { src: '/demo/home/diff-dark.webp', width: '742', height: '530', alt: 'Inspector Diff' },
+        {
+          src: '/demo/home/mission-dark.webp',
+          width: '742',
+          height: '1068',
+          alt: 'Mission Control',
+        },
+      ],
       addons: ['fsecurity', 'fmath', 'freverse'],
       posts: [
         '/blog/os-sandboxing-and-black-box-evals',
@@ -1405,6 +1477,28 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
       path: '/tr/',
       title: 'fcode, bilgisayarında çalışan açık kaynak bir kodlama ajanı',
       features: ["1,27 ms'de açılır.", 'Az önce değiştirdiğin satırı düzenlemez.', 'Yerleşik /swarm.'],
+      quick: 'npx @ftooling/fcode',
+      unix:
+        'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
+      managers: ['npm', 'Homebrew', 'Scoop'],
+      diagramValue: '1,27 ms',
+      sourceHrefs: [
+        'https://ftooling.dev/fcode/tr/benchmarks',
+        'https://ftooling.dev/fcode/tr/standards',
+        'https://ftooling.dev/fcode/tr/swarm',
+      ],
+      guideHref: 'https://ftooling.dev/fcode/tr/getting-started',
+      darkAlt: 'koyu temada',
+      lightAlt: 'açık temada',
+      featureImages: [
+        { src: '/demo/home/diff-dark.webp', width: '742', height: '530', alt: 'Denetçi Diff' },
+        {
+          src: '/demo/home/mission-dark.webp',
+          width: '742',
+          height: '1068',
+          alt: 'Görev Kontrolü',
+        },
+      ],
       addons: ['fsecurity', 'fmath', 'freverse'],
       posts: [
         '/tr/blog/os-sandboxing-and-black-box-evals',
@@ -1421,24 +1515,58 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
     const wordCount = await page.locator('main').innerText().then((text) => text.trim().split(/\s+/).length)
     expect(wordCount, `${locale} home word budget`).toBeLessThanOrEqual(350)
 
+    const quick = page.locator('[data-install-command="npx"]')
+    await expect(quick).toContainText(item.quick)
+    await expect(page.locator('[data-copy="npx"]')).toHaveCount(1)
+    await expect(page.locator('[data-copy="one-line"]')).toHaveCount(1)
+    await page.locator('[data-install-os="unix"]').click()
+    await expect(page.locator('[data-install-command="one-line"]')).toContainText(item.unix)
+    const managers = page.locator('.install-managers')
+    for (const name of item.managers) await expect(managers).toContainText(name)
+    const guide = page.locator('.install-guide')
+    await expect(guide).toHaveAttribute('href', item.guideHref)
+    await expect(guide).toHaveAttribute('target', '_self')
+
     const hero = page.locator('.hero-shot img')
     await expect(hero).toHaveCount(1)
-    await expect(hero).toHaveAttribute('src', '/demo/home/desktop.webp')
-    await expect(hero).toHaveAttribute('width', '1440')
-    await expect(hero).toHaveAttribute('height', '900')
-    expect((await hero.getAttribute('alt'))?.length).toBeGreaterThan(20)
+    await expect(hero).toHaveAttribute('src', '/demo/home/session-dark.webp')
+    await expect(hero).toHaveAttribute('width', '1680')
+    await expect(hero).toHaveAttribute('height', '1050')
+    await expect(hero).toHaveAttribute('loading', 'eager')
+    expect(await hero.getAttribute('alt')).toContain(item.darkAlt)
+    await page.locator('.theme-toggle').click()
+    await expect(hero).toHaveAttribute('src', '/demo/home/session-light.webp')
+    expect(await hero.getAttribute('alt')).toContain(item.lightAlt)
+    await page.locator('.theme-toggle').click()
+    await expect(hero).toHaveAttribute('src', '/demo/home/session-dark.webp')
 
+    await expect(page.locator('.hero-shot img, .feature-media img')).toHaveCount(3)
     await expect(page.locator('.feature')).toHaveCount(3)
     expect(await page.locator('.feature h2').allInnerTexts()).toEqual(item.features)
-    expect(await page.locator('.feature-media img').evaluateAll((els) => els.map((el) => el.getAttribute('src')))).toEqual([
-      '/demo/home/tui.webp',
-      '/demo/home/notes.webp',
-      '/demo/home/swarm.webp',
-    ])
-    for (const feature of await page.locator('.feature-media img').all()) {
-      expect((await feature.getAttribute('alt'))?.length).toBeGreaterThan(20)
-      await expect(feature).toHaveAttribute('width', /\d+/)
-      await expect(feature).toHaveAttribute('height', /\d+/)
+    const diagram = page.locator('[data-speed-diagram]')
+    await expect(diagram).toHaveCount(1)
+    await expect(diagram.locator('img')).toHaveCount(0)
+    await expect(diagram).toContainText(item.diagramValue)
+    const sources = page.locator('.feature-source')
+    await expect(sources).toHaveCount(3)
+    expect(await sources.evaluateAll((els) => els.map((el) => el.getAttribute('href')))).toEqual(
+      item.sourceHrefs,
+    )
+    for (const source of await sources.all()) {
+      await expect(source).toHaveAttribute('target', '_self')
+    }
+
+    const featureImages = page.locator('.feature-media img')
+    expect(
+      await featureImages.evaluateAll((els) => els.map((el) => el.getAttribute('src'))),
+    ).toEqual(item.featureImages.map((image) => image.src))
+    for (const [index, image] of item.featureImages.entries()) {
+      const element = featureImages.nth(index)
+      await expect(element).toHaveAttribute('width', image.width)
+      await expect(element).toHaveAttribute('height', image.height)
+      await expect(element).toHaveAttribute('loading', 'lazy')
+      expect(await element.getAttribute('alt')).toContain(image.alt)
+      expect((await element.getAttribute('alt'))?.length).toBeGreaterThan(20)
     }
 
     await expect(page.locator('.addon-card')).toHaveCount(3)
@@ -1459,6 +1587,7 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
       const cover = card.locator('img')
       await expect(cover).toHaveAttribute('width', '1600')
       await expect(cover).toHaveAttribute('height', '900')
+      await expect(cover).toHaveAttribute('loading', 'lazy')
       expect((await cover.getAttribute('alt'))?.length).toBeGreaterThan(20)
     }
 

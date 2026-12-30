@@ -77,6 +77,12 @@ const heroInstall = computed(
 )
 
 const theme = ref<'dark' | 'light'>('dark')
+const heroImage = computed(() =>
+  theme.value === 'light' ? copy.value.hero.imageLight : copy.value.hero.imageDark,
+)
+const heroAlt = computed(() =>
+  theme.value === 'light' ? copy.value.hero.imageAltLight : copy.value.hero.imageAltDark,
+)
 const menuOpen = ref(false)
 const copiedId = ref('')
 let copyTimer: ReturnType<typeof setTimeout> | undefined
@@ -279,7 +285,23 @@ onBeforeUnmount(() => {
           <h1 id="hero-title" class="hero-title">{{ copy.hero.title }}</h1>
 
           <div class="hero-install" data-hero-install>
-            <div class="hero-install-tabs" role="tablist" :aria-label="copy.hero.installLabel">
+            <div class="hero-install-row install-quick-row">
+              <span class="install-quick-label">{{ copy.install.quickLabel }}</span>
+              <code class="hero-install-cmd" data-install-command="npx"><span class="term-prompt" aria-hidden="true">$</span> {{ copy.install.quickCommand }}</code>
+              <button
+                type="button"
+                class="hero-copy-btn"
+                :class="{ 'is-copied': copiedId === 'hero-npx' }"
+                :aria-label="`${copy.ui.copyAria}: ${copy.install.quickCommand}`"
+                data-hero-copy
+                data-copy="npx"
+                @click="copyCommand('hero-npx', copy.install.quickCommand)"
+              >
+                <Icon :name="copiedId === 'hero-npx' ? 'check' : 'copy'" />
+                <span>{{ copiedId === 'hero-npx' ? copy.ui.copied : copy.ui.copy }}</span>
+              </button>
+            </div>
+            <div class="hero-install-tabs" role="tablist" :aria-label="copy.install.installLabel">
               <button
                 type="button"
                 role="tab"
@@ -289,7 +311,7 @@ onBeforeUnmount(() => {
                 data-install-os="unix"
                 @click="heroInstallKind = 'unix'"
               >
-                {{ copy.hero.osUnix }}
+                {{ copy.install.osUnix }}
               </button>
               <button
                 type="button"
@@ -300,22 +322,30 @@ onBeforeUnmount(() => {
                 data-install-os="windows"
                 @click="heroInstallKind = 'windows'"
               >
-                {{ copy.hero.osWindows }}
+                {{ copy.install.osWindows }}
               </button>
             </div>
             <div class="hero-install-row">
-              <code class="hero-install-cmd"><span class="term-prompt" aria-hidden="true">$</span> {{ heroInstall.command }}</code>
+              <code class="hero-install-cmd" data-install-command="one-line"><span class="term-prompt" aria-hidden="true">$</span> {{ heroInstall.command }}</code>
               <button
                 type="button"
                 class="hero-copy-btn"
                 :class="{ 'is-copied': copiedId === `hero-${heroInstall.id}` }"
                 :aria-label="`${copy.ui.copyAria}: ${heroInstall.label}`"
                 data-hero-copy
+                data-copy="one-line"
                 @click="copyCommand(`hero-${heroInstall.id}`, heroInstall.command)"
               >
                 <Icon :name="copiedId === `hero-${heroInstall.id}` ? 'check' : 'copy'" />
                 <span>{{ copiedId === `hero-${heroInstall.id}` ? copy.ui.copied : copy.ui.copy }}</span>
               </button>
+            </div>
+            <div class="install-meta">
+              <span class="install-managers">{{ copy.install.managers }}</span>
+              <a class="text-link install-guide" :href="copy.install.guideHref" target="_self">
+                {{ copy.install.guideLink }}
+                <Icon name="arrow-right" />
+              </a>
             </div>
             <span class="sr-only" role="status" aria-live="polite">
               {{ copiedId ? copy.ui.copied : '' }}
@@ -333,8 +363,8 @@ onBeforeUnmount(() => {
 
       <figure class="hero-shot container">
         <img
-          :src="copy.hero.image"
-          :alt="copy.hero.imageAlt"
+          :src="heroImage"
+          :alt="heroAlt"
           :width="copy.hero.imageWidth"
           :height="copy.hero.imageHeight"
           loading="eager"
@@ -359,13 +389,44 @@ onBeforeUnmount(() => {
                   <template v-else>{{ part.text }}</template>
                 </template>
               </p>
+              <a
+                v-if="feature.source"
+                class="text-link feature-source"
+                :href="feature.source.href"
+                target="_self"
+              >
+                {{ feature.source.label }}
+                <Icon name="arrow-right" />
+              </a>
             </div>
-            <figure class="feature-media">
+            <figure
+              v-if="feature.diagram"
+              class="feature-media speed-diagram"
+              data-speed-diagram
+              :aria-label="feature.diagram.label"
+            >
+              <figcaption class="speed-diagram-title">{{ feature.diagram.title }}</figcaption>
+              <ul class="speed-diagram-list">
+                <li
+                  v-for="item in feature.diagram.items"
+                  :key="item.label"
+                  class="speed-metric"
+                >
+                  <span class="speed-value">{{ item.value }}</span>
+                  <span class="speed-label">{{ item.label }}</span>
+                </li>
+              </ul>
+            </figure>
+            <figure
+              v-else-if="feature.image"
+              class="feature-media"
+              :class="{ 'feature-media--portrait': feature.image.portrait }"
+            >
               <img
-                :src="feature.image"
-                :alt="feature.alt"
-                :width="feature.width"
-                :height="feature.height"
+                :src="feature.image.src"
+                :alt="feature.image.alt"
+                :width="feature.image.width"
+                :height="feature.image.height"
                 loading="lazy"
                 decoding="async"
               >

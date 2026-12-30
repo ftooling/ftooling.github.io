@@ -18,13 +18,37 @@ export interface WordmarkCopy {
   playful: string
 }
 
-export interface HomeFeature {
-  heading: string
-  body: string
-  image: string
+export interface HomeFeatureImage {
+  src: string
   alt: string
   width: number
   height: number
+  portrait?: boolean
+}
+
+export interface HomeFeatureDiagram {
+  title: string
+  label: string
+  items: Array<{ value: string; label: string }>
+}
+
+export interface HomeFeature {
+  heading: string
+  body: string
+  source?: { label: string; href: string }
+  image?: HomeFeatureImage
+  diagram?: HomeFeatureDiagram
+}
+
+export interface HomeInstall {
+  quickLabel: string
+  quickCommand: string
+  installLabel: string
+  osUnix: string
+  osWindows: string
+  managers: string
+  guideLink: string
+  guideHref: string
 }
 
 export interface HomeAddon {
@@ -73,15 +97,15 @@ export interface PortalCopy {
   }
   hero: {
     title: string
-    installLabel: string
-    osUnix: string
-    osWindows: string
     docsCta: string
-    image: string
-    imageAlt: string
+    imageDark: string
+    imageLight: string
+    imageAltDark: string
+    imageAltLight: string
     imageWidth: number
     imageHeight: number
   }
+  install: HomeInstall
   features: HomeFeature[]
   addons: {
     title: string
@@ -150,7 +174,7 @@ export const en: PortalCopy = {
   meta: {
     title: 'fcode · open source Rust coding agent | ftooling',
     description:
-      'fcode is an open source coding agent that runs on your computer. A native Rust binary in 1.27 ms, checked line edits, built-in /swarm, and add-ons.',
+      'fcode is an open source coding agent that runs on your computer. In the v1.0.6 Ubuntu benchmark, fcode --version took 1.27 ms and peaked at 4.1 MiB RSS.',
     ogLocale: 'en_US',
     ogImageAlt:
       'ftooling card: Autonomous agent tools for the hard verticals. One native Rust core; fcode is shipped, fsecurity, fmath, and freverse ship v0.1.0 preview releases, vertical-template is a v0.1.0 source template.',
@@ -181,40 +205,63 @@ export const en: PortalCopy = {
   },
   hero: {
     title: 'fcode, an open source coding agent that runs on your computer',
+    docsCta: 'Read the docs',
+    imageDark: '/demo/home/session-dark.webp',
+    imageLight: '/demo/home/session-light.webp',
+    imageAltDark:
+      'fcode desktop app in dark theme showing a session in acme-api that adds a Retry-After header with a file edit diff and passing tests.',
+    imageAltLight:
+      'fcode desktop app in light theme showing a session in acme-api that adds a Retry-After header with a file edit diff and passing tests.',
+    imageWidth: 1680,
+    imageHeight: 1050,
+  },
+  install: {
+    quickLabel: 'Quick start',
+    quickCommand: 'npx @ftooling/fcode',
     installLabel: 'Choose install command',
     osUnix: 'Linux / macOS',
     osWindows: 'Windows',
-    docsCta: 'Read the docs',
-    image: '/demo/home/desktop.webp',
-    imageAlt:
-      'fcode desktop app showing the checks matrix and session workspace for a coding task.',
-    imageWidth: 1440,
-    imageHeight: 900,
+    managers: 'Also on npm, Homebrew, and Scoop.',
+    guideLink: 'Install guide',
+    guideHref: fcodeHref('en', 'getting-started'),
   },
   features: [
     {
       heading: 'Starts in 1.27 ms.',
-      body: 'One native Rust binary, with no Python, Node, or Electron. It uses at most 4.1 MiB of memory; the background service uses 15.1 MiB when idle.',
-      image: '/demo/home/tui.webp',
-      alt: 'fcode Ratatui terminal UI welcome screen with a session prompt.',
-      width: 1200,
-      height: 720,
+      body: 'One native Rust binary, with no Python, Node, or Electron. In the v1.0.6 Ubuntu benchmark, `fcode --version` took 1.27 ms median and 4.1 MiB peak RSS; the idle daemon used 15.1 MiB.',
+      source: { label: 'Benchmark source', href: fcodeHref('en', 'benchmarks') },
+      diagram: {
+        title: 'Ubuntu benchmark',
+        label: 'Measured Ubuntu benchmark for v1.0.6',
+        items: [
+          { value: '1.27 ms', label: 'fcode --version median' },
+          { value: '4.1 MiB', label: 'fcode --version peak RSS' },
+          { value: '15.1 MiB', label: 'idle daemon RSS' },
+        ],
+      },
     },
     {
       heading: "It won't edit a line you just changed.",
-      body: 'Line edits check the line first and save a checkpoint. `/undo` takes the last change back.',
-      image: '/demo/home/notes.webp',
-      alt: 'Terminal sample showing a stale line anchor rejected and /undo restoring a checkpointed edit.',
-      width: 1200,
-      height: 720,
+      body: 'Line edits check the line and save a checkpoint, so stale line edits are refused. Whole-file writes are not anchor-checked yet. `/undo` restores the last change.',
+      source: { label: 'Edit contract', href: fcodeHref('en', 'standards') },
+      image: {
+        src: '/demo/home/diff-dark.webp',
+        alt: 'fcode desktop Inspector Diff panel showing a rate limiter edit to src/middleware/rateLimit.ts with Unified and Side-by-side controls.',
+        width: 742,
+        height: 530,
+      },
     },
     {
       heading: 'Built-in /swarm.',
-      body: 'Several agents work at the same time, each in its own copy of the repository. Another model checks the result.',
-      image: '/demo/home/swarm.webp',
-      alt: 'fcode side panel showing /swarm mission control with orchestrator, planner, critic, and worker agents.',
-      width: 744,
-      height: 648,
+      body: 'Several agents run at once in separate git worktrees. A critic model checks the plan; file locks stop conflicting writes.',
+      source: { label: 'Swarm docs', href: fcodeHref('en', 'swarm') },
+      image: {
+        src: '/demo/home/mission-dark.webp',
+        alt: 'fcode desktop Mission Control panel showing agents, running workers, file-lock badges, and the agent message log for a /swarm run.',
+        width: 742,
+        height: 1068,
+        portrait: true,
+      },
     },
   ],
   addons: {
@@ -259,7 +306,7 @@ export const tr: PortalCopy = {
   meta: {
     title: 'fcode · açık kaynak Rust kodlama ajanı | ftooling',
     description:
-      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. 1,27 ms'de açılan yerel Rust ikilisi, denetlenen satır düzenlemeleri, yerleşik /swarm ve eklentiler.",
+      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. v1.0.6 Ubuntu kıyaslamasında fcode --version 1,27 ms sürdü ve tepe RSS 4,1 MiB oldu.",
     ogLocale: 'tr_TR',
     ogImageAlt:
       'ftooling kartı: Zorlu alanlar için otonom ajan araçları. Tek yerel Rust çekirdeği; fcode yayında, fsecurity, fmath ve freverse v0.1.0 önizleme sürümleri yayınlıyor, vertical-template v0.1.0 kaynak şablonu.',
@@ -290,40 +337,63 @@ export const tr: PortalCopy = {
   },
   hero: {
     title: 'fcode, bilgisayarında çalışan açık kaynak bir kodlama ajanı',
+    docsCta: 'Dokümanları oku',
+    imageDark: '/demo/home/session-dark.webp',
+    imageLight: '/demo/home/session-light.webp',
+    imageAltDark:
+      'fcode masaüstü uygulaması koyu temada acme-api içinde Retry-After başlığı ekleyen, dosya düzenleme farkı ve geçen testleri gösteren bir oturum gösteriyor.',
+    imageAltLight:
+      'fcode masaüstü uygulaması açık temada acme-api içinde Retry-After başlığı ekleyen, dosya düzenleme farkı ve geçen testleri gösteren bir oturum gösteriyor.',
+    imageWidth: 1680,
+    imageHeight: 1050,
+  },
+  install: {
+    quickLabel: 'Hızlı başlangıç',
+    quickCommand: 'npx @ftooling/fcode',
     installLabel: 'Kurulum komutunu seç',
     osUnix: 'Linux / macOS',
     osWindows: 'Windows',
-    docsCta: 'Dokümanları oku',
-    image: '/demo/home/desktop.webp',
-    imageAlt:
-      'Kodlama görevi için kontrol tablosu ve oturum çalışma alanını gösteren fcode masaüstü uygulaması.',
-    imageWidth: 1440,
-    imageHeight: 900,
+    managers: 'Ayrıca npm, Homebrew ve Scoop üzerinde.',
+    guideLink: 'Kurulum kılavuzu',
+    guideHref: fcodeHref('tr', 'getting-started'),
   },
   features: [
     {
       heading: "1,27 ms'de açılır.",
-      body: 'Tek yerel Rust ikilisi, Python, Node ya da Electron yok. En fazla 4,1 MiB bellek kullanır; boşta bekleyen arka plan süreci ise 15,1 MiB.',
-      image: '/demo/home/tui.webp',
-      alt: 'fcode Ratatui terminal arayüzü karşılama ekranı ve oturum istemi.',
-      width: 1200,
-      height: 720,
+      body: 'Tek yerel Rust ikilisi, Python, Node ya da Electron yok. v1.0.6 Ubuntu kıyaslamasında `fcode --version` medyan 1,27 ms sürdü ve 4,1 MiB tepe RSS kullandı; boşta bekleyen daemon 15,1 MiB kullandı.',
+      source: { label: 'Kıyaslama kaynağı', href: fcodeHref('tr', 'benchmarks') },
+      diagram: {
+        title: 'Ubuntu kıyaslaması',
+        label: 'v1.0.6 için ölçülen Ubuntu kıyaslaması',
+        items: [
+          { value: '1,27 ms', label: 'fcode --version medyanı' },
+          { value: '4,1 MiB', label: 'fcode --version tepe RSS' },
+          { value: '15,1 MiB', label: 'boşta daemon RSS' },
+        ],
+      },
     },
     {
       heading: 'Az önce değiştirdiğin satırı düzenlemez.',
-      body: 'Satır düzenlemeleri önce satırı denetler ve bir kontrol noktası kaydeder. `/undo` son değişikliği geri alır.',
-      image: '/demo/home/notes.webp',
-      alt: 'Eski bir satır işaretinin reddedildiğini ve /undo komutunun kayıtlı düzenlemeyi geri aldığını gösteren terminal örneği.',
-      width: 1200,
-      height: 720,
+      body: 'Satır düzenlemeleri satırı denetler ve kontrol noktası kaydeder; eski satır düzenlemeleri reddedilir. Tüm dosya yazımları henüz çapa denetiminden geçmez. `/undo` son değişikliği geri alır.',
+      source: { label: 'Düzenleme sözleşmesi', href: fcodeHref('tr', 'standards') },
+      image: {
+        src: '/demo/home/diff-dark.webp',
+        alt: 'fcode masaüstü Denetçi Diff paneli, src/middleware/rateLimit.ts dosyasında hız sınırlayıcı düzenlemesini ve Unified ile Side-by-side denetimlerini gösteriyor.',
+        width: 742,
+        height: 530,
+      },
     },
     {
       heading: 'Yerleşik /swarm.',
-      body: 'Birkaç ajan aynı anda, her biri deponun kendi kopyasında çalışır. Sonucu başka bir model denetler.',
-      image: '/demo/home/swarm.webp',
-      alt: 'Orkestratör, planlayıcı, eleştirmen ve çalışan ajanları gösteren /swarm görev kontrolü fcode yan paneli.',
-      width: 744,
-      height: 648,
+      body: "Birkaç ajan ayrı worktree'lerde aynı anda çalışır. Bir eleştirmen model planı denetler; dosya kilitleri çakışan yazmaları önler.",
+      source: { label: 'Swarm dokümanı', href: fcodeHref('tr', 'swarm') },
+      image: {
+        src: '/demo/home/mission-dark.webp',
+        alt: 'fcode masaüstü Görev Kontrolü paneli, bir /swarm koşusunun ajanlarını, çalışan işçilerini, dosya kilidi rozetlerini ve ajan mesaj günlüğünü gösteriyor.',
+        width: 742,
+        height: 1068,
+        portrait: true,
+      },
     },
   ],
   addons: {

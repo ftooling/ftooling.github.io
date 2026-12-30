@@ -12,7 +12,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { auditMediaDir } from './media-gate.mjs'
+import { auditDemoBudgets, auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
 import {
   BLOG_CARD_SIZES,
@@ -768,10 +768,8 @@ function checkPublicFiles(release) {
   const distRelease = JSON.parse(fs.readFileSync(path.join(DIST, 'release.json'), 'utf8'))
   if (release && distRelease.tag !== release.tag) fail('RELEASE_JSON: dist copy drift')
 
-  const ogAlias = checkPngAsset('og-image.png', 1200, 630, 20000, 300000)
   const ogEn = checkPngAsset('og-image-en.png', 1200, 630, 20000, 300000)
   const ogTr = checkPngAsset('og-image-tr.png', 1200, 630, 20000, 300000)
-  if (ogAlias && ogEn && ogAlias.sha256 !== ogEn.sha256) fail('OG_IMAGE: og-image.png must equal og-image-en.png')
   if (ogEn && ogTr && ogEn.sha256 === ogTr.sha256) fail('OG_IMAGE: EN and TR cards must be distinct')
   checkPngAsset('icon-192.png', 192, 192, 1000, 100000)
   checkPngAsset('icon-512.png', 512, 512, 1000, 100000)
@@ -1477,10 +1475,14 @@ function checkPortalExtras(rel, html, locale) {
   for (const needle of [
     'id="hero-title"',
     'data-hero-install',
-    '/demo/home/desktop.webp',
-    '/demo/home/tui.webp',
-    '/demo/home/notes.webp',
-    '/demo/home/swarm.webp',
+    'data-install-command="npx"',
+    'npx @ftooling/fcode',
+    'data-install-command="one-line"',
+    'data-speed-diagram',
+    '/demo/home/session-dark.webp',
+    '/demo/home/diff-dark.webp',
+    '/demo/home/mission-dark.webp',
+    `https://ftooling.dev/fcode/${isTr ? 'tr/' : ''}getting-started`,
     'id="addons"',
     'data-product="fsecurity"',
     'data-product="fmath"',
@@ -1489,6 +1491,7 @@ function checkPortalExtras(rel, html, locale) {
   ]) {
     if (!html.includes(needle)) fail(`PORTAL_HOME: ${rel} missing ${needle}`)
   }
+  if (!html.includes('npm, Homebrew')) fail(`PORTAL_HOME: ${rel} missing package manager names`)
   const homePosts = (BLOG_POSTS[locale] || [])
     .slice()
     .sort((left, right) => right.date.localeCompare(left.date))
@@ -1506,6 +1509,12 @@ function checkPortalExtras(rel, html, locale) {
     fail(`PORTAL_HOME: ${rel} missing newest post cover`)
   }
   if (/—/.test(html)) fail(`EM_DASH: ${rel}`)
+}
+
+function checkSurfaceMediaBudget() {
+  for (const finding of auditDemoBudgets(path.join(DIST, 'demo'))) {
+    fail(`MEDIA_BUDGET: ${finding}`)
+  }
 }
 
 function main() {
@@ -1534,7 +1543,7 @@ function main() {
     inLanguage: 'en-US',
     title: 'fcode · open source Rust coding agent | ftooling',
     description:
-      'fcode is an open source coding agent that runs on your computer. A native Rust binary in 1.27 ms, checked line edits, built-in /swarm, and add-ons.',
+      'fcode is an open source coding agent that runs on your computer. In the v1.0.6 Ubuntu benchmark, fcode --version took 1.27 ms and peaked at 4.1 MiB RSS.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
@@ -1547,7 +1556,7 @@ function main() {
     inLanguage: 'tr-TR',
     title: 'fcode · açık kaynak Rust kodlama ajanı | ftooling',
     description:
-      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. 1,27 ms'de açılan yerel Rust ikilisi, denetlenen satır düzenlemeleri, yerleşik /swarm ve eklentiler.",
+      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. v1.0.6 Ubuntu kıyaslamasında fcode --version 1,27 ms sürdü ve tepe RSS 4,1 MiB oldu.",
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
@@ -1568,6 +1577,7 @@ function main() {
   checkSitemap(release)
   checkPublicFiles(release)
   for (const finding of auditSeoLengths(DIST).violations) fail(finding)
+  checkSurfaceMediaBudget()
   for (const result of auditMediaDir(path.join(DIST, 'demo'), { labelPrefix: 'demo/' })) {
     for (const finding of result.findings) fail(`MEDIA_GATE: ${finding}`)
   }

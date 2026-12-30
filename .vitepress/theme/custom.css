@@ -572,6 +572,44 @@ body.menu-open {
   align-items: stretch;
 }
 
+.install-quick-row {
+  border-bottom: 1px solid var(--ft-code-border);
+}
+
+.install-quick-label {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 0.75rem;
+  border-right: 1px solid var(--ft-code-border);
+  background: var(--ft-bg-alt);
+  font-family: var(--ft-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ft-accent-ink);
+  white-space: nowrap;
+}
+
+.install-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.55rem 0.85rem;
+  border-top: 1px solid var(--ft-code-border);
+  background: var(--ft-bg-alt);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ft-text-2);
+}
+
+.install-guide {
+  font-size: 0.78rem;
+}
+
 .hero-install-cmd {
   flex: 1;
   min-width: 0;
@@ -735,8 +773,85 @@ body.menu-open {
   color: var(--ft-text-1);
 }
 
+.feature-source {
+  margin-top: 0.75rem;
+}
+
 .feature-media {
   margin: 0;
+}
+
+.feature-media--portrait {
+  display: flex;
+  justify-content: center;
+}
+
+.feature-media--portrait img {
+  width: min(100%, 340px);
+}
+
+.speed-diagram {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-bg-alt);
+}
+
+.speed-diagram-title {
+  display: block;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--ft-border);
+  font-family: var(--ft-font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ft-text-3);
+}
+
+.speed-diagram-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.speed-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0 0.85rem;
+  border-left: 1px solid var(--ft-border);
+}
+
+.speed-metric:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.speed-metric:last-child {
+  padding-right: 0;
+}
+
+.speed-value {
+  font-family: var(--ft-font-display);
+  font-size: clamp(1.3rem, 2.4vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ft-accent-ink);
+  white-space: nowrap;
+}
+
+.speed-label {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ft-text-2);
+  overflow-wrap: anywhere;
 }
 
 /* Home add-ons */
@@ -981,6 +1096,8 @@ html[lang^='tr'] .mono-label,
 html[lang^='tr'] .kicker,
 html[lang^='tr'] .hero-install-tab,
 html[lang^='tr'] .hero-copy-btn,
+html[lang^='tr'] .install-quick-label,
+html[lang^='tr'] .speed-diagram-title,
 html[lang^='tr'] .post-body th {
   text-transform: none;
 }
@@ -1089,6 +1206,29 @@ html[lang^='tr'] .post-body th {
     padding: 0.6rem 0.9rem;
     border-top: 1px solid var(--ft-code-border);
     border-left: 0;
+  }
+
+  .install-quick-row {
+    flex-wrap: nowrap;
+    border-bottom: 1px solid var(--ft-code-border);
+  }
+
+  .install-quick-row .install-quick-label {
+    padding: 0 0.55rem;
+    font-size: 0.62rem;
+  }
+
+  .install-quick-row .hero-install-cmd {
+    flex-basis: auto;
+    white-space: nowrap;
+    word-break: normal;
+  }
+
+  .install-quick-row .hero-copy-btn {
+    width: auto;
+    padding: 0 0.75rem;
+    border-top: 0;
+    border-left: 1px solid var(--ft-code-border);
   }
 
   .footer-cols {

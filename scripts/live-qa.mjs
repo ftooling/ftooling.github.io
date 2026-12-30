@@ -717,12 +717,19 @@ async function runVisualMatrix(browser) {
 
 async function runMediaAssetGate() {
   const known = [
-    `${BASE}/demo/tui-welcome.png`,
-    `${BASE}/demo/tui-welcome.gif`,
-    `${BASE}/demo/card/tui-welcome.webp`,
-    `${BASE}/demo/tui-welcome.webm`,
-    `${BASE}/demo/tui-welcome.mp4`,
+    `${BASE}/demo/home/session-dark.webp`,
+    `${BASE}/demo/home/session-light.webp`,
+    `${BASE}/demo/home/mission-dark.webp`,
+    `${BASE}/demo/home/diff-dark.webp`,
+    `${BASE}/demo/card/desktop-sessions.webp`,
   ]
+  const dimensions = new Map([
+    ['session-dark.webp', [1680, 1050]],
+    ['session-light.webp', [1680, 1050]],
+    ['mission-dark.webp', [742, 1068]],
+    ['diff-dark.webp', [742, 530]],
+    ['desktop-sessions.webp', [720, 450]],
+  ])
   for (const url of known) mediaRefs.add(url)
   for (const url of [...mediaRefs].sort()) {
     let response
@@ -740,13 +747,11 @@ async function runMediaAssetGate() {
     const basename = path.basename(new URL(url).pathname)
     const filePath = path.join(TEMP_DIR, `${mediaReports.length}-${basename}`)
     fs.writeFileSync(filePath, buffer)
-    const options = { label: url, requireSignalRed: /tui-welcome\.png$/.test(basename) }
-    if (/tui-welcome\.(png|gif)$/.test(basename)) {
-      options.expectWidth = 1200
-      options.expectHeight = 720
-    } else if (/tui-welcome\.(webp|webm|mp4)$/.test(basename)) {
-      options.expectWidth = 900
-      options.expectHeight = 540
+    const options = { label: url }
+    const dims = dimensions.get(basename)
+    if (dims) {
+      options.expectWidth = dims[0]
+      options.expectHeight = dims[1]
     }
     const audit = auditMediaFile(filePath, options)
     mediaReports.push({ url, ok: audit.ok, kind: audit.kind, findings: audit.findings })
