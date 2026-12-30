@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Rust, Editing, Coding agent]
 ---
 
-fcode is a coding agent written in Rust that rejects stale line edits: if you changed line 12 after the agent read it, that edit cannot land. It ties every edit to the text the agent saw, not just the line number.
+If you change line 12 after the agent read it, fcode refuses the agent's stale edit. Each edit carries the text the agent saw, so it cannot land on a line you already changed.
 
 ## How does fcode fingerprint every line?
 
@@ -104,4 +104,4 @@ The check only covers the lines being edited. If you changed something the edit 
 
 It is also not a lock. That is why agents working on the same repository through fcode have to take turns.
 
-I still think it is the cheapest guard you can give an agent. The <a href="https://ftooling.dev/fcode/memory" target="_self">session and memory docs</a> show what else fcode keeps. For the rest of the local design, read [where fcode keeps your sessions](/blog/local-first-rust-coding-agent-architecture), and for the command side read [how the fcode sandbox protects your SSH keys](/blog/os-sandboxing-and-black-box-evals).
+I still think it is the cheapest guard you can give an agent. The <a href="https://ftooling.dev/fcode/memory" target="_self">session and memory docs</a> show what else fcode keeps.

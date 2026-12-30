@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Güvenlik, Rust, Vertical Pack]
 ---
 
-fcode, Rust ile yazılmış bir kodlama ajanıdır; fsecurity ise güvenlik testlerini kapsam dosyasıyla sınırlayan yerel eklentisidir. Kapsam dosyana yazmadığın hiçbir adresi test etmeyi kabul etmez.
+fsecurity, kapsam dosyana yazmadığın bir adrese hayır der. fcode'a takılan bu yerel güvenlik eklentisi, taramayı izin verdiğin adreslerin listesinde tutar.
 
 ## Güvenlik taraması neden kapsam dosyası ister?
 
@@ -120,4 +120,4 @@ fsecurity henüz v0.1.0 önizleme. Hazır indirme yalnızca Linux x86_64 için v
 
 İznin yerini de tutmaz. Listeye yanlış satır yazarsan sorumluluk yine sende.
 
-Kod [GitHub'da](https://github.com/ftooling/fsecurity), eklentilerin nasıl takıldığı <a href="https://ftooling.dev/fcode/tr/extensions" target="_self">eklenti rehberinde</a>. Komutların sınırı için [fcode sandbox'ının SSH anahtarlarını nasıl koruduğunu](/tr/blog/os-sandboxing-and-black-box-evals), tarama sürerken eski kalan düzenlemeler için de [fcode'un eski satır düzenlemesini nasıl reddettiğini](/tr/blog/one-sqlite-wal-daemon-and-anchored-edits) okuyabilirsin.
+Kod [GitHub'da](https://github.com/ftooling/fsecurity), eklentilerin nasıl takıldığı <a href="https://ftooling.dev/fcode/tr/extensions" target="_self">eklenti rehberinde</a>.

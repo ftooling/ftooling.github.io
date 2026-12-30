@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Güvenlik, Sandbox, Rust]
 ---
 
-fcode, Rust ile yazılmış ve komutlarını işletim sistemi sandbox'ında çalıştıran bir kodlama ajanıdır; bu yüzden komutlar SSH anahtarlarını okuyamaz. Aynı sınır Linux, macOS ve Windows üzerinde geçerlidir.
+Kodlama ajanının çalıştırdığı bir komut SSH anahtarlarını açamaz. fcode her komutu işletim sisteminin sandbox'ı içinde başlatır; aynı sınır Linux, macOS ve Windows'ta geçerli.
 
 ## fcode komutları neye erişebilir?
 
@@ -93,4 +93,4 @@ Linux'ta bütün ev klasörünü proje diye açma. Anahtarların izin verilen al
 
 Projendeki derleme betiği bu çitin içinde yine çalışır. Güvenmediğin kod için sanal makine ya da konteyner kullan.
 
-Üç sistemin bütün kuralları <a href="https://ftooling.dev/fcode/tr/security" target="_self">güvenlik modelinde</a>. Bu kuralların yerel tasarımdaki yeri için [fcode oturumlarını nerede tutuyor?](/tr/blog/local-first-rust-coding-agent-architecture), güvenlik taramasının sınırı için [fsecurity kapsam dosyasıyla nasıl sınırlar?](/tr/blog/vertical-packs-and-fail-closed-domain-tools) yazılarına bak.
+Üç sistemin bütün kuralları <a href="https://ftooling.dev/fcode/tr/security" target="_self">güvenlik modelinde</a>.

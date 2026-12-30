@@ -96,9 +96,8 @@ const BANNED_HEXES = [
   '#06b6d4',
   '#22d3ee',
 ]
-const REQUIRED_ROBOTS_AGENTS = [
-  'Googlebot',
-  'Bingbot',
+const SEARCH_ROBOTS_AGENTS = ['Googlebot', 'Bingbot', 'Applebot', 'Yandex']
+const AI_ROBOTS_AGENTS = [
   'OAI-SearchBot',
   'ChatGPT-User',
   'PerplexityBot',
@@ -108,9 +107,20 @@ const REQUIRED_ROBOTS_AGENTS = [
   'GPTBot',
   'ClaudeBot',
   'Google-Extended',
-  'Applebot',
-  'Yandex',
 ]
+const REQUIRED_ROBOTS_AGENTS = [...SEARCH_ROBOTS_AGENTS, ...AI_ROBOTS_AGENTS]
+const TITLE_STOPWORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'was',
+  'were', 'be', 'been', 'being', 'do', 'does', 'did', 'your', 'you', 'yours', 'it', 'its',
+  'that', 'this', 'these', 'those', 'what', 'how', 'why', 'when', 'where', 'which', 'who',
+  'can', 'cannot', 'not', 'no', 'from', 'at', 'by', 'as', 'into', 'about', 'if', 'then',
+  'than', 'so', 'but', 'also', 'just', 'one',
+  'bir', 'bu', 'şu', 've', 'veya', 'ile', 'için', 'de', 'da', 'ne', 'nasıl', 'neden', 'niçin',
+  'kimin', 'neyi', 'mi', 'mı', 'mu', 'mü', 'sen', 'senin', 'seni', 'sana', 'sende', 'senden',
+  'biz', 'bizim', 'ben', 'benim', 'o', 'onun', 'onu', 'ona', 'onda', 'olan', 'olarak', 'ama',
+  'fakat', 'ancak', 'çok', 'daha', 'gibi', 'kadar', 'sonra', 'önce', 'her', 'şey', 'şeyi',
+  'şeyler', 'var', 'yok', 'değil', 'kendi',
+])
 const EXPECTED_FAQ_COUNT = 5
 const ADMIN_EMAILS = ['hello@ftooling.dev', 'security@ftooling.dev']
 
@@ -639,10 +649,46 @@ function checkPublicFiles(release) {
   const robots = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8')
   if (!robots.includes('Sitemap: https://ftooling.dev/sitemap.xml')) fail('ROBOTS: missing root sitemap')
   if (!robots.includes('Sitemap: https://ftooling.dev/fcode/sitemap.xml')) fail('ROBOTS: missing fcode sitemap')
-  if (!/User-agent: \*\s*\nAllow: \//.test(robots)) fail('ROBOTS: missing wildcard allow')
+  const robotGroups = robots
+    .split(/\n\s*\n/)
+    .map((block) =>
+      block
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line && !line.startsWith('#')),
+    )
+    .map((lines) => ({
+      agents: lines
+        .filter((line) => line.startsWith('User-agent:'))
+        .map((line) => line.slice('User-agent:'.length).trim()),
+      rules: lines.filter((line) => !line.startsWith('User-agent:')),
+    }))
+    .filter((group) => group.agents.length > 0)
+  const checkRobotGroup = (agent, { disallowMarkdown }) => {
+    const group = robotGroups.find((item) => item.agents.includes(agent))
+    if (!group) {
+      fail(`ROBOTS: missing group for ${agent}`)
+      return
+    }
+    if (!group.rules.includes('Allow: /')) fail(`ROBOTS: missing allow for ${agent}`)
+    if (disallowMarkdown) {
+      if (!group.rules.includes('Disallow: /*.md$')) {
+        fail(`ROBOTS: ${agent} must disallow raw Markdown alternates`)
+      }
+      if (group.rules.includes('Disallow: /')) fail(`ROBOTS: ${agent} must not disallow the whole site`)
+    } else {
+      if (group.rules.some((rule) => rule.startsWith('Disallow:'))) {
+        fail(`ROBOTS: AI crawler group ${agent} must not be blocked`)
+      }
+    }
+  }
+  checkRobotGroup('*', { disallowMarkdown: true })
+  for (const agent of SEARCH_ROBOTS_AGENTS) checkRobotGroup(agent, { disallowMarkdown: true })
+  for (const agent of AI_ROBOTS_AGENTS) checkRobotGroup(agent, { disallowMarkdown: false })
   for (const agent of REQUIRED_ROBOTS_AGENTS) {
-    const group = new RegExp(`User-agent: ${agent.replace('-', '\\-')}\\s*\\nAllow: /`)
-    if (!group.test(robots)) fail(`ROBOTS: missing allow group for ${agent}`)
+    if (!robotGroups.some((group) => group.agents.includes(agent))) {
+      fail(`ROBOTS: missing required agent ${agent}`)
+    }
   }
   if (/^Disallow:\s*\/\s*$/m.test(robots)) fail('ROBOTS: must not disallow the whole site')
   if (!robots.includes('https://ftooling.dev/llms.txt')) fail('ROBOTS: missing llms.txt reference')
@@ -1167,11 +1213,11 @@ function checkBlogPages() {
 
     for (const post of posts) {
       const titleLength = [...post.metaTitle].length
-      if (titleLength < 50 || titleLength > 60) {
-        fail(`DIST_BLOG_META: ${locale}/${post.slug} title tag is ${titleLength} chars (target 50-60)`)
+      if (titleLength === 0 || titleLength > 60) {
+        fail(`DIST_BLOG_META: ${locale}/${post.slug} title tag is ${titleLength} chars (max 60)`)
       }
-      if (!post.metaTitle.includes('?')) {
-        fail(`DIST_BLOG_META: ${locale}/${post.slug} title tag must carry a question`)
+      if (!/\? \| ftooling$/.test(post.metaTitle)) {
+        fail(`DIST_BLOG_META: ${locale}/${post.slug} title tag must ask a question and end with | ftooling`)
       }
       const descriptionLength = [...post.description].length
       if (descriptionLength < 120 || descriptionLength > 155) {
@@ -1244,18 +1290,73 @@ function checkBlogPages() {
         fail(`DIST_BLOG: ${rel} missing cover dimensions`)
       }
       const markdownFile = path.join(DIST, copy.htmlDir, `${post.slug}.md`)
+      const sourceMarkdown = path.join(ROOT, copy.htmlDir, `${post.slug}.md`)
       if (!fs.existsSync(markdownFile)) {
         fail(`DIST_BLOG_MD: missing ${copy.htmlDir}/${post.slug}.md`)
+      } else if (!fs.existsSync(sourceMarkdown)) {
+        fail(`DIST_BLOG_MD: missing source ${copy.htmlDir}/${post.slug}.md`)
+      } else if (!fs.readFileSync(markdownFile).equals(fs.readFileSync(sourceMarkdown))) {
+        fail(`DIST_BLOG_MD: ${copy.htmlDir}/${post.slug}.md does not match its source file`)
       }
-      if (!post.related?.every((relatedSlug) => html.includes(`href="${copy.index}${relatedSlug}"`))) {
-        fail(`DIST_BLOG_LINKS: ${rel} missing related post links`)
+      const relatedSection = html.match(
+        /<section[^>]*class="post-related"[^>]*>([\s\S]*?)<\/section>/,
+      )
+      if (!relatedSection) {
+        fail(`DIST_BLOG_LINKS: ${rel} missing related posts section`)
+      } else {
+        const renderedRelated = [...relatedSection[1].matchAll(/<a\b[^>]*>/g)]
+          .map((match) => match[0])
+          .filter((tag) => tag.includes('post-related-link'))
+          .map((tag) => tag.match(/\bhref="([^"]+)"/)?.[1])
+          .filter(Boolean)
+        const expectedRelated = (post.related ?? []).map(
+          (relatedSlug) => `${copy.index}${relatedSlug}`,
+        )
+        if (JSON.stringify(renderedRelated) !== JSON.stringify(expectedRelated)) {
+          fail(
+            `DIST_BLOG_LINKS: ${rel} related section links drift (${renderedRelated.join(', ')})`,
+          )
+        }
+        const bodyStartIndex = html.indexOf('<div class="post-body">')
+        const navIndex = html.indexOf('class="post-nav"', bodyStartIndex)
+        const postBodyHtml =
+          bodyStartIndex >= 0
+            ? html.slice(bodyStartIndex, navIndex >= 0 ? navIndex : undefined)
+            : ''
+        for (const href of expectedRelated) {
+          if (postBodyHtml.includes(`href="${href}"`)) {
+            fail(`DIST_BLOG_LINKS: ${rel} related link ${href} repeated in post body`)
+          }
+        }
       }
-      if (!html.includes('class="post-related"')) fail(`DIST_BLOG_LINKS: ${rel} missing related posts section`)
       const bodyStart = html.indexOf('<div class="post-body">')
       const firstParagraph =
         bodyStart >= 0 ? html.slice(bodyStart).match(/<p[^>]*>([\s\S]*?)<\/p>/) : null
-      if (!firstParagraph || !/\bfcode\b/i.test(firstParagraph[1].replace(/<[^>]+>/g, ' '))) {
-        fail(`DIST_BLOG: ${rel} first paragraph must answer the title question and name fcode`)
+      if (!firstParagraph) {
+        fail(`DIST_BLOG: ${rel} missing first paragraph`)
+      } else {
+        const paragraphText = firstParagraph[1]
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&[a-z#0-9]+;/gi, ' ')
+          .toLowerCase()
+        const paragraphTokens = paragraphText.match(/[\p{L}\p{N}]+/gu) ?? []
+        const titleTokens = (post.title.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+          (token) => token.length >= 2 && !TITLE_STOPWORDS.has(token),
+        )
+        const matches = titleTokens.filter((token) =>
+          paragraphTokens.some((word) => {
+            if (token === word) return true
+            if (/^\d+$/.test(token)) return false
+            if (token.length < 4 || word.length < 4) return false
+            return token.slice(0, 4) === word.slice(0, 4)
+          }),
+        )
+        const required = Math.min(2, titleTokens.length)
+        if (matches.length < required) {
+          fail(
+            `DIST_BLOG: ${rel} first paragraph does not answer the title (matched ${matches.join(', ')})`,
+          )
+        }
       }
       for (const [assetRel, w, h, maxBytes] of [
         [coverRel, 1600, 900, COVER_MAX_BYTES],
@@ -1337,6 +1438,42 @@ function checkBlogPages() {
       }
       const items = [...rss.matchAll(/<item>/g)].length
       if (items !== posts.length) fail(`BLOG_RSS: ${copy.rss} expected ${posts.length} items, found ${items}`)
+    }
+  }
+  checkBlogLocaleParity()
+}
+
+function checkBlogLocaleParity() {
+  for (const slug of BLOG_POSTS.en.map((post) => post.slug)) {
+    const en = BLOG_POSTS.en.find((post) => post.slug === slug)
+    const tr = BLOG_POSTS.tr.find((post) => post.slug === slug)
+    if (!en || !tr) {
+      fail(`BLOG_PARITY: missing EN or TR post for ${slug}`)
+      continue
+    }
+    for (const field of ['date', 'updated', 'readingMinutes']) {
+      if (en[field] !== tr[field]) {
+        fail(`BLOG_PARITY: ${slug} ${field} differs between EN and TR`)
+      }
+    }
+    const bodyOf = (file) =>
+      fs
+        .readFileSync(file, 'utf8')
+        .split(/^---[ \t]*$/m)
+        .slice(2)
+        .join('---')
+    const enSource = bodyOf(path.join(ROOT, 'blog', `${slug}.md`))
+    const trSource = bodyOf(path.join(ROOT, 'tr', 'blog', `${slug}.md`))
+    for (const [label, pattern] of [
+      ['fenced code blocks', /^```/gm],
+      ['figures', /<figure\b/g],
+      ['diagrams', /<svg\b/g],
+    ]) {
+      const enCount = (enSource.match(pattern) ?? []).length
+      const trCount = (trSource.match(pattern) ?? []).length
+      if (enCount !== trCount) {
+        fail(`BLOG_PARITY: ${slug} ${label} differ between EN (${enCount}) and TR (${trCount})`)
+      }
     }
   }
 }

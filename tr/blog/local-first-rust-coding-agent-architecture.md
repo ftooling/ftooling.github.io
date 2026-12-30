@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Yerel öncelikli, Rust, Mimari]
 ---
 
-fcode, Rust ile yazılmış, kendi bilgisayarında çalışan açık kaynaklı bir kodlama ajanıdır. Geçmişin, ayarların ve araçların sende kalsın diye onu bu yüzden Rust ile yazdım.
+İşinle ilgili her şey kendi bilgisayarında kalır. fcode yerel öncelikli, açık kaynaklı bir kodlama ajanı; onu Rust ile yazdım, geçmişin, ayarların ve araçların sende kalsın diye.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode masaüstü uygulaması, koyu temada bir oturum çalışma alanı ve kontrol tablosu gösteriyor." width="720" height="450" loading="lazy" decoding="async">
@@ -103,5 +103,3 @@ fcode'u kaynaktan derlemek uzun sürüyor, çünkü Rust her şeyi baştan derli
 Sürümler henüz imzalı değil, sistemin seni uyarabilir. Kurulum betiği indirdiği dosyayı yayımlanan sağlama toplamıyla, yani dosyanın parmak iziyle karşılaştırır.
 
 Bulut tarafı da yapmadım. Oturumların bir sunucuda dursun, ekipçe girelim diyorsan fcode sana göre değil.
-
-Bu komutların arkasındaki dosya koruması için [fcode eski satır düzenlemesini nasıl reddeder?](/tr/blog/one-sqlite-wal-daemon-and-anchored-edits) ve tarama sınırı için [fsecurity güvenlik testini kapsam dosyasıyla nasıl sınırlar?](/tr/blog/vertical-packs-and-fail-closed-domain-tools) yazılarına bak.

@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Security, Sandbox, Rust]
 ---
 
-fcode is a coding agent written in Rust that runs its commands in an operating system sandbox, so they cannot read your SSH keys. The same fence applies on Linux, macOS and Windows.
+A command your coding agent runs cannot open your SSH keys. fcode puts each command inside an operating system sandbox, and the same fence works on Linux, macOS and Windows.
 
 ## What can an fcode command read?
 
@@ -87,4 +87,4 @@ On Linux, don't open your whole home folder as the project. The keys would be in
 
 A build script in your project still runs inside the fence. For code you don't trust, use a virtual machine or container.
 
-The <a href="https://ftooling.dev/fcode/security" target="_self">security model</a> lists every rule for all three systems. To see how those rules fit the rest of fcode, read [where fcode keeps your sessions](/blog/local-first-rust-coding-agent-architecture) and [how fsecurity keeps a security scan in scope](/blog/vertical-packs-and-fail-closed-domain-tools).
+The <a href="https://ftooling.dev/fcode/security" target="_self">security model</a> lists every rule for all three systems.

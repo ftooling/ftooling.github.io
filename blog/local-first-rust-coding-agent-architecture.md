@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Local-first, Rust, Architecture]
 ---
 
-fcode is a local-first, open source coding agent written in Rust that runs on your own computer. Your history, settings and tools stay on your disk, and I built it that way on purpose.
+Everything fcode remembers about your work stays on your own computer. It is a local-first, open source coding agent written in Rust, and your history, settings and tools stay on your disk on purpose.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode desktop app showing a session workspace and a checks matrix in the dark theme." width="720" height="450" loading="lazy" decoding="async">
@@ -95,5 +95,3 @@ Building fcode from source is slow, because Rust compiles everything ahead of ti
 Releases are not signed yet, so your system may warn you. The install script checks each download against a published checksum, a fingerprint of the file.
 
 I also haven't built any cloud side. If you want your sessions on a server with teammates, fcode is the wrong tool.
-
-If you want the file guard behind these commands, read [how fcode rejects stale line edits](/blog/one-sqlite-wal-daemon-and-anchored-edits) and [how fsecurity keeps a security scan in scope](/blog/vertical-packs-and-fail-closed-domain-tools).

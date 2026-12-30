@@ -1145,6 +1145,29 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
     expect(result.status(), file).toBe(200)
     const body = await result.text()
     for (const needle of needles) expect(body, `${file} missing ${needle}`).toContain(needle)
+    if (file === 'robots.txt') {
+      for (const agent of ['*', 'Googlebot', 'Bingbot', 'Applebot', 'Yandex']) {
+        expect(body, `robots.txt ${agent} must block Markdown alternates`).toContain(
+          `User-agent: ${agent}\nDisallow: /*.md$\nAllow: /`,
+        )
+      }
+      for (const agent of [
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'PerplexityBot',
+        'Perplexity-User',
+        'Claude-SearchBot',
+        'Claude-User',
+        'GPTBot',
+        'ClaudeBot',
+        'Google-Extended',
+      ]) {
+        expect(body, `robots.txt ${agent} must stay allowed`).toContain(`User-agent: ${agent}\nAllow: /`)
+        expect(body, `robots.txt ${agent} must not be disallowed`).not.toMatch(
+          new RegExp(`User-agent: ${agent.replace('-', '\\-')}\\nDisallow:`),
+        )
+      }
+    }
     if (file === 'sitemap.xml') {
       const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
       expect(locs.sort()).toEqual([
@@ -1640,7 +1663,8 @@ const BLOG_POSTS = {
       slug: 'one-sqlite-wal-daemon-and-anchored-edits',
       path: '/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'You changed line 12 before your agent did',
-      metaTitle: 'How does fcode reject stale line edits? | ftooling blog',
+      metaTitle: 'How does fcode reject stale line edits? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1654,7 +1678,8 @@ const BLOG_POSTS = {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/blog/vertical-packs-and-fail-closed-domain-tools',
       title: 'The security add-on that says no',
-      metaTitle: 'How does fsecurity keep a security scan in scope? | ftooling',
+      metaTitle: 'How does fsecurity keep a scan in scope? | ftooling',
+      related: ['os-sandboxing-and-black-box-evals', 'one-sqlite-wal-daemon-and-anchored-edits'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1668,7 +1693,8 @@ const BLOG_POSTS = {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/blog/os-sandboxing-and-black-box-evals',
       title: "Your coding agent can't read your SSH keys",
-      metaTitle: 'How does fcode sandbox a coding agent on Linux? | ftooling',
+      metaTitle: 'How does fcode keep agents away from SSH keys? | ftooling',
+      related: ['vertical-packs-and-fail-closed-domain-tools', 'local-first-rust-coding-agent-architecture'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1683,7 +1709,8 @@ const BLOG_POSTS = {
       slug: 'local-first-rust-coding-agent-architecture',
       path: '/blog/local-first-rust-coding-agent-architecture',
       title: 'Your coding agent lives on your computer',
-      metaTitle: 'What is a local first coding agent written in Rust? | fcode',
+      metaTitle: 'What is a local-first Rust coding agent? | ftooling',
+      related: ['one-sqlite-wal-daemon-and-anchored-edits', 'vertical-packs-and-fail-closed-domain-tools'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1700,6 +1727,7 @@ const BLOG_POSTS = {
       path: '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
       title: 'Ajandan önce 12. satırı sen değiştirdin',
       metaTitle: 'fcode eski satır düzenlemesini nasıl reddeder? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1713,7 +1741,8 @@ const BLOG_POSTS = {
       slug: 'vertical-packs-and-fail-closed-domain-tools',
       path: '/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       title: 'Güvenlik eklentisi hayır demeyi biliyor',
-      metaTitle: 'fsecurity güvenlik testini kapsam dosyasıyla nasıl sınırlar?',
+      metaTitle: 'fsecurity taramayı kapsamda nasıl tutar? | ftooling',
+      related: ['os-sandboxing-and-black-box-evals', 'one-sqlite-wal-daemon-and-anchored-edits'],
       date: '2026-12-23',
       updated: '2026-12-30',
       needles: [
@@ -1727,7 +1756,8 @@ const BLOG_POSTS = {
       slug: 'os-sandboxing-and-black-box-evals',
       path: '/tr/blog/os-sandboxing-and-black-box-evals',
       title: 'Kodlama ajanın SSH anahtarını okuyamaz',
-      metaTitle: 'Kodlama ajanı SSH anahtarlarından nasıl korunur? | fcode',
+      metaTitle: 'fcode SSH anahtarlarını ajanlardan nasıl korur? | ftooling',
+      related: ['vertical-packs-and-fail-closed-domain-tools', 'local-first-rust-coding-agent-architecture'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1742,7 +1772,8 @@ const BLOG_POSTS = {
       slug: 'local-first-rust-coding-agent-architecture',
       path: '/tr/blog/local-first-rust-coding-agent-architecture',
       title: 'Kodlama ajanın kendi bilgisayarında yaşar',
-      metaTitle: 'fcode nedir? Rust ile yazılmış yerel kodlama ajanı | blog',
+      metaTitle: 'Yerel öncelikli Rust kodlama ajanı nedir? | ftooling',
+      related: ['one-sqlite-wal-daemon-and-anchored-edits', 'vertical-packs-and-fail-closed-domain-tools'],
       date: '2026-12-25',
       updated: '2026-12-30',
       needles: [
@@ -1957,7 +1988,11 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       )
       const markdownResponse = await request.get(`${ORIGIN}${post.path}.md`)
       expect(markdownResponse.status(), `${post.path}.md`).toBe(200)
-      expect(await markdownResponse.text()).toContain('fcode')
+      const sourceMarkdown = fs.readFileSync(path.join(ROOT, `${post.path}.md`))
+      expect(
+        Buffer.compare(await markdownResponse.body(), sourceMarkdown),
+        `${post.path}.md must match its source file`,
+      ).toBe(0)
       await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', copy.ogLocale)
       await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
         'content',
@@ -2048,7 +2083,20 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
       await expect(page.locator('.post-cta-command code')).toContainText('install.sh')
       await expect(page.locator('.post-nav')).toBeVisible()
       await expect(page.locator('.post-related')).toBeVisible()
-      expect(await page.locator('.post-related-link').count()).toBeGreaterThanOrEqual(2)
+      const relatedHrefs = await page
+        .locator('.post-related-link')
+        .evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+      expect(relatedHrefs).toEqual(post.related.map((slug) => `${copy.index}${slug}`))
+      for (const href of relatedHrefs) {
+        await expect(
+          page.locator(`.post-related-link[href="${href}"]`),
+          `${post.slug} related ${href}`,
+        ).toHaveCount(1)
+        await expect(
+          page.locator(`.post-body a[href="${href}"]`),
+          `${post.slug} body repeats ${href}`,
+        ).toHaveCount(0)
+      }
       await expect(page.locator('.post-diagram svg')).toHaveCount(1)
       await expect(page.locator('.post-tldr, .post-warstory, .post-compare')).toHaveCount(0)
       await page.waitForFunction(() => document.querySelectorAll('.post-toc .post-toc-link').length > 2)

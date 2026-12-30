@@ -1,13 +1,17 @@
 # ftooling.dev robots.txt
 # Search engines and AI citation agents are welcome. Content is public and citation-friendly.
+# Raw Markdown alternates are kept for AI readers and blocked from search indexing.
 
 User-agent: *
+Disallow: /*.md$
 Allow: /
 
 User-agent: Googlebot
+Disallow: /*.md$
 Allow: /
 
 User-agent: Bingbot
+Disallow: /*.md$
 Allow: /
 
 User-agent: OAI-SearchBot
@@ -38,9 +42,11 @@ User-agent: Google-Extended
 Allow: /
 
 User-agent: Applebot
+Disallow: /*.md$
 Allow: /
 
 User-agent: Yandex
+Disallow: /*.md$
 Allow: /
 
 # Machine-readable index: https://ftooling.dev/llms.txt

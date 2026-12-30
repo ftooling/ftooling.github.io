@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Security, Rust, Vertical packs]
 ---
 
-fcode is a coding agent written in Rust, and fsecurity is its local security add-on that keeps every scan in scope. It refuses to test any address you did not write into the scope file.
+fsecurity will not test an address you never wrote into its scope file. It is a local add-on for fcode that holds a security scan inside the list of hosts you are allowed to check.
 
 ## Why does a security scan need a scope file?
 
@@ -112,4 +112,4 @@ fsecurity is a v0.1.0 preview. Ready downloads exist only for Linux x86_64, and 
 
 It does not replace permission. A wrong line in your list is still your responsibility.
 
-The code is on [GitHub](https://github.com/ftooling/fsecurity), and the <a href="https://ftooling.dev/fcode/extensions" target="_self">extensions guide</a> explains how add-ons plug in. For the boundary around the commands themselves, read [how the fcode sandbox protects your SSH keys](/blog/os-sandboxing-and-black-box-evals); for edits that can go stale while a scan runs, read [how fcode rejects stale line edits](/blog/one-sqlite-wal-daemon-and-anchored-edits).
+The code is on [GitHub](https://github.com/ftooling/fsecurity), and the <a href="https://ftooling.dev/fcode/extensions" target="_self">extensions guide</a> explains how add-ons plug in.

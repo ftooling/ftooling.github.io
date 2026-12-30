@@ -8,7 +8,7 @@ readingMinutes: 3
 tags: [Rust, Düzenleme, Kodlama ajanı]
 ---
 
-fcode, Rust ile yazılmış bir kodlama ajanıdır ve eski satır düzenlemelerini reddeder: ajan 12. satırı okuduktan sonra sen değiştirdiysen o düzenleme yazılmaz. Her düzenlemeyi yalnızca satır numarasına değil, ajanın gördüğü metne bağlar.
+Bir satırı, örneğin 12. satırı, ajan okuduktan sonra sen değiştirdiysen fcode oraya eski bilgiyle yazmaz. Her düzenlemeyi ajanın gördüğü metne bağlar, yalnızca satır numarasına değil.
 
 ## fcode her satırı nasıl işaretler?
 
@@ -110,4 +110,4 @@ Kontrol yalnızca düzenlenen satırlara bakar. Düzenlemenin dayandığı başk
 
 Bir kilit de değil. O yüzden fcode üzerinden aynı depoda çalışan ajanlar sırayla yazar.
 
-Bence yine de bir ajana verebileceğin en ucuz korumalardan biri. fcode'un başka neleri sakladığı <a href="https://ftooling.dev/fcode/tr/memory" target="_self">oturum ve hafıza sayfasında</a>. fcode'un yerel tasarımı için [oturumlarını nerede tuttuğunu](/tr/blog/local-first-rust-coding-agent-architecture), komutların nereye dokunabildiği için de [sandbox'ın SSH anahtarlarını nasıl koruduğunu](/tr/blog/os-sandboxing-and-black-box-evals) okuyabilirsin.
+Bence yine de bir ajana verebileceğin en ucuz korumalardan biri. fcode'un başka neleri sakladığı <a href="https://ftooling.dev/fcode/tr/memory" target="_self">oturum ve hafıza sayfasında</a>.
