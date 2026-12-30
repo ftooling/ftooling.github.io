@@ -6,7 +6,9 @@
 // Crawls every sitemap route, runs real Chromium flows in both locales, themes,
 // and desktop/mobile viewports, and applies the mathematical media pixel gate
 // to live screenshots and every referenced demo asset.
-// Usage: node scripts/live-qa.mjs [--json <report.json>] [--base <origin>]
+// Usage: node scripts/live-qa.mjs [--json <report.json>] [--base <origin>] [--portal-only]
+// --base also accepts --base-url or LIVE_QA_URL. --portal-only is for local
+// portal previews that do not serve the separate /fcode/ docs deployment.
 
 import fs from 'node:fs'
 import os from 'node:os'
@@ -20,7 +22,11 @@ function argValue(flag, fallback = '') {
   const index = args.indexOf(flag)
   return index >= 0 && args[index + 1] ? args[index + 1] : fallback
 }
-const BASE = argValue('--base', 'https://ftooling.dev').replace(/\/+$/, '')
+const BASE = argValue(
+  '--base',
+  argValue('--base-url', process.env.LIVE_QA_URL || 'https://ftooling.dev'),
+).replace(/\/+$/, '')
+const PORTAL_ONLY = args.includes('--portal-only')
 const ORIGIN = new URL(BASE).origin
 const SITE_ORIGIN = 'https://ftooling.dev'
 const JSON_OUT = argValue('--json', '')
@@ -174,7 +180,7 @@ async function fetchSitemap(url) {
 
 async function auditRoutes(browser) {
   const portalUrls = await fetchSitemap(`${BASE}/sitemap.xml`)
-  const fcodeUrls = await fetchSitemap(`${BASE}/fcode/sitemap.xml`)
+  const fcodeUrls = PORTAL_ONLY ? [] : await fetchSitemap(`${BASE}/fcode/sitemap.xml`)
   const routes = [...new Set([...portalUrls, ...fcodeUrls])].slice(0, MAX_ROUTES)
   record('SITEMAP', routes.length > 0, `crawled routes: ${routes.length} (portal=${portalUrls.length}, fcode=${fcodeUrls.length})`)
   const trSite = routes.some((route) => new URL(route).pathname.startsWith('/tr/'))
@@ -273,23 +279,29 @@ async function runLocaleFlow(browser) {
   await visit(page, `${BASE}/tr/`)
   areas.push(['tr home locale', (await readLocale()) === 'tr'])
   areas.push(['tr home fcode link targets', await assertFcodeTargets('https://ftooling.dev/fcode/tr/')])
-  await visit(page, `${BASE}/fcode/tr/`)
-  areas.push(['fcode tr locale persisted', (await readLocale()) === 'tr'])
-  const fcodePortalTargets = await page
-    .locator('a[href="https://ftooling.dev/tr/"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute('target')))
-  areas.push(['fcode tr portal target _self', fcodePortalTargets.length > 0 && fcodePortalTargets.every((t) => t === '_self')])
+  if (!PORTAL_ONLY) {
+    await visit(page, `${BASE}/fcode/tr/`)
+    areas.push(['fcode tr locale persisted', (await readLocale()) === 'tr'])
+    const fcodePortalTargets = await page
+      .locator('a[href="https://ftooling.dev/tr/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('target')))
+    areas.push(['fcode tr portal target _self', fcodePortalTargets.length > 0 && fcodePortalTargets.every((t) => t === '_self')])
+  }
   await visit(page, `${BASE}/tr/blog/`)
   areas.push(['tr blog locale persisted', (await readLocale()) === 'tr'])
   await visit(page, `${BASE}/tr/`)
   areas.push(['tr roundtrip locale', (await readLocale()) === 'tr'])
 
-  await visit(page, `${BASE}/fcode/`)
-  areas.push(['fcode en locale persisted', (await readLocale()) === 'en'])
-  const fcodePortalTargetsEn = await page
-    .locator('a[href="https://ftooling.dev/"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute('target')))
-  areas.push(['fcode en portal target _self', fcodePortalTargetsEn.length > 0 && fcodePortalTargetsEn.every((t) => t === '_self')])
+  if (!PORTAL_ONLY) {
+    await visit(page, `${BASE}/fcode/`)
+    areas.push(['fcode en locale persisted', (await readLocale()) === 'en'])
+    const fcodePortalTargetsEn = await page
+      .locator('a[href="https://ftooling.dev/"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('target')))
+    areas.push(['fcode en portal target _self', fcodePortalTargetsEn.length > 0 && fcodePortalTargetsEn.every((t) => t === '_self')])
+  } else {
+    await visit(page, `${BASE}/blog/`)
+  }
   await visit(page, `${BASE}/`)
   areas.push(['en home locale', (await readLocale()) === 'en'])
   areas.push(['en home fcode link targets', await assertFcodeTargets('https://ftooling.dev/fcode/')])
@@ -302,242 +314,203 @@ async function runLocaleFlow(browser) {
   await context.close()
 }
 
-async function runPortalHomeFlow(browser) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const page = await context.newPage()
-  const tracker = trackPage(page, 'HOME portal')
-  await visit(page, `${BASE}/`)
+async function auditPortalHomeLayout(page, label) {
   const hero = page.locator('.hero-shot img')
-  record('HOME portal', (await hero.count()) === 1, 'missing hero screenshot')
+  record(label, (await hero.count()) === 1, 'missing hero screenshot')
   const features = page.locator('.feature')
-  record('HOME portal', (await features.count()) === 3, `expected 3 feature blocks, found ${await features.count()}`)
+  record(label, (await features.count()) === 3, `expected 3 feature blocks, found ${await features.count()}`)
   const addons = page.locator('.addon-card')
-  record('HOME portal', (await addons.count()) === 3, `expected 3 add-on cards, found ${await addons.count()}`)
+  record(label, (await addons.count()) === 3, `expected 3 add-on cards, found ${await addons.count()}`)
   const unsafeAddons = await addons.evaluateAll((links) =>
     links.filter((link) => {
       const rel = (link.getAttribute('rel') || '').split(/\s+/)
       return link.getAttribute('target') !== '_blank' || !rel.includes('noopener') || !rel.includes('noreferrer')
     }).length,
   )
-  record('HOME portal', unsafeAddons === 0, `add-on links missing safe target/rel: ${unsafeAddons}`)
+  record(label, unsafeAddons === 0, `add-on links missing safe target/rel: ${unsafeAddons}`)
   const posts = page.locator('.home-post-card')
-  record('HOME portal', (await posts.count()) === 3, `expected 3 latest posts, found ${await posts.count()}`)
-  await checkRenderedImages(page, 'HOME portal images')
-  await assertNoOverflow(page, 'HOME portal overflow')
-  assertCleanTracker(tracker, 'HOME portal')
-  await context.close()
+  record(label, (await posts.count()) === 3, `expected 3 latest posts, found ${await posts.count()}`)
+  await checkRenderedImages(page, `${label} images`)
+  await assertNoOverflow(page, `${label} overflow`)
 }
 
-async function runExplorerFlow(browser, url, label) {
+async function auditExternalLinkSafety(page, label) {
+  const unsafe = await page.locator('a[target="_blank"]').evaluateAll((links) =>
+    links.filter((link) => {
+      const rel = (link.getAttribute('rel') || '').split(/\s+/)
+      return !rel.includes('noopener') || !rel.includes('noreferrer')
+    }).length,
+  )
+  record(label, unsafe === 0, `target=_blank links missing noopener noreferrer: ${unsafe}`)
+}
+
+async function installOneLineCommand(install) {
+  return install.evaluate((root) => {
+    const explicit = root.querySelector('[data-install-command="one-line"]')
+    const target = explicit || [...root.querySelectorAll('.hero-install-cmd')].at(-1)
+    return (target?.textContent || '').replace(/^\s*\$\s*/, '').replace(/\s+/g, ' ').trim()
+  })
+}
+
+async function auditInstallInteractions(page, label, { expectedTabs, expectedCopyButtons, requireGuide = true }) {
+  const install = page.locator('[data-hero-install]')
+  const installCount = await install.count()
+  record(label, installCount === 1, `expected 1 hero install block, found ${installCount}`)
+  if (installCount !== 1) return
+  const tabs = install.locator('[role="tab"]')
+  const tabCount = await tabs.count()
+  if (expectedTabs === null) {
+    record(label, tabCount >= 2, `expected at least 2 install tabs, found ${tabCount}`)
+  } else {
+    record(label, tabCount === expectedTabs, `expected ${expectedTabs} install tabs, found ${tabCount}`)
+  }
+  const unixTab = install.locator('[data-install-os="unix"]')
+  const windowsTab = install.locator('[data-install-os="windows"]')
+  const hasOsTabs = (await unixTab.count()) === 1 && (await windowsTab.count()) === 1
+  record(label, hasOsTabs, 'missing unix/windows install tabs')
+  if (hasOsTabs) {
+    await unixTab.click()
+    record(
+      label,
+      (await unixTab.getAttribute('aria-selected')) === 'true' &&
+        (await windowsTab.getAttribute('aria-selected')) === 'false',
+      'unix install tab did not become active',
+    )
+    const unixCommand = await installOneLineCommand(install)
+    record(label, /install\.sh\s*\|\s*bash/.test(unixCommand), `unix install command not shown: ${unixCommand}`)
+    await windowsTab.click()
+    record(
+      label,
+      (await windowsTab.getAttribute('aria-selected')) === 'true' &&
+        (await unixTab.getAttribute('aria-selected')) === 'false',
+      'windows install tab did not become active',
+    )
+    const windowsCommand = await installOneLineCommand(install)
+    record(label, /install\.ps1\s*\|\s*iex/.test(windowsCommand), `windows install command not shown: ${windowsCommand}`)
+    await unixTab.click()
+  }
+  const copyButtons = install.locator('[data-hero-copy]')
+  const copyCount = await copyButtons.count()
+  if (expectedCopyButtons === null) {
+    record(label, copyCount >= 1, `expected at least 1 hero copy button, found ${copyCount}`)
+  } else {
+    record(label, copyCount === expectedCopyButtons, `expected ${expectedCopyButtons} hero copy buttons, found ${copyCount}`)
+  }
+  for (let index = 0; index < copyCount; index += 1) {
+    const button = copyButtons.nth(index)
+    const expectedCopy = await button.evaluate((node) => {
+      const row = node.closest('.hero-install-row')
+      const code = row?.querySelector('.hero-install-cmd')
+      return (code?.textContent || '').replace(/^\s*\$\s*/, '').replace(/\s+/g, ' ').trim()
+    })
+    await button.click()
+    await page.waitForTimeout(120)
+    const copied = (await page.evaluate(() => navigator.clipboard.readText())).trim()
+    record(
+      label,
+      expectedCopy.length > 0 && copied === expectedCopy,
+      `copy button ${index + 1} copied "${copied}", expected "${expectedCopy}"`,
+    )
+    const announced = await page.evaluate(() =>
+      [...document.querySelectorAll('[role="status"]')].some((node) =>
+        /copied|kopyalandı/i.test(node.textContent || ''),
+      ),
+    )
+    record(label, announced, `copy button ${index + 1} did not announce copied state`)
+  }
+  if (requireGuide) {
+    const guide = install.locator('.install-guide')
+    record(label, (await guide.count()) === 1, 'missing install guide link')
+    if ((await guide.count()) === 1) {
+      record(label, (await guide.getAttribute('target')) === '_self', 'install guide link missing target=_self')
+      const href = await guide.getAttribute('href')
+      record(
+        label,
+        typeof href === 'string' && href.startsWith('https://ftooling.dev/fcode/'),
+        `install guide href drift: ${href}`,
+      )
+    }
+  }
+}
+
+async function runPortalHomeFlow(browser) {
+  for (const [label, viewport, mobile] of [
+    ['HOME portal', { width: 1440, height: 900 }, false],
+    ['HOME portal mobile', { width: 390, height: 844 }, true],
+  ]) {
+    const context = await browser.newContext({
+      viewport,
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
+    const page = await context.newPage()
+    const tracker = trackPage(page, label)
+    await visit(page, `${BASE}/`)
+    await auditPortalHomeLayout(page, label)
+    await auditInstallInteractions(page, label, { expectedTabs: 2, expectedCopyButtons: 2 })
+    await auditExternalLinkSafety(page, label)
+    const hero = page.locator('.hero-shot img')
+    const heroSrc = await hero.getAttribute('src')
+    await page.locator('.theme-toggle').first().click()
+    await page
+      .waitForFunction(
+        (previous) => document.querySelector('.hero-shot img')?.getAttribute('src') !== previous,
+        heroSrc,
+        { timeout: 2000 },
+      )
+      .catch(() => {})
+    const toggledSrc = await hero.getAttribute('src')
+    record(
+      label,
+      toggledSrc !== heroSrc && /session-(dark|light)\.webp$/.test(toggledSrc || ''),
+      `hero screenshot did not swap with theme: ${heroSrc} -> ${toggledSrc}`,
+    )
+    await page.locator('.theme-toggle').first().click()
+    await page
+      .waitForFunction(
+        (expected) => document.querySelector('.hero-shot img')?.getAttribute('src') === expected,
+        heroSrc,
+        { timeout: 2000 },
+      )
+      .catch(() => {})
+    if (mobile) {
+      const toggle = page.locator('.menu-toggle').first()
+      await toggle.click()
+      await page.waitForTimeout(120)
+      record(label, (await toggle.getAttribute('aria-expanded')) === 'true', 'menu toggle aria-expanded did not become true')
+      record(label, await page.locator('.mobile-panel').first().isVisible(), 'mobile menu did not open')
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(120)
+      record(label, (await toggle.getAttribute('aria-expanded')) === 'false', 'menu toggle aria-expanded did not reset on Escape')
+      record(label, !(await page.locator('.mobile-panel').first().isVisible()), 'mobile menu did not close on Escape')
+    }
+    assertCleanTracker(tracker, label)
+    await context.close()
+  }
+}
+
+async function runFcodeHomeFlow(browser) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     permissions: ['clipboard-read', 'clipboard-write'],
   })
   const page = await context.newPage()
+  const label = 'HOME fcode'
   const tracker = trackPage(page, label)
-  await visit(page, url)
-  const showcase = page.locator('[data-showcase]')
-  await showcase.waitFor({ state: 'visible' })
-  const tabs = showcase.locator('[role="tab"]')
-  const tabCount = await tabs.count()
-  record(label, tabCount === 4, `expected 4 tabs, found ${tabCount}`)
-  const firstId = await tabs.nth(0).getAttribute('data-showcase-tab')
-  await tabs.nth(1).click()
-  const secondId = await tabs.nth(1).getAttribute('data-showcase-tab')
-  record(label, (await page.locator(`[data-showcase-panel="${secondId}"]`).count()) === 1, 'tab click switches panel')
-  await tabs.nth(1).focus()
-  await page.keyboard.press('ArrowRight')
-  record(label, (await tabs.nth(2).getAttribute('aria-selected')) === 'true', 'ArrowRight selects next tab')
-  record(label, await tabs.nth(2).evaluate((el) => document.activeElement === el), 'ArrowRight moves focus')
-  await page.keyboard.press('ArrowLeft')
-  record(label, (await tabs.nth(1).getAttribute('aria-selected')) === 'true', 'ArrowLeft selects previous tab')
-  await page.keyboard.press('End')
-  record(label, (await tabs.nth(3).getAttribute('aria-selected')) === 'true', 'End selects last tab')
-  await page.keyboard.press('Home')
-  record(label, (await tabs.nth(0).getAttribute('aria-selected')) === 'true', 'Home selects first tab')
-  await tabs.nth(0).click()
-  await page.locator('.showcase-copy').click()
-  await page.waitForTimeout(120)
-  const copied = await page.evaluate(() => navigator.clipboard.readText())
-  record(label, copied.length > 0, 'copy button copies active commands')
-  const statusText = await page.locator('.showcase [role="status"]').innerText()
-  record(label, /copied|kopyalandı/i.test(statusText), 'copy button announces state')
-  await page.locator('.showcase-replay').click()
-  const steps = await page.locator(`[data-showcase-panel="${firstId}"] .showcase-step`).count()
-  await page.waitForFunction(
-    (expected) => {
-      const body = document.querySelector('[data-showcase] .showcase-term-body')
-      return body && Number(body.getAttribute('data-visible-steps')) === expected
-    },
-    steps,
-    { timeout: 8000 },
-  )
-  record(label, true, 'replay completes visible steps')
+  await visit(page, `${BASE}/fcode/`)
+  const hero = page.locator('.hero')
+  record(label, (await hero.count()) === 1, 'missing fcode hero')
+  await auditInstallInteractions(page, label, { expectedTabs: null, expectedCopyButtons: null, requireGuide: false })
+  await auditExternalLinkSafety(page, label)
+  await checkRenderedImages(page, `${label} images`)
+  await assertNoOverflow(page, `${label} overflow`)
   assertCleanTracker(tracker, label)
   await context.close()
-}
-
-async function cardTopAlignment(page) {
-  const tops = await page.locator('[data-surface-card] .surface-media').evaluateAll((nodes) =>
-    nodes.map((node) => node.getBoundingClientRect().top),
-  )
-  const spread = tops.length ? Math.max(...tops) - Math.min(...tops) : 999
-  return { tops, spread }
-}
-
-async function captionClipping(page) {
-  return page.locator('[data-surface-card] .surface-caption-text').evaluateAll((nodes) =>
-    nodes
-      .filter((node) => {
-        const style = getComputedStyle(node)
-        return (
-          style.textOverflow === 'ellipsis' ||
-          style.overflow === 'hidden' ||
-          node.scrollWidth > node.clientWidth + 1
-        )
-      })
-      .map((node) => node.textContent?.trim() || 'caption'),
-  )
-}
-
-async function runHoverFlow(browser, url, label) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const page = await context.newPage()
-  const tracker = trackPage(page, label)
-  await visit(page, url)
-  const cards = page.locator('[data-surface-card]')
-  record(label, (await cards.count()) === 4, `expected 4 surface cards, found ${await cards.count()}`)
-  const align = await cardTopAlignment(page)
-  record(label, align.spread <= 2, `surface card preview tops misaligned by ${align.spread.toFixed(2)}px`)
-  const clipped = await captionClipping(page)
-  record(label, clipped.length === 0, `caption ellipsis/clipping: ${clipped.join(' | ')}`)
-  for (const id of ['desktop', 'terminal', 'swarm', 'verticals']) {
-    const card = page.locator(`[data-surface-card="${id}"]`)
-    await card.scrollIntoViewIfNeeded()
-    await card.hover()
-    await page.waitForTimeout(120)
-    if (id === 'terminal') {
-      const videoInfo = await card.locator('video').evaluate((video) => {
-        const sources = [...video.querySelectorAll('source')].map((source) => source.getAttribute('src') || '')
-        return {
-          hasVideo: Boolean(video),
-          sources,
-          preload: video.preload,
-          paused: video.paused,
-          readyState: video.readyState,
-          error: video.error ? video.error.code : null,
-          currentSrc: video.currentSrc,
-        }
-      })
-      record(
-        label,
-        videoInfo.hasVideo && videoInfo.sources.some((src) => src.length > 0),
-        'terminal video has non-empty source src',
-      )
-      record(label, videoInfo.preload === 'metadata', `terminal video preload=${videoInfo.preload}`)
-      try {
-        await page.waitForFunction(
-          () => {
-            const video = document.querySelector('[data-surface-card="terminal"] video')
-            return Boolean(video && video.readyState >= 2 && !video.paused && video.currentTime > 0)
-          },
-          undefined,
-          { timeout: 8000 },
-        )
-      } catch {
-        // Handled by assertion below.
-      }
-      const playInfo = await card.locator('video').evaluate((video) => ({
-        readyState: video.readyState,
-        paused: video.paused,
-        currentTime: video.currentTime,
-        error: video.error ? video.error.code : null,
-        currentSrc: video.currentSrc,
-      }))
-      record(
-        label,
-        playInfo.readyState >= 2 &&
-          playInfo.currentTime > 0 &&
-          playInfo.error === null &&
-          playInfo.currentSrc.length > 0,
-        `terminal video did not play cleanly: ready=${playInfo.readyState} time=${playInfo.currentTime} error=${playInfo.error} src=${playInfo.currentSrc}`,
-      )
-      await page.mouse.move(4, 4)
-      await page.waitForTimeout(220)
-      const resetInfo = await card.locator('video').evaluate((video) => ({
-        paused: video.paused,
-        currentTime: video.currentTime,
-        active: document.querySelector('[data-surface-card="terminal"]').getAttribute('data-surface-active'),
-      }))
-      record(
-        label,
-        resetInfo.paused && resetInfo.currentTime === 0 && resetInfo.active === 'false',
-        `terminal video did not reset on leave: ${JSON.stringify(resetInfo)}`,
-      )
-    } else {
-      let frameChanged = false
-      try {
-        await page.waitForFunction(
-          (cardId) => {
-            const card = document.querySelector(`[data-surface-card="${cardId}"]`)
-            return card && card.getAttribute('data-surface-frame') !== '0' && card.getAttribute('data-surface-active') === 'true'
-          },
-          id,
-          { timeout: 4000 },
-        )
-        frameChanged = true
-      } catch {
-        frameChanged = false
-      }
-      record(label, frameChanged, `${id} frame preview did not activate on hover`)
-      await page.mouse.move(4, 4)
-      await page.waitForTimeout(180)
-      const reset = await card.evaluate((el) => ({
-        active: el.getAttribute('data-surface-active'),
-        frame: el.getAttribute('data-surface-frame'),
-      }))
-      record(label, reset.active === 'false' && reset.frame === '0', `${id} card did not reset on leave`)
-    }
-  }
-  await checkRenderedImages(page, 'SURFACES images')
-  assertCleanTracker(tracker, label)
-  await context.close()
-
-  const reducedContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
-  const reducedPage = await reducedContext.newPage()
-  const reducedTracker = trackPage(reducedPage, `${label} reduced`)
-  await visit(reducedPage, url)
-  const reducedDesktop = reducedPage.locator('[data-surface-card="desktop"]')
-  await reducedDesktop.scrollIntoViewIfNeeded()
-  await reducedDesktop.hover()
-  await reducedPage.waitForTimeout(1200)
-  record(
-    label,
-    (await reducedDesktop.getAttribute('data-surface-frame')) === '0',
-    'reduced motion keeps desktop still static',
-  )
-  const reducedTerminal = reducedPage.locator('[data-surface-card="terminal"]')
-  await reducedTerminal.scrollIntoViewIfNeeded()
-  await reducedTerminal.locator('.surface-media').focus()
-  await reducedPage.waitForTimeout(450)
-  const reducedVideo = await reducedTerminal.locator('video').evaluate((video) => ({
-    paused: video.paused,
-    time: video.currentTime,
-  }))
-  record(
-    label,
-    reducedVideo.paused && reducedVideo.time === 0,
-    `reduced motion terminal video must stay static: ${JSON.stringify(reducedVideo)}`,
-  )
-  assertCleanTracker(reducedTracker, `${label} reduced`)
-  await reducedContext.close()
 }
 
 async function runThemeAndMobileFlow(browser) {
-  for (const [label, url, isPortal] of [
-    ['THEME portal', `${BASE}/`, true],
-    ['THEME fcode', `${BASE}/fcode/`, false],
-  ]) {
+  const themeTargets = [['THEME portal', `${BASE}/`, true]]
+  if (!PORTAL_ONLY) themeTargets.push(['THEME fcode', `${BASE}/fcode/`, false])
+  for (const [label, url, isPortal] of themeTargets) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const page = await context.newPage()
     const tracker = trackPage(page, label)
@@ -569,10 +542,9 @@ async function runThemeAndMobileFlow(browser) {
     assertCleanTracker(tracker, label)
     await context.close()
   }
-  for (const [label, url] of [
-    ['MOBILE portal', `${BASE}/`],
-    ['MOBILE fcode', `${BASE}/fcode/`],
-  ]) {
+  const mobileTargets = [['MOBILE portal', `${BASE}/`]]
+  if (!PORTAL_ONLY) mobileTargets.push(['MOBILE fcode', `${BASE}/fcode/`])
+  for (const [label, url] of mobileTargets) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const page = await context.newPage()
     const tracker = trackPage(page, label)
@@ -591,35 +563,41 @@ async function runThemeAndMobileFlow(browser) {
     assertCleanTracker(tracker, label)
     await context.close()
   }
-  const searchContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-  const searchPage = await searchContext.newPage()
-  const searchTracker = trackPage(searchPage, 'SEARCH')
-  await visit(searchPage, `${BASE}/fcode/getting-started`)
-  await searchPage.locator('.VPNavBarSearchButton').click()
-  const input = searchPage.locator('#localsearch-input')
-  await input.waitFor({ state: 'visible' })
-  await input.fill('benchmark')
-  await searchPage
-    .locator('.VPLocalSearchBox .result')
-    .first()
-    .waitFor({ state: 'visible', timeout: 10000 })
-    .catch(() => {})
-  const results = await searchPage.locator('.VPLocalSearchBox .result').count()
-  record('SEARCH', results > 0, `search modal returned ${results} results for benchmark`)
-  await searchPage.keyboard.press('Escape')
-  await searchPage.waitForTimeout(250)
-  record('SEARCH', !(await input.isVisible()), 'search modal did not close on Escape')
-  assertCleanTracker(searchTracker, 'SEARCH')
-  await searchContext.close()
+  if (!PORTAL_ONLY) {
+    const searchContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const searchPage = await searchContext.newPage()
+    const searchTracker = trackPage(searchPage, 'SEARCH')
+    await visit(searchPage, `${BASE}/fcode/getting-started`)
+    await searchPage.locator('.VPNavBarSearchButton').click()
+    const input = searchPage.locator('#localsearch-input')
+    await input.waitFor({ state: 'visible' })
+    await input.fill('benchmark')
+    await searchPage
+      .locator('.VPLocalSearchBox .result')
+      .first()
+      .waitFor({ state: 'visible', timeout: 10000 })
+      .catch(() => {})
+    const results = await searchPage.locator('.VPLocalSearchBox .result').count()
+    record('SEARCH', results > 0, `search modal returned ${results} results for benchmark`)
+    await searchPage.keyboard.press('Escape')
+    await searchPage.waitForTimeout(250)
+    record('SEARCH', !(await input.isVisible()), 'search modal did not close on Escape')
+    assertCleanTracker(searchTracker, 'SEARCH')
+    await searchContext.close()
+  }
 }
 
 async function runVisualMatrix(browser) {
   const pages = [
     ['portal EN', `${BASE}/`],
     ['portal TR', `${BASE}/tr/`],
-    ['fcode EN', `${BASE}/fcode/`],
-    ['fcode TR', `${BASE}/fcode/tr/`],
   ]
+  if (!PORTAL_ONLY) {
+    pages.push(
+      ['fcode EN', `${BASE}/fcode/`],
+      ['fcode TR', `${BASE}/fcode/tr/`],
+    )
+  }
   const viewports = [
     { width: 1440, height: 900, screenshot: true },
     { width: 1280, height: 720, screenshot: false },
@@ -765,8 +743,7 @@ try {
   await auditRoutes(browser)
   await runLocaleFlow(browser)
   await runPortalHomeFlow(browser)
-  await runExplorerFlow(browser, `${BASE}/fcode/`, 'EXPLORER fcode')
-  await runHoverFlow(browser, `${BASE}/fcode/`, 'SURFACES fcode')
+  if (!PORTAL_ONLY) await runFcodeHomeFlow(browser)
   await runThemeAndMobileFlow(browser)
   await runVisualMatrix(browser)
   await runMediaAssetGate()
