@@ -115,6 +115,7 @@ export interface PortalCopy {
   addons: {
     title: string
     items: HomeAddon[]
+    pagesLabel: string
   }
   blog: {
     title: string
@@ -276,6 +277,7 @@ export const en: PortalCopy = {
   ],
   addons: {
     title: 'Add-ons',
+    pagesLabel: 'Product pages',
     items: [
       {
         slug: 'fsecurity',
@@ -375,7 +377,7 @@ export const tr: PortalCopy = {
   features: [
     {
       heading: "1,27 ms'de açılır.",
-      body: 'Tek yerel Rust ikilisi, Python, Node ya da Electron yok. v1.0.6 Ubuntu kıyaslamasında `fcode --version` medyan 1,27 ms sürdü ve 4,1 MiB tepe RSS kullandı; boşta bekleyen daemon 15,1 MiB kullandı.',
+      body: 'Tek yerel Rust programı, Python, Node ya da Electron yok. v1.0.6 Ubuntu kıyaslamasında `fcode --version` medyan 1,27 ms sürdü ve 4,1 MiB tepe RSS kullandı; boşta bekleyen daemon 15,1 MiB kullandı.',
       source: { label: 'Kıyaslama kaynağı', href: fcodeHref('tr', 'benchmarks') },
       diagram: {
         title: 'Ubuntu kıyaslaması',
@@ -413,6 +415,7 @@ export const tr: PortalCopy = {
   ],
   addons: {
     title: 'Eklentiler',
+    pagesLabel: 'Ürün sayfaları',
     items: [
       {
         slug: 'fsecurity',
@@ -427,7 +430,7 @@ export const tr: PortalCopy = {
       {
         slug: 'freverse',
         name: 'freverse',
-        sentence: 'ELF, PE ve Mach-O ikilileri için statik inceleme.',
+        sentence: 'ELF, PE ve Mach-O dosyaları için statik inceleme.',
       },
     ],
   },

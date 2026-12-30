@@ -142,7 +142,7 @@ const UI = {
     builderKicker: 'BUILDER KAPANIŞI',
     builderTitle: 'fcode’u kurun, kaynağı okuyun.',
     builderLead:
-      'Tek yerel Rust ikilisi, tek SQLite WAL daemon’u, işletim sistemi düzeyinde shell sandbox’u. PATH’e dokunmadan önce SHA256SUMS.txt dosyasını doğrulayın.',
+      'Tek yerel Rust programı, tek SQLite WAL daemon’u, işletim sistemi düzeyinde shell sandbox’u. PATH’e dokunmadan önce SHA256SUMS.txt dosyasını doğrulayın.',
     installCommand:
       'curl -fsSL https://raw.githubusercontent.com/ftooling/fcode/main/scripts/install.sh | bash',
     copyCommand: 'Kurulum komutunu kopyala',
@@ -171,7 +171,7 @@ const UI = {
     template: 'vertical-template · v0.1.0 kaynak sürümü',
     freverse: 'freverse · v0.1.0 önizleme',
     copyright: 'Copyright (C) 2026 Furkan Köykıran',
-    privacy: 'Yerel ikililer %100 izleyicisizdir. Dokümantasyon sitesi gizlilik odaklı analitik kullanır.',
+    privacy: 'Yerel uygulamalar %100 izleyicisizdir. Dokümantasyon sitesi gizlilik odaklı analitik kullanır.',
   },
 } as const
 

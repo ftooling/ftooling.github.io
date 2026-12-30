@@ -15,6 +15,7 @@ import {
   BLOG_POST_COVER_SIZES,
   blogCoverAlt,
 } from '../scripts/blog-assets.mjs'
+import { PRODUCT_SLUGS, productPagePath } from '../.vitepress/data/product-pages.mjs'
 
 const ORIGIN = 'http://127.0.0.1:4175'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -183,6 +184,19 @@ async function brokenImages(page) {
       await new Promise((resolve) => setTimeout(resolve, 25))
     }
     window.scrollTo(0, 0)
+    // A fast scroll sweep can pass a lazy image before the browser starts its
+    // request. Force pending images to load so a broken one never hides.
+    for (const image of [...document.images]) {
+      if (image.complete) continue
+      image.loading = 'eager'
+      await Promise.race([
+        new Promise((resolve) => {
+          image.addEventListener('load', resolve, { once: true })
+          image.addEventListener('error', resolve, { once: true })
+        }),
+        new Promise((resolve) => setTimeout(resolve, 10000)),
+      ])
+    }
   })
   await page.waitForFunction(() => [...document.images].every((image) => image.complete), undefined, {
     timeout: 15000,
@@ -1034,6 +1048,7 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'User-agent: Yandex',
         'https://ftooling.dev/llms.txt',
         'https://ftooling.dev/llms-full.txt',
+        'Content-Signal: search=yes, ai-input=yes, ai-train=no',
         'Sitemap: https://ftooling.dev/sitemap.xml',
         'Sitemap: https://ftooling.dev/fcode/sitemap.xml',
       ],
@@ -1161,6 +1176,10 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
     }
     if (file === 'sitemap.xml') {
       const locs = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1])
+      const expectedProductLocs = PRODUCT_SLUGS.flatMap((slug) => [
+        `https://ftooling.dev${productPagePath(slug, 'en')}`,
+        `https://ftooling.dev${productPagePath(slug, 'tr')}`,
+      ])
       expect(locs.sort()).toEqual([
         'https://ftooling.dev/',
         'https://ftooling.dev/blog/',
@@ -1168,13 +1187,15 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
+        ...expectedProductLocs.filter((loc) => !loc.includes('/tr/')).sort(),
         'https://ftooling.dev/tr/',
         'https://ftooling.dev/tr/blog/',
         'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
-      ])
+        ...expectedProductLocs.filter((loc) => loc.includes('/tr/')).sort(),
+      ].sort())
       expect(body).not.toContain('README')
       const urlBlocks = [...body.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1])
       for (const block of urlBlocks) {

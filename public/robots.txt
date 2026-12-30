@@ -2,6 +2,8 @@
 # Search engines and AI citation agents are welcome. Content is public and citation-friendly.
 # Raw Markdown alternates are kept for AI readers and blocked from search crawling.
 
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+
 User-agent: *
 Disallow: /*.md$
 Allow: /

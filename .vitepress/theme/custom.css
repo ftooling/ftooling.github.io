@@ -1045,6 +1045,188 @@ body.menu-open {
   color: var(--ft-text-2);
 }
 
+.addon-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.addon-page-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-pill);
+  background: var(--ft-bg);
+  font-family: var(--ft-font-mono);
+  font-size: 0.74rem;
+  color: var(--ft-text-2);
+  transition:
+    border-color var(--ft-duration) var(--ft-ease),
+    color var(--ft-duration) var(--ft-ease);
+}
+
+.addon-page-link:hover {
+  border-color: var(--ft-accent);
+  color: var(--ft-text-1);
+}
+
+/* Product pages */
+
+.product-hero {
+  border-bottom: 1px solid var(--ft-border);
+  background: var(--ft-bg-alt);
+}
+
+.product-hero-inner {
+  padding-block: clamp(2rem, 4.5vw, 3.5rem);
+}
+
+.product-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 0.9rem;
+}
+
+.product-hero-top .kicker {
+  margin-bottom: 0;
+  color: var(--ft-product-ink, var(--ft-accent-ink));
+}
+
+.product-hero-top .kicker::before {
+  background: var(--ft-product-ink, var(--ft-accent));
+}
+
+.product-title {
+  font-family: var(--ft-font-display);
+  font-size: clamp(2.15rem, 5vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--ft-text-1);
+  overflow-wrap: anywhere;
+}
+
+.product-tagline {
+  max-width: 62ch;
+  margin-top: 0.85rem;
+  font-size: clamp(1.05rem, 1.8vw, 1.24rem);
+  line-height: 1.5;
+  color: var(--ft-text-2);
+}
+
+.product-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 720px;
+  margin-top: 1.4rem;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-bg);
+}
+
+.product-fact {
+  min-width: 0;
+  padding: 0.75rem 0.95rem;
+  border-left: 1px solid var(--ft-border);
+}
+
+.product-fact:first-child {
+  border-left: 0;
+}
+
+.product-fact dt {
+  font-family: var(--ft-font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--ft-text-3);
+}
+
+.product-fact dd {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ft-text-1);
+  overflow-wrap: anywhere;
+}
+
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.35rem;
+}
+
+.product-body-wrap {
+  padding-block: clamp(2rem, 4vw, 3.25rem) clamp(3rem, 6vw, 5rem);
+}
+
+.product-body {
+  max-width: 72ch;
+  min-width: 0;
+  font-size: 1.01rem;
+  line-height: 1.72;
+  color: var(--ft-text-2);
+}
+
+.product-body > :where(div) > :where(div) > * + * {
+  margin-top: 1.15rem;
+}
+
+.product-body > * + * {
+  margin-top: 1.15rem;
+}
+
+.product-body .product-lead {
+  max-width: 68ch;
+  font-size: clamp(1.08rem, 1.6vw, 1.22rem);
+  line-height: 1.6;
+  color: var(--ft-text-1);
+}
+
+.product-body h2 {
+  margin-top: 2rem;
+  padding-top: 0.25rem;
+  font-family: var(--ft-font-display);
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ft-text-1);
+}
+
+.product-body p,
+.product-body li {
+  max-width: 68ch;
+}
+
+.product-body code {
+  padding: 0.12em 0.35em;
+  border: 1px solid var(--ft-code-border);
+  border-radius: 3px;
+  background: var(--ft-bg-soft);
+  font-family: var(--ft-font-mono);
+  font-size: 0.84em;
+  color: var(--ft-text-1);
+  overflow-wrap: anywhere;
+}
+
+.product-body a {
+  color: var(--ft-accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.product-body a:hover {
+  color: var(--ft-text-1);
+}
+
 /* Home blog */
 
 .home-blog {
@@ -1369,6 +1551,21 @@ html[lang^='tr'] .post-body th {
   }
 }
 
+@media (max-width: 600px) {
+  .product-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-fact {
+    border-left: 0;
+    border-top: 1px solid var(--ft-border);
+  }
+
+  .product-fact:first-child {
+    border-top: 0;
+  }
+}
+
 @media (max-width: 420px) {
   .install-quick-row {
     flex-wrap: wrap;
@@ -1448,6 +1645,7 @@ html[lang^='tr'] .post-body th {
   .lang-switch a,
   .site-nav a,
   .addon-card,
+  .addon-page-link,
   .home-post-card {
     transition: none;
   }
