@@ -114,6 +114,7 @@ const AI_ROBOTS_AGENTS = [
   'Google-Extended',
 ]
 const REQUIRED_ROBOTS_AGENTS = [...SEARCH_ROBOTS_AGENTS, ...AI_ROBOTS_AGENTS]
+const ROBOTS_CONTENT_SIGNAL = 'Content-Signal: search=yes, ai-input=yes, ai-train=no'
 const TITLE_STOPWORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'was',
   'were', 'be', 'been', 'being', 'do', 'does', 'did', 'your', 'you', 'yours', 'it', 'its',
@@ -628,7 +629,7 @@ function checkPublicFiles(release) {
   const robots = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8')
   if (!robots.includes('Sitemap: https://ftooling.dev/sitemap.xml')) fail('ROBOTS: missing root sitemap')
   if (!robots.includes('Sitemap: https://ftooling.dev/fcode/sitemap.xml')) fail('ROBOTS: missing fcode sitemap')
-  const robotGroups = robots
+  const robotBlocks = robots
     .split(/\n\s*\n/)
     .map((block) =>
       block
@@ -636,6 +637,15 @@ function checkPublicFiles(release) {
         .map((line) => line.trim())
         .filter((line) => line && !line.startsWith('#')),
     )
+  for (const lines of robotBlocks) {
+    if (
+      lines.some((line) => line.startsWith('Content-Signal:')) &&
+      !lines.some((line) => line.startsWith('User-agent:'))
+    ) {
+      fail('ROBOTS: Content-Signal must be inside a User-agent group')
+    }
+  }
+  const robotGroups = robotBlocks
     .map((lines) => ({
       agents: lines
         .filter((line) => line.startsWith('User-agent:'))
@@ -650,6 +660,9 @@ function checkPublicFiles(release) {
       return
     }
     if (!group.rules.includes('Allow: /')) fail(`ROBOTS: missing allow for ${agent}`)
+    if (!group.rules.includes(ROBOTS_CONTENT_SIGNAL)) {
+      fail(`ROBOTS: ${agent} group missing Content-Signal policy`)
+    }
     if (disallowMarkdown) {
       if (!group.rules.includes('Disallow: /*.md$')) {
         fail(`ROBOTS: ${agent} must disallow raw Markdown alternates`)
@@ -672,9 +685,6 @@ function checkPublicFiles(release) {
   if (/^Disallow:\s*\/\s*$/m.test(robots)) fail('ROBOTS: must not disallow the whole site')
   if (!robots.includes('https://ftooling.dev/llms.txt')) fail('ROBOTS: missing llms.txt reference')
   if (!robots.includes('https://ftooling.dev/llms-full.txt')) fail('ROBOTS: missing llms-full.txt reference')
-  if (!robots.includes('Content-Signal: search=yes, ai-input=yes, ai-train=no')) {
-    fail('ROBOTS: missing Content-Signal policy')
-  }
 
   const cname = fs.readFileSync(path.join(DIST, 'CNAME'), 'utf8').trim()
   if (cname !== 'ftooling.dev') fail(`CNAME: expected ftooling.dev, found ${cname}`)

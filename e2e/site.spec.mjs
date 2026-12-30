@@ -769,6 +769,31 @@ test('mobile menu toggles with keyboard, locks scroll, and stays inside 390px', 
   expectClean(tracker)
 })
 
+test('product mobile menu returns focus on Escape and locale links remember the choice', async ({
+  page,
+}) => {
+  const tracker = trackPage(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`${ORIGIN}/fsecurity/`, { waitUntil: 'networkidle' })
+  const toggle = page.locator('.menu-toggle')
+  await toggle.click()
+  await expect(page.locator('#mobile-menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#mobile-menu')).toBeHidden()
+  await expect(toggle).toBeFocused()
+
+  await toggle.click()
+  await page.locator('#mobile-menu a[href="/tr/fsecurity/"]').click()
+  await page.waitForURL(`${ORIGIN}/tr/fsecurity/`)
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('tr')
+
+  await toggle.click()
+  await page.locator('#mobile-menu a[href="/fsecurity/"]').click()
+  await page.waitForURL(`${ORIGIN}/fsecurity/`)
+  expect(await page.evaluate(() => localStorage.getItem('ftooling-locale'))).toBe('en')
+  expectClean(tracker)
+})
+
 for (const viewport of VIEWPORTS) {
   test(`layout matrix ${viewport.width}x${viewport.height}: locales, themes, fonts, marks, console`, async ({
     browser,
@@ -1048,7 +1073,6 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'User-agent: Yandex',
         'https://ftooling.dev/llms.txt',
         'https://ftooling.dev/llms-full.txt',
-        'Content-Signal: search=yes, ai-input=yes, ai-train=no',
         'Sitemap: https://ftooling.dev/sitemap.xml',
         'Sitemap: https://ftooling.dev/fcode/sitemap.xml',
       ],
@@ -1152,6 +1176,31 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
     const body = await result.text()
     for (const needle of needles) expect(body, `${file} missing ${needle}`).toContain(needle)
     if (file === 'robots.txt') {
+      const contentSignal = 'Content-Signal: search=yes, ai-input=yes, ai-train=no'
+      const blocks = body
+        .split(/\n\s*\n/)
+        .map((block) =>
+          block
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line && !line.startsWith('#')),
+        )
+      for (const lines of blocks) {
+        if (
+          lines.some((line) => line.startsWith('Content-Signal:')) &&
+          !lines.some((line) => line.startsWith('User-agent:'))
+        ) {
+          throw new Error('robots.txt Content-Signal must be inside a User-agent group')
+        }
+      }
+      const groups = blocks
+        .map((lines) => ({
+          agents: lines
+            .filter((line) => line.startsWith('User-agent:'))
+            .map((line) => line.slice('User-agent:'.length).trim()),
+          rules: lines.filter((line) => !line.startsWith('User-agent:')),
+        }))
+        .filter((group) => group.agents.length > 0)
       for (const agent of ['*', 'Googlebot', 'Bingbot', 'Applebot', 'Yandex']) {
         expect(body, `robots.txt ${agent} must block Markdown alternates`).toContain(
           `User-agent: ${agent}\nDisallow: /*.md$\nAllow: /`,
@@ -1171,6 +1220,29 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         expect(body, `robots.txt ${agent} must stay allowed`).toContain(`User-agent: ${agent}\nAllow: /`)
         expect(body, `robots.txt ${agent} must not be disallowed`).not.toMatch(
           new RegExp(`User-agent: ${agent.replace('-', '\\-')}\\nDisallow:`),
+        )
+      }
+      for (const agent of [
+        '*',
+        'Googlebot',
+        'Bingbot',
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'PerplexityBot',
+        'Perplexity-User',
+        'Claude-SearchBot',
+        'Claude-User',
+        'GPTBot',
+        'ClaudeBot',
+        'Google-Extended',
+        'Applebot',
+        'Yandex',
+      ]) {
+        const group = groups.find((item) => item.agents.includes(agent))
+        expect(group, `robots.txt missing group for ${agent}`).toBeTruthy()
+        if (!group) continue
+        expect(group.rules, `robots.txt ${agent} group missing Content-Signal`).toContain(
+          contentSignal,
         )
       }
     }

@@ -108,6 +108,7 @@ const otherProducts = computed(() =>
 
 const theme = ref<'dark' | 'light'>('dark')
 const menuOpen = ref(false)
+const menuButton = ref<HTMLButtonElement | null>(null)
 const themeActionLabel = computed(() =>
   theme.value === 'dark' ? ui.value.themeToLight : ui.value.themeToDark,
 )
@@ -147,7 +148,10 @@ function onLocaleClick(event: MouseEvent, next: Locale): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && menuOpen.value) menuOpen.value = false
+  if (event.key === 'Escape' && menuOpen.value) {
+    menuButton.value?.focus()
+    menuOpen.value = false
+  }
 }
 
 watch(menuOpen, (open) => {
@@ -240,6 +244,7 @@ onBeforeUnmount(() => {
             <Icon name="github" />
           </a>
           <button
+            ref="menuButton"
             type="button"
             class="icon-btn menu-toggle"
             :aria-label="menuOpen ? ui.menuClose : ui.menuOpen"
@@ -263,8 +268,8 @@ onBeforeUnmount(() => {
             <Icon name="github" /> GitHub
             <span class="sr-only">({{ ui.external }})</span>
           </a>
-          <a :href="pairPaths.en" @click="menuOpen = false">EN</a>
-          <a :href="pairPaths.tr" @click="menuOpen = false">TR</a>
+          <a :href="pairPaths.en" @click="rememberLocale('en'); menuOpen = false">EN</a>
+          <a :href="pairPaths.tr" @click="rememberLocale('tr'); menuOpen = false">TR</a>
         </nav>
       </div>
     </header>
