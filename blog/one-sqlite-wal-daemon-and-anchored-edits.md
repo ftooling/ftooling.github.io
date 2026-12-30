@@ -8,9 +8,9 @@ readingMinutes: 3
 tags: [Rust, Editing, Coding agent]
 ---
 
-Your agent wants to edit line 12, and you just changed it. In fcode, my coding agent written in Rust, that line edit is rejected.
+If you change line 12 after the agent read it, the coding agent fcode refuses the stale line edit. An anchored line edit carries the line number and fingerprint the agent saw, so it cannot land on a line you already changed.
 
-## Every line gets a fingerprint
+## How does fcode fingerprint every line?
 
 When the agent reads a file, fcode puts a number and a short code on each line. The code is made from the text of that line.
 
@@ -21,13 +21,13 @@ When the agent reads a file, fcode puts a number and a short code on each line. 
 
 Change one character and the code changes. The technical name is a hash, here the first eight characters of SHA-256.
 
-## A line number alone would lie
+## Why is a line number alone not enough?
 
 Numbers move. Add one line at the top of a file and everything below slides down.
 
 An agent that only says "change line 12" would now hit the wrong line. The code catches that, because line 12 holds different text.
 
-## The agent has to quote the fingerprint
+## How does the agent prove it read the line?
 
 To edit a line, the agent sends back its number and code. fcode reads the file again and compares them before writing.
 

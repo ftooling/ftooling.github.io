@@ -8,14 +8,14 @@ readingMinutes: 3
 tags: [Yerel öncelikli, Rust, Mimari]
 ---
 
-fcode kendi bilgisayarında çalışan, açık kaynaklı bir kodlama ajanı. Geçmişin, ayarların ve araçların sende kalsın diye onu Rust ile yazdım.
+fcode geçmişini, ayarlarını ve araçlarını kendi bilgisayarında tutar. İstemler ve içlerindeki kod yalnızca seçtiğin modele gider. fcode, Rust ile yazılmış yerel öncelikli ve açık kaynaklı bir kodlama ajanıdır.
 
 <figure class="post-screenshot">
   <img src="/demo/card/desktop-sessions.webp" alt="fcode masaüstü uygulaması, koyu temada bir oturum çalışma alanı ve kontrol tablosu gösteriyor." width="720" height="450" loading="lazy" decoding="async">
   <figcaption>Masaüstü uygulaması. Terminalde de aynı oturumları görürsün.</figcaption>
 </figure>
 
-## İşi bilgisayarındaki tek bir program yapıyor
+## Tek bir yerel program ajanı nasıl çalıştırır?
 
 Terminal, masaüstü uygulaması ve editörün, arka planda çalışan aynı programla konuşuyor. Ajanı o çalıştırıyor, dosyaları o değiştiriyor, geçmişi o yazıyor.
 
@@ -42,7 +42,7 @@ Geçmiş, diskindeki bir SQLite veritabanında duruyor. SQLite tek dosyada yaşa
 </svg>
 </figure>
 
-## Pencereyi kapat, iş devam etsin
+## Pencereyi kapatınca ne olur?
 
 Görevin sahibi, komutu yazdığın pencere değil, arka plandaki program. Masaüstü uygulamasını kapatsan bile ajan çalışmaya devam edebilir.
 
@@ -68,7 +68,7 @@ Sağlayıcı listesinde arama yapmak için `/connect` yaz. Model o listede yoksa
 
 Kullanım verisi gönderimi, sen açana kadar kapalı. Ayrıntılar <a href="https://ftooling.dev/fcode/tr/providers" target="_self">sağlayıcı rehberinde</a> ve <a href="https://ftooling.dev/fcode/tr/privacy" target="_self">gizlilik sayfasında</a>.
 
-## Python ya da Node kurmana gerek yok
+## fcode için Python ya da Node gerekir mi?
 
 Linux, macOS ya da Windows için hazır programı indiriyorsun. Çalıştırmak için Python, Node veya Electron istemiyor.
 

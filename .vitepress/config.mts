@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type HeadConfig } from 'vitepress'
 import { COPY } from './theme/copy.ts'
-import { blogPreviewAlt, blogPreviewPath } from '../scripts/blog-assets.mjs'
+import { blogCoverPath, blogPreviewAlt, blogPreviewPath } from '../scripts/blog-assets.mjs'
 
 interface ReleaseMeta {
   tag: string
@@ -21,11 +21,13 @@ interface BlogPostMeta {
   slug: string
   path: string
   title: string
+  metaTitle: string
   description: string
   date: string
   updated?: string
   readingMinutes: number
   tags: string[]
+  related: string[]
 }
 
 type BlogLocale = 'en' | 'tr'
@@ -156,6 +158,40 @@ function blogAlternates(locale: BlogLocale, post: BlogPostMeta | null) {
   }
 }
 
+function blogPostingImages(locale: BlogLocale, post: BlogPostMeta) {
+  return [
+    {
+      '@type': 'ImageObject',
+      url: `${SITE}${blogPreviewPath(locale, post.slug)}`,
+      width: 1200,
+      height: 630,
+    },
+    {
+      '@type': 'ImageObject',
+      url: `${SITE}${blogCoverPath(locale, post.slug)}`,
+      width: 1600,
+      height: 900,
+    },
+  ]
+}
+
+function blogPostingAuthor() {
+  return {
+    '@type': 'Person',
+    name: 'Furkan Köykıran',
+    url: 'https://github.com/furkankoykiran',
+  }
+}
+
+function blogPostingPublisher() {
+  return {
+    '@type': 'Organization',
+    '@id': `${SITE}/#organization`,
+    name: 'ftooling',
+    url: SITE,
+  }
+}
+
 function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) {
   const isTr = locale === 'tr'
   const lang = isTr ? 'tr-TR' : 'en-US'
@@ -177,10 +213,14 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       headline: item.title,
       description: item.description,
       url: `${SITE}${item.path}`,
+      mainEntityOfPage: `${SITE}${item.path}`,
       datePublished: item.date,
       dateModified: item.updated ?? item.date,
       inLanguage: lang,
-      image: `${SITE}${blogPreviewPath(locale, item.slug)}`,
+      image: blogPostingImages(locale, item),
+      keywords: item.tags.join(', '),
+      author: blogPostingAuthor(),
+      publisher: blogPostingPublisher(),
     })),
   }
   const breadcrumbNode = {
@@ -228,19 +268,10 @@ function buildBlogStructuredData(locale: BlogLocale, post: BlogPostMeta | null) 
       inLanguage: lang,
       url: alternates.canonical,
       mainEntityOfPage: alternates.canonical,
-      image: `${SITE}${blogPreviewPath(locale, post.slug)}`,
+      image: blogPostingImages(locale, post),
       keywords: post.tags.join(', '),
-      author: {
-        '@type': 'Person',
-        name: 'Furkan Köykıran',
-        url: 'https://github.com/furkankoykiran',
-      },
-      publisher: {
-        '@type': 'Organization',
-        '@id': `${SITE}/#organization`,
-        name: 'ftooling',
-        url: SITE,
-      },
+      author: blogPostingAuthor(),
+      publisher: blogPostingPublisher(),
       isPartOf: { '@id': blogId },
     })
   }
@@ -258,7 +289,7 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
     throw new Error(`missing blog metadata for ${relativePath} (${locale})`)
   }
   const alternates = blogAlternates(locale, post)
-  const title = post ? `${post.title} · ftooling blog` : BLOG_TITLE[locale]
+  const title = post ? post.metaTitle : BLOG_TITLE[locale]
   const description = post ? post.description : BLOG_DESCRIPTION[locale]
   const ogImage = post ? `${SITE}${blogPreviewPath(locale, post.slug)}` : `${SITE}/og-image-${locale}.png`
   const ogAlt = post ? blogPreviewAlt(locale, post.slug, post.title) : COPY[locale].meta.ogImageAlt
@@ -312,6 +343,14 @@ function buildBlogHead(relativePath: string): HeadConfig[] {
   }
   if (post) {
     head.push(
+      [
+        'link',
+        {
+          rel: 'alternate',
+          type: 'text/markdown',
+          href: `${SITE}${isTr ? '/tr/blog' : '/blog'}/${post.slug}.md`,
+        },
+      ],
       ['meta', { property: 'article:published_time', content: `${post.date}T00:00:00Z` }],
       ['meta', { property: 'article:author', content: 'Furkan Köykıran' }],
       ...post.tags.map(
@@ -430,7 +469,7 @@ export default defineConfig({
       const slug = rel.replace(/^(?:tr\/)?blog\//, '').replace(/\.md$/, '')
       const post = BLOG_POSTS[locale].find((item) => item.slug === slug)
       if (post) {
-        pageData.title = `${post.title} · ftooling blog`
+        pageData.title = post.metaTitle
         pageData.description = post.description
       }
     }
