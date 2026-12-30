@@ -15,6 +15,9 @@ import { fileURLToPath } from 'node:url'
 import { auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
 import {
+  BLOG_CARD_SIZES,
+  BLOG_FEATURED_SIZES,
+  BLOG_POST_COVER_SIZES,
   COVER_MAX_BYTES,
   COVER_SMALL_MAX_BYTES,
   PREVIEW_MAX_BYTES,
@@ -1102,6 +1105,12 @@ function checkBlogPages() {
         description: copy.description,
         ogType: 'website',
       })
+      const featuredSlug = [...posts].sort((left, right) => right.date.localeCompare(left.date))[0]?.slug
+      const imageTags = [...html.matchAll(/<img\b[^>]*>/g)].map((match) => match[0])
+      const anchorTags = [...html.matchAll(/<a\b[^>]*>/g)].map((match) => match[0])
+      const titleHeadings = [
+        ...html.matchAll(/<h2\b[^>]*class="[^"]*blog-(?:featured|card)-title[^"]*"[^>]*>\s*(<a\b[^>]*>)/g),
+      ]
       for (const post of posts) {
         if (post.path !== `${copy.index}${post.slug}`) {
           fail(`DIST_BLOG: ${locale} post path drift (${post.path})`)
@@ -1113,8 +1122,38 @@ function checkBlogPages() {
         if (!html.includes(`srcset="${indexCoverSmall} 640w, ${indexCover} 1600w"`)) {
           fail(`DIST_BLOG: ${locale} index missing responsive srcset for ${post.slug}`)
         }
-        if (!html.includes(`alt="${blogCoverAlt(locale, post.slug)}"`)) {
-          fail(`DIST_BLOG: ${locale} index missing descriptive alt for ${post.slug}`)
+        const coverImg = imageTags.find((tag) => tag.includes(`src="${indexCover}"`))
+        if (!coverImg) {
+          fail(`DIST_BLOG: ${locale} index missing cover image tag for ${post.slug}`)
+        } else {
+          const expectedSizes = post.slug === featuredSlug ? BLOG_FEATURED_SIZES : BLOG_CARD_SIZES
+          if (!coverImg.includes(`sizes="${expectedSizes}"`)) {
+            fail(`DIST_BLOG: ${locale} index cover ${post.slug} sizes drift`)
+          }
+          if (!coverImg.includes('alt=""')) {
+            fail(`DIST_BLOG: ${locale} index cover ${post.slug} must have empty alt`)
+          }
+        }
+        const coverLink = anchorTags.find(
+          (tag) => tag.includes('blog-cover') && tag.includes(`href="${post.path}"`),
+        )
+        if (!coverLink) {
+          fail(`DIST_BLOG: ${locale} index missing cover link for ${post.slug}`)
+        } else {
+          if (!coverLink.includes('aria-hidden="true"')) {
+            fail(`DIST_BLOG: ${locale} index cover link ${post.slug} must be aria-hidden`)
+          }
+          if (!coverLink.includes('tabindex="-1"')) {
+            fail(`DIST_BLOG: ${locale} index cover link ${post.slug} must have tabindex -1`)
+          }
+        }
+        const titleLink = titleHeadings.find((match) => match[1].includes(`href="${post.path}"`))
+        if (!titleLink) {
+          fail(`DIST_BLOG: ${locale} index missing visible title link for ${post.slug}`)
+        } else {
+          if (titleLink[1].includes('aria-hidden') || titleLink[1].includes('tabindex="-1"')) {
+            fail(`DIST_BLOG: ${locale} index title link ${post.slug} must remain accessible`)
+          }
         }
       }
       if (!html.includes(`href="${copy.rss}"`)) fail(`DIST_BLOG: ${locale} index missing visible RSS link`)
@@ -1187,7 +1226,20 @@ function checkBlogPages() {
       if (!html.includes(`srcset="${coverSmallRel} 640w, ${coverRel} 1600w"`)) {
         fail(`DIST_BLOG: ${rel} missing responsive cover srcset`)
       }
-      if (!html.includes('sizes="')) fail(`DIST_BLOG: ${rel} missing responsive cover sizes`)
+      const postCoverImg = [...html.matchAll(/<img\b[^>]*>/g)]
+        .map((match) => match[0])
+        .find((tag) => tag.includes(`src="${coverRel}"`))
+      if (!postCoverImg) {
+        fail(`DIST_BLOG: ${rel} missing post cover image tag`)
+      } else {
+        if (!postCoverImg.includes(`sizes="${BLOG_POST_COVER_SIZES}"`)) {
+          fail(`DIST_BLOG: ${rel} post cover sizes drift`)
+        }
+        const expectedAlt = blogCoverAlt(locale, post.slug)
+        if (!postCoverImg.includes(`alt="${expectedAlt}"`)) {
+          fail(`DIST_BLOG: ${rel} post cover alt drift`)
+        }
+      }
       if (!html.includes('width="1600"') || !html.includes('height="900"')) {
         fail(`DIST_BLOG: ${rel} missing cover dimensions`)
       }

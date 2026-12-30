@@ -10,7 +10,12 @@ import Icon from './Icon.vue'
 import { FOOTER_LINKS, fcodeHref, type Locale } from './copy'
 import { initialRelease } from './release'
 import postsByLocale from '../data/blog-posts.json'
-import { blogCoverAlt, blogCoverPath, blogCoverSmallPath } from '../../scripts/blog-assets.mjs'
+import {
+  BLOG_POST_COVER_SIZES,
+  blogCoverAlt,
+  blogCoverPath,
+  blogCoverSmallPath,
+} from '../../scripts/blog-assets.mjs'
 
 interface BlogPostSummary {
   slug: string
@@ -620,7 +625,7 @@ onBeforeUnmount(() => {
             <img
               :src="cover"
               :srcset="coverSrcset"
-              sizes="(min-width: 1200px) 1200px, 100vw"
+              :sizes="BLOG_POST_COVER_SIZES"
               :alt="coverAlt"
               width="1600"
               height="900"

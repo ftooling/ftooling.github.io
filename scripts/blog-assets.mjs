@@ -19,6 +19,16 @@ export const PHOTO_MAX_BYTES = 250 * 1024
 export const PHOTO_MAX_EDGE = 1600
 export const PREVIEW_MAX_BYTES = 200 * 1024
 
+// Container-relative sizes attributes shared by the Vue layouts, the dist
+// verifier, and the browser tests. Each value tracks the rendered image width:
+// featured column 44% capped at 493px; card cell capped at 535px; post cover
+// fills the 1200px container minus the figure border; mobile card tile is 94px.
+export const BLOG_FEATURED_SIZES =
+  '(min-width: 900px) min(calc(42vw - 2rem), 493px), calc(100vw - clamp(2rem, 6vw, 4rem) - 2 * clamp(1.35rem, 3vw, 2.25rem) - 4px)'
+export const BLOG_CARD_SIZES = '(min-width: 761px) min(calc(50vw - 4.5rem), 535px), 94px'
+export const BLOG_POST_COVER_SIZES =
+  '(min-width: 1264px) 1198px, calc(100vw - 2 * clamp(1rem, 3vw, 2rem) - 2px)'
+
 const PHOTO_DESCRIPTIONS = {
   en: {
     'local-first-rust-coding-agent-architecture': 'Photo of an open laptop in a dark room, tinted blue.',

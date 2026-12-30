@@ -9,6 +9,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test, expect } from 'playwright/test'
+import {
+  BLOG_CARD_SIZES,
+  BLOG_FEATURED_SIZES,
+  BLOG_POST_COVER_SIZES,
+  blogCoverAlt,
+} from '../scripts/blog-assets.mjs'
 
 const ORIGIN = 'http://127.0.0.1:4175'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -1808,6 +1814,7 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     for (const post of posts) {
       expect(await page.locator(`.blog-index-page a[href="${post.path}"]`).count()).toBeGreaterThan(0)
     }
+    const featuredHref = await page.locator('.blog-featured-title a').getAttribute('href')
     for (const post of posts) {
       const cover = page.locator(`img[src="${blogCoverPath(locale, post.slug)}"]`)
       expect(await cover.count(), `${locale} index missing cover for ${post.slug}`).toBeGreaterThan(0)
@@ -1815,7 +1822,23 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
         'srcset',
         `${blogCoverSmallPath(locale, post.slug)} 640w, ${blogCoverPath(locale, post.slug)} 1600w`,
       )
-      await expect(cover.first()).toHaveAttribute('sizes', /.+/)
+      await expect(cover.first()).toHaveAttribute(
+        'sizes',
+        post.path === featuredHref ? BLOG_FEATURED_SIZES : BLOG_CARD_SIZES,
+      )
+      await expect(cover.first()).toHaveAttribute('alt', '')
+      const coverLink = page.locator(`.blog-cover-link[href="${post.path}"]`)
+      await expect(coverLink).toHaveCount(1)
+      await expect(coverLink).toHaveAttribute('aria-hidden', 'true')
+      await expect(coverLink).toHaveAttribute('tabindex', '-1')
+      const titleLink = page.locator(
+        `.blog-featured-title a[href="${post.path}"], .blog-card-title a[href="${post.path}"]`,
+      )
+      await expect(titleLink).toHaveCount(1)
+      await expect(titleLink).toBeVisible()
+      await expect(titleLink).toHaveText(post.title)
+      await expect(titleLink).not.toHaveAttribute('aria-hidden', 'true')
+      await expect(titleLink).not.toHaveAttribute('tabindex', '-1')
     }
     await expect(page.locator('.rss-link')).toHaveAttribute('href', copy.rss)
     await expect(page.locator('.rss-link')).toContainText(copy.rssLabel)
@@ -1970,7 +1993,8 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
         'srcset',
         `${coverSmallPath} 640w, ${coverPath} 1600w`,
       )
-      await expect(coverImg).toHaveAttribute('sizes', /.+/)
+      await expect(coverImg).toHaveAttribute('sizes', BLOG_POST_COVER_SIZES)
+      await expect(coverImg).toHaveAttribute('alt', blogCoverAlt(locale, post.slug))
       const coverResponse = await request.get(`${ORIGIN}${coverPath}`)
       expect(coverResponse.status(), coverPath).toBe(200)
       expect(coverResponse.headers()['content-type']).toContain('image/webp')
@@ -2130,6 +2154,27 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
   await expect(mobilePage.locator('#mobile-menu')).toBeVisible()
   await expectNoOverflow(mobilePage, 'mobile TR blog menu')
   await mobileContext.close()
+  expectClean(tracker)
+})
+
+test('blog index card serves the 640px cover at a 1440px viewport', async ({ page }) => {
+  const tracker = trackPage(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${ORIGIN}/blog/`, { waitUntil: 'networkidle' })
+  const card = page.locator('.blog-card').first()
+  const slug = await card.getAttribute('data-post')
+  const image = card.locator('.blog-card-cover img')
+  await image.scrollIntoViewIfNeeded()
+  await expect
+    .poll(async () => image.evaluate((el) => (el.complete ? el.currentSrc : '')))
+    .toBe(`${ORIGIN}/blog/covers/${slug}-640.webp`)
+  const renderedWidth = await image.evaluate((el) => el.getBoundingClientRect().width)
+  expect(renderedWidth).toBeGreaterThan(400)
+  expect(renderedWidth).toBeLessThanOrEqual(640)
+  await expect(card.locator('.blog-card-cover')).toHaveAttribute('aria-hidden', 'true')
+  await expect(card.locator('.blog-card-cover')).toHaveAttribute('tabindex', '-1')
+  await expect(card.locator('.blog-card-cover img')).toHaveAttribute('alt', '')
+  await expect(card.locator('.blog-card-title a')).toBeVisible()
   expectClean(tracker)
 })
 
