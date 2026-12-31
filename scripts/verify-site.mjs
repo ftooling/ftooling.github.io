@@ -1927,7 +1927,7 @@ function checkPortalExtras(rel, html, locale) {
   if (!html.includes(`src="${prefix}/blog/covers/${homePosts[0].slug}.webp"`)) {
     fail(`PORTAL_HOME: ${rel} missing newest post cover`)
   }
-  if (/—/.test(html)) fail(`EM_DASH: ${rel}`)
+  if (/\u2014/.test(html)) fail(`EM_DASH: ${rel}`)
 }
 
 function checkSurfaceMediaBudget() {
