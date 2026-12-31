@@ -25,6 +25,14 @@ const release = JSON.parse(
 const distRelease = JSON.parse(
   fs.readFileSync(path.join(ROOT, '.vitepress', 'dist', 'release.json'), 'utf8'),
 )
+const blogPosts = JSON.parse(
+  fs.readFileSync(path.join(ROOT, '.vitepress', 'data', 'blog-posts.json'), 'utf8'),
+)
+const newestPostPaths = (locale) =>
+  [...(blogPosts[locale] ?? [])]
+    .sort((left, right) => right.date.localeCompare(left.date))
+    .slice(0, 3)
+    .map((post) => post.path)
 const indexNowKeyFile = fs
   .readdirSync(path.join(ROOT, 'public'))
   .find((name) => /^[a-f0-9]{32}\.txt$/.test(name))
@@ -1576,11 +1584,7 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
         },
       ],
       addons: ['fsecurity', 'fmath', 'freverse'],
-      posts: [
-        '/blog/os-sandboxing-and-black-box-evals',
-        '/blog/local-first-rust-coding-agent-architecture',
-        '/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      ],
+      posts: newestPostPaths('en'),
       docs: 'https://ftooling.dev/fcode/',
     },
     tr: {
@@ -1615,11 +1619,7 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
         },
       ],
       addons: ['fsecurity', 'fmath', 'freverse'],
-      posts: [
-        '/tr/blog/os-sandboxing-and-black-box-evals',
-        '/tr/blog/local-first-rust-coding-agent-architecture',
-        '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      ],
+      posts: newestPostPaths('tr'),
       docs: 'https://ftooling.dev/fcode/tr/',
     },
   }
