@@ -94,6 +94,25 @@
         "local-first-rust-coding-agent-architecture",
         "os-sandboxing-and-black-box-evals"
       ]
+    },
+    {
+      "slug": "nobody-read-the-output",
+      "path": "/blog/nobody-read-the-output",
+      "title": "Why your PowerShell command never returns",
+      "description": "A PowerShell command can hang when a child process keeps its output pipe open. fcode is a coding agent, and the fix ships with the next version.",
+      "date": "2027-01-02",
+      "updated": "2027-01-02",
+      "readingMinutes": 3,
+      "tags": [
+        "Windows",
+        "Rust",
+        "Reliability"
+      ],
+      "metaTitle": "Why does your PowerShell command never return? | ftooling",
+      "related": [
+        "kill-command-ended-my-session",
+        "os-sandboxing-and-black-box-evals"
+      ]
     }
   ],
   "tr": [
@@ -189,6 +208,25 @@
       "metaTitle": "kill komutu neden oturumumu bitirdi? | ftooling",
       "related": [
         "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
+      ]
+    },
+    {
+      "slug": "nobody-read-the-output",
+      "path": "/tr/blog/nobody-read-the-output",
+      "title": "PowerShell komutu neden hiç dönmüyor?",
+      "description": "PowerShell'de bir komut, alt süreç çıktı borusunu açık tutunca takılabilir. fcode bir kodlama ajanı ve düzeltme bir sonraki sürümle geliyor.",
+      "date": "2027-01-02",
+      "updated": "2027-01-02",
+      "readingMinutes": 3,
+      "tags": [
+        "Windows",
+        "Rust",
+        "Güvenilirlik"
+      ],
+      "metaTitle": "PowerShell komutu neden hiç dönmüyor? | ftooling",
+      "related": [
+        "kill-command-ended-my-session",
         "os-sandboxing-and-black-box-evals"
       ]
     }

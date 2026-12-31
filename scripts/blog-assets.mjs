@@ -41,6 +41,8 @@ const PHOTO_DESCRIPTIONS = {
       'Illustration of a small brushed-metal toy robot standing in front of a closed warm red barrier arm on a dark checkpoint post.',
     'kill-command-ended-my-session':
       'Illustration of a pulled-out warm red electrical plug with bare metal prongs on a dark slate floor, its cable trailing behind, and a row of unlit black desk lamps fading into the deep blue-black background.',
+    'nobody-read-the-output':
+      'Illustration of an open red water tap pouring water into a full glass that overflows onto a dark table, against a deep blue-black background.',
   },
   tr: {
     'local-first-rust-coding-agent-architecture':
@@ -53,6 +55,8 @@ const PHOTO_DESCRIPTIONS = {
       'Koyu bir kontrol direğindeki kapalı sıcak kırmızı bariyer kolunun önünde duran küçük fırçalanmış metal oyuncak robotun illüstrasyonu.',
     'kill-command-ended-my-session':
       'Koyu kayrak bir zeminde duran, çıplak metal uçları görünen sıcak kırmızı bir elektrik fişi, arkasında uzanan kablo ve koyu mavi-siyah arka planda kaybolan sıra sıra yanmayan siyah masa lambalarının illüstrasyonu.',
+    'nobody-read-the-output':
+      'Koyu mavi-siyah bir arka planda, açık kırmızı bir musluktan koyu renkli masaya dolup taşan bir bardağa akan suyun illüstrasyonu.',
   },
 }
 
