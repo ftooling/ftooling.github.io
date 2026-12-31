@@ -4,7 +4,7 @@
 
 // Repository and built-output verification for ftooling.dev.
 // Run after pnpm build. Fails on stale versions, em-dashes, hype phrases,
-// broken internal links, missing metadata, structured data drift, FAQ schema
+// broken internal links, missing metadata, structured data drift
 // without visible parity, sitemap regressions, social/IndexNow drift, or SEO
 // title/description lengths outside the snippet budgets.
 
@@ -12,7 +12,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { auditMediaDir } from './media-gate.mjs'
+import { auditDemoBudgets, auditMediaDir } from './media-gate.mjs'
 import { auditSeoLengths } from './seo-lengths.mjs'
 import {
   BLOG_CARD_SIZES,
@@ -27,6 +27,11 @@ import {
   blogPreviewAlt,
   blogPreviewPath,
 } from './blog-assets.mjs'
+import {
+  PRODUCT_PAGES,
+  PRODUCT_SLUGS,
+  productPagePath,
+} from '../.vitepress/data/product-pages.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = path.join(ROOT, '.vitepress', 'dist')
@@ -109,6 +114,7 @@ const AI_ROBOTS_AGENTS = [
   'Google-Extended',
 ]
 const REQUIRED_ROBOTS_AGENTS = [...SEARCH_ROBOTS_AGENTS, ...AI_ROBOTS_AGENTS]
+const ROBOTS_CONTENT_SIGNAL = 'Content-Signal: search=yes, ai-input=yes, ai-train=no'
 const TITLE_STOPWORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'was',
   'were', 'be', 'been', 'being', 'do', 'does', 'did', 'your', 'you', 'yours', 'it', 'its',
@@ -274,12 +280,10 @@ function checkStructuredData(html, rel, release, expected) {
   const org = byType('Organization')[0]
   const website = byType('WebSite')[0]
   const app = byType('SoftwareApplication')[0]
-  const faq = byType('FAQPage')[0]
   if (!org) fail(`DIST_JSONLD: ${rel} missing Organization`)
   if (!website) fail(`DIST_JSONLD: ${rel} missing WebSite`)
   if (!app) fail(`DIST_JSONLD: ${rel} missing SoftwareApplication`)
-  if (!faq) fail(`DIST_JSONLD: ${rel} missing FAQPage`)
-  if (byType('FAQPage').length > 1) fail(`DIST_JSONLD: ${rel} multiple FAQPage nodes`)
+  if (byType('FAQPage').length) fail(`DIST_JSONLD: ${rel} FAQPage must be removed`)
 
   if (org) {
     if (org['@id'] !== `${SITE}/#organization`) fail(`DIST_JSONLD: ${rel} Organization @id drift`)
@@ -326,33 +330,6 @@ function checkStructuredData(html, rel, release, expected) {
     if (app.publisher?.['@id'] !== `${SITE}/#organization`) fail(`DIST_JSONLD: ${rel} SoftwareApplication publisher drift`)
   }
 
-  const visible = normalizeText(
-    html
-      .replace(/<script[\s\S]*?<\/script>/g, ' ')
-      .replace(/<style[\s\S]*?<\/style>/g, ' ')
-      .replace(/<[^>]+>/g, ' '),
-  )
-  const faqRows = (html.match(/class="faq-row"/g) || []).length
-  if (faqRows !== EXPECTED_FAQ_COUNT) fail(`DIST_FAQ: ${rel} expected ${EXPECTED_FAQ_COUNT} visible rows, found ${faqRows}`)
-  if (faq) {
-    const items = Array.isArray(faq.mainEntity) ? faq.mainEntity : []
-    if (items.length !== EXPECTED_FAQ_COUNT) {
-      fail(`DIST_JSONLD: ${rel} FAQPage expected ${EXPECTED_FAQ_COUNT} questions, found ${items.length}`)
-    }
-    if (faq.inLanguage !== expected.inLanguage) fail(`DIST_JSONLD: ${rel} FAQPage inLanguage drift`)
-    for (const [index, item] of items.entries()) {
-      const question = normalizeText(item.name || '')
-      const answer = normalizeText(item.acceptedAnswer?.text || '')
-      if (!question) fail(`DIST_JSONLD: ${rel} FAQ question ${index + 1} empty`)
-      if (!answer) fail(`DIST_JSONLD: ${rel} FAQ answer ${index + 1} empty`)
-      if (question && !visible.includes(question)) {
-        fail(`DIST_FAQ_PARITY: ${rel} Q${index + 1} not visible on page (${question})`)
-      }
-      if (answer && !visible.includes(answer)) {
-        fail(`DIST_FAQ_PARITY: ${rel} A${index + 1} not visible on page`)
-      }
-    }
-  }
 }
 
 function checkDistHtml(rel, release, expected) {
@@ -394,7 +371,6 @@ function checkDistHtml(rel, release, expected) {
     `"softwareVersion":"${release.version}"`,
     release.tag,
     'id="main-content"',
-    'id="faq"',
   ]
   for (const needle of needles) {
     if (!html.includes(needle)) fail(`DIST_HTML: ${rel} missing ${needle}`)
@@ -489,6 +465,10 @@ function checkSitemap(release) {
   const pairs = [
     ['/', '/tr/'],
     ['/blog/', '/tr/blog/'],
+    ...PRODUCT_SLUGS.map((slug) => [
+      productPagePath(slug, 'en'),
+      productPagePath(slug, 'tr'),
+    ]),
     ...BLOG_POSTS.en.map((post) => [post.path, `/tr/blog/${post.slug}`]),
   ]
   const expectedLocs = []
@@ -653,7 +633,7 @@ function checkPublicFiles(release) {
   const robots = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8')
   if (!robots.includes('Sitemap: https://ftooling.dev/sitemap.xml')) fail('ROBOTS: missing root sitemap')
   if (!robots.includes('Sitemap: https://ftooling.dev/fcode/sitemap.xml')) fail('ROBOTS: missing fcode sitemap')
-  const robotGroups = robots
+  const robotBlocks = robots
     .split(/\n\s*\n/)
     .map((block) =>
       block
@@ -661,6 +641,15 @@ function checkPublicFiles(release) {
         .map((line) => line.trim())
         .filter((line) => line && !line.startsWith('#')),
     )
+  for (const lines of robotBlocks) {
+    if (
+      lines.some((line) => line.startsWith('Content-Signal:')) &&
+      !lines.some((line) => line.startsWith('User-agent:'))
+    ) {
+      fail('ROBOTS: Content-Signal must be inside a User-agent group')
+    }
+  }
+  const robotGroups = robotBlocks
     .map((lines) => ({
       agents: lines
         .filter((line) => line.startsWith('User-agent:'))
@@ -675,6 +664,9 @@ function checkPublicFiles(release) {
       return
     }
     if (!group.rules.includes('Allow: /')) fail(`ROBOTS: missing allow for ${agent}`)
+    if (!group.rules.includes(ROBOTS_CONTENT_SIGNAL)) {
+      fail(`ROBOTS: ${agent} group missing Content-Signal policy`)
+    }
     if (disallowMarkdown) {
       if (!group.rules.includes('Disallow: /*.md$')) {
         fail(`ROBOTS: ${agent} must disallow raw Markdown alternates`)
@@ -734,6 +726,10 @@ function checkPublicFiles(release) {
     'https://ftooling.dev/tr/blog/nobody-read-the-output',
     'https://ftooling.dev/blog/kill-command-ended-my-session',
     'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
+    ...PRODUCT_SLUGS.flatMap((slug) => [
+      `https://ftooling.dev${productPagePath(slug, 'en')}`,
+      `https://ftooling.dev${productPagePath(slug, 'tr')}`,
+    ]),
     'crates/fcode-eval',
     'os-independent-placeholder-never',
   ]) {
@@ -774,6 +770,10 @@ function checkPublicFiles(release) {
       'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
       'https://ftooling.dev/blog/nobody-read-the-output',
       'https://ftooling.dev/blog/kill-command-ended-my-session',
+      ...PRODUCT_SLUGS.flatMap((slug) => [
+        `https://ftooling.dev${productPagePath(slug, 'en')}`,
+        `https://ftooling.dev${productPagePath(slug, 'tr')}`,
+      ]),
       'https://ftooling.dev/tr/blog/',
       'https://ftooling.dev/tr/blog/rss.xml',
       'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
@@ -804,28 +804,14 @@ function checkPublicFiles(release) {
     if ((release.prerelease || /-/.test(release.tag)) && /latest stable/i.test(full)) {
       fail(`LLMS_FULL: prerelease tag ${release.tag} must not be labeled latest stable`)
     }
-    // The EN FAQ is mirrored in llms-full; keep it byte-synced with the page's JSON-LD.
-    const enHtmlFile = path.join(DIST, 'index.html')
-    if (fs.existsSync(enHtmlFile)) {
-      const enHtml = fs.readFileSync(enHtmlFile, 'utf8')
-      const enLd = readJsonLd(enHtml, 'index.html')
-      const enFaq = enLd?.['@graph']?.find((node) => node['@type'] === 'FAQPage')
-      const items = Array.isArray(enFaq?.mainEntity) ? enFaq.mainEntity : []
-      if (!items.length) fail('LLMS_FULL: EN FAQ source missing')
-      for (const item of items) {
-        const pair = `Q: ${item.name}\nA: ${item.acceptedAnswer?.text}`
-        if (!full.includes(pair)) fail(`LLMS_FULL: FAQ mirror drift (${item.name})`)
-      }
-    }
+    if (!full.includes('## Common questions')) fail('LLMS_FULL: missing common questions')
   }
 
   const distRelease = JSON.parse(fs.readFileSync(path.join(DIST, 'release.json'), 'utf8'))
   if (release && distRelease.tag !== release.tag) fail('RELEASE_JSON: dist copy drift')
 
-  const ogAlias = checkPngAsset('og-image.png', 1200, 630, 20000, 300000)
   const ogEn = checkPngAsset('og-image-en.png', 1200, 630, 20000, 300000)
   const ogTr = checkPngAsset('og-image-tr.png', 1200, 630, 20000, 300000)
-  if (ogAlias && ogEn && ogAlias.sha256 !== ogEn.sha256) fail('OG_IMAGE: og-image.png must equal og-image-en.png')
   if (ogEn && ogTr && ogEn.sha256 === ogTr.sha256) fail('OG_IMAGE: EN and TR cards must be distinct')
   checkPngAsset('icon-192.png', 192, 192, 1000, 100000)
   checkPngAsset('icon-512.png', 512, 512, 1000, 100000)
@@ -1493,44 +1479,381 @@ function checkBlogLocaleParity() {
   }
 }
 
-function checkSurfaceMediaBudget() {
-  const webpFiles = [
-    'demo/card/desktop-sessions.webp',
-    'demo/card/desktop-notes.webp',
-    'demo/card/desktop-mcp.webp',
-    'demo/card/desktop-automations.webp',
-    'demo/card/swarm-mission.webp',
-    'demo/card/swarm-agents.webp',
-    'demo/card/verticals-pack.webp',
-    'demo/card/verticals-status.webp',
-    'demo/card/tui-welcome.webp',
-  ]
-  const videoFiles = ['demo/tui-welcome.webm', 'demo/tui-welcome.mp4']
-  let total = 0
-  for (const rel of webpFiles) {
-    const file = path.join(DIST, rel)
-    if (!fs.existsSync(file)) {
-      fail(`MEDIA: missing ${rel}`)
-      continue
-    }
-    const bytes = fs.statSync(file).size
-    total += bytes
-    if (bytes > 60 * 1024) fail(`MEDIA_BUDGET: ${rel} is ${bytes} bytes (> 60KB)`)
-  }
-  for (const rel of videoFiles) {
-    const file = path.join(DIST, rel)
-    if (!fs.existsSync(file)) {
-      fail(`MEDIA: missing ${rel}`)
-      continue
-    }
-    const bytes = fs.statSync(file).size
-    total += bytes
-    if (bytes > 120 * 1024) fail(`MEDIA_BUDGET: ${rel} is ${bytes} bytes (> 120KB)`)
-  }
-  if (total > 350 * 1024) fail(`MEDIA_BUDGET: hover surface media total is ${total} bytes (> 350KB)`)
+function productAltPaths(slug, locale) {
+  const en = productPagePath(slug, 'en')
+  const tr = productPagePath(slug, 'tr')
+  return { en, tr, xDefault: en, canonical: locale === 'tr' ? tr : en }
 }
 
-function checkPortalExtras(rel, html, release, locale) {
+function markdownWordCount(text) {
+  const body = text.split(/^---[ \t]*$/m).slice(2).join('---')
+  return body
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#`*_\[\]()]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length
+}
+
+function hasAnchorHref(html, href) {
+  return [...html.matchAll(/<a\b[^>]*>/g)].some((match) => {
+    const value = match[0].match(/\bhref="([^"]*)"/)?.[1]
+    return value?.replaceAll('&amp;', '&') === href
+  })
+}
+
+function checkProductPages(release) {
+  const seenTitles = new Set([
+    'fcode · open source Rust coding agent | ftooling',
+    'fcode · açık kaynak Rust kodlama ajanı | ftooling',
+    ...Object.values(BLOG_COPY).map((copy) => copy.title),
+    ...BLOG_POSTS.en.map((post) => post.metaTitle),
+    ...BLOG_POSTS.tr.map((post) => post.metaTitle),
+  ])
+  const seenDescriptions = new Set([
+    'fcode is an open source coding agent that runs on your computer. In the v1.0.6 Ubuntu benchmark, fcode --version took 1.27 ms and peaked at 4.1 MiB RSS.',
+    'fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. v1.0.6 Ubuntu kıyaslamasında fcode --version 1,27 ms sürdü ve tepe RSS 4,1 MiB oldu.',
+    ...Object.values(BLOG_COPY).map((copy) => copy.description),
+    ...BLOG_POSTS.en.map((post) => post.description),
+    ...BLOG_POSTS.tr.map((post) => post.description),
+  ])
+  const ogHashes = new Map()
+  for (const slug of PRODUCT_SLUGS) {
+    const page = PRODUCT_PAGES[slug]
+    if (!page) {
+      fail(`PRODUCT_META: missing metadata for ${slug}`)
+      continue
+    }
+    if (!/^https:\/\/github\.com\/ftooling\/[a-z-]+$/.test(page.repo)) {
+      fail(`PRODUCT_META: ${slug} invalid repo ${page.repo}`)
+    }
+    if (!page.releaseUrl.startsWith(`${page.repo}/releases/tag/`)) {
+      fail(`PRODUCT_META: ${slug} invalid release URL ${page.releaseUrl}`)
+    }
+    if (!page.downloadUrl.startsWith(page.repo)) {
+      fail(`PRODUCT_META: ${slug} invalid download URL ${page.downloadUrl}`)
+    }
+    if (!Array.isArray(page.operatingSystem) || page.operatingSystem.length === 0) {
+      fail(`PRODUCT_META: ${slug} missing operatingSystem`)
+    }
+    if (slug === 'vertical-template') {
+      if (page.checksumsUrl !== null) fail(`PRODUCT_META: ${slug} must not claim checksums`)
+      if (page.trackMcpUrl !== null) fail(`PRODUCT_META: ${slug} must not claim TrackMCP listing`)
+    } else {
+      if (!page.checksumsUrl?.startsWith(`${page.repo}/releases/download/`)) {
+        fail(`PRODUCT_META: ${slug} missing checksums URL`)
+      }
+      if (!page.trackMcpUrl?.startsWith('https://trackmcp.com/tool/ftooling--')) {
+        fail(`PRODUCT_META: ${slug} missing TrackMCP URL`)
+      }
+    }
+
+    for (const locale of ['en', 'tr']) {
+      const copy = page[locale]
+      if (!copy) {
+        fail(`PRODUCT_META: ${slug} missing ${locale} copy`)
+        continue
+      }
+      const isTr = locale === 'tr'
+      const titleLength = [...copy.metaTitle].length
+      if (titleLength < 30 || titleLength > 60) {
+        fail(`PRODUCT_META: ${slug} ${locale} title is ${titleLength} chars (target 30-60)`)
+      }
+      const descriptionLength = [...copy.metaDescription].length
+      if (descriptionLength < 110 || descriptionLength > 160) {
+        fail(
+          `PRODUCT_META: ${slug} ${locale} description is ${descriptionLength} chars (target 110-160)`,
+        )
+      }
+      if (seenTitles.has(copy.metaTitle)) fail(`PRODUCT_META: duplicate title ${copy.metaTitle}`)
+      seenTitles.add(copy.metaTitle)
+      if (seenDescriptions.has(copy.metaDescription)) {
+        fail(`PRODUCT_META: duplicate description for ${slug} ${locale}`)
+      }
+      seenDescriptions.add(copy.metaDescription)
+      if (!copy.kicker || !copy.tagline || !Array.isArray(copy.facts) || copy.facts.length !== 3) {
+        fail(`PRODUCT_META: ${slug} ${locale} missing kicker, tagline, or three facts`)
+      }
+
+      const sourcePath = isTr ? path.join('tr', slug, 'index.md') : path.join(slug, 'index.md')
+      if (!fs.existsSync(path.join(ROOT, sourcePath))) {
+        fail(`PRODUCT_SOURCE: missing ${sourcePath}`)
+      } else {
+        const source = fs.readFileSync(path.join(ROOT, sourcePath), 'utf8')
+        if (!/^layout:\s*product\s*$/m.test(source)) {
+          fail(`PRODUCT_SOURCE: ${sourcePath} must use layout: product`)
+        }
+        if (!new RegExp(`^slug:\\s*${slug}\\s*$`, 'm').test(source)) {
+          fail(`PRODUCT_SOURCE: ${sourcePath} slug drift`)
+        }
+        if (!new RegExp(`^locale:\\s*${locale}\\s*$`, 'm').test(source)) {
+          fail(`PRODUCT_SOURCE: ${sourcePath} locale drift`)
+        }
+        const words = markdownWordCount(source)
+        if (words > 350) fail(`PRODUCT_SOURCE: ${sourcePath} is ${words} words (max 350)`)
+      }
+
+      const alts = productAltPaths(slug, locale)
+      const canonical = `${SITE}${alts.canonical}`
+      const lang = isTr ? 'tr-TR' : 'en-US'
+      const ogLocale = isTr ? 'tr_TR' : 'en_US'
+      const altLocale = isTr ? 'en_US' : 'tr_TR'
+      const image = `${SITE}/og/${slug}-og-${locale}.png`
+      const rel = isTr ? `tr/${slug}/index.html` : `${slug}/index.html`
+      const file = path.join(DIST, rel)
+      if (!fs.existsSync(file)) {
+        fail(`DIST_PRODUCT: missing ${rel}`)
+        continue
+      }
+      const html = fs.readFileSync(file, 'utf8')
+      const needles = [
+        `<html lang="${lang}"`,
+        `<title>${copy.metaTitle}</title>`,
+        `<meta name="description" content="${copy.metaDescription}">`,
+        `rel="canonical" href="${canonical}"`,
+        `rel="alternate" hreflang="en" href="${SITE}${alts.en}"`,
+        `rel="alternate" hreflang="tr" href="${SITE}${alts.tr}"`,
+        `rel="alternate" hreflang="x-default" href="${SITE}${alts.xDefault}"`,
+        '<meta name="robots" content="index, follow, max-image-preview:large">',
+        'rel="describedby" href="/llms.txt"',
+        'property="og:type" content="website"',
+        'property="og:site_name" content="ftooling"',
+        `property="og:title" content="${copy.metaTitle}"`,
+        `property="og:description" content="${copy.metaDescription}"`,
+        `property="og:url" content="${canonical}"`,
+        `property="og:locale" content="${ogLocale}"`,
+        `property="og:locale:alternate" content="${altLocale}"`,
+        `property="og:image" content="${image}"`,
+        `property="og:image:secure_url" content="${image}"`,
+        'property="og:image:type" content="image/png"',
+        'property="og:image:width" content="1200"',
+        'property="og:image:height" content="630"',
+        `property="og:image:alt" content="${copy.ogImageAlt}"`,
+        'name="twitter:card" content="summary_large_image"',
+        `name="twitter:title" content="${copy.metaTitle}"`,
+        `name="twitter:description" content="${copy.metaDescription}"`,
+        `name="twitter:image" content="${image}"`,
+        `name="twitter:image:alt" content="${copy.ogImageAlt}"`,
+        'id="main-content"',
+        `class="portal product-page"`,
+        `data-locale="${locale}"`,
+        `data-product="${slug}"`,
+        'class="product-title"',
+        `>${slug}</h1>`,
+        `class="product-tagline"`,
+        copy.tagline,
+        'class="product-facts"',
+        'class="product-actions"',
+        'class="product-body"',
+        'class="product-lead"',
+        `src="/marks/${slug}-mark-on-dark.svg"`,
+        `src="/marks/${slug}-mark-on-light.svg"`,
+        `href="/${locale === 'tr' ? `tr/${slug}` : slug}/"`,
+        `href="/${locale === 'tr' ? slug : `tr/${slug}`}/"`,
+        copy.kicker,
+        ...copy.facts.map((fact) => fact.value),
+      ]
+      for (const needle of needles) {
+        if (!html.includes(needle)) fail(`DIST_PRODUCT: ${rel} missing ${needle}`)
+      }
+      if ((html.match(/<meta name="description"/g) || []).length !== 1) {
+        fail(`DIST_PRODUCT: ${rel} expected exactly 1 meta description`)
+      }
+      if ((html.match(/property="og:image"/g) || []).length !== 1) {
+        fail(`DIST_PRODUCT: ${rel} expected exactly 1 og:image`)
+      }
+      if ((html.match(/class="product-fact"/g) || []).length !== 3) {
+        fail(`DIST_PRODUCT: ${rel} expected 3 fact cells`)
+      }
+      const textOnly = html
+        .replace(/<script[\s\S]*?<\/script>/g, ' ')
+        .replace(/<style[\s\S]*?<\/style>/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+      if (html.includes(RETIRED_VERSION)) fail(`STALE_VERSION: dist/${rel}`)
+      if (html.includes('\u2014')) fail(`EM_DASH: dist/${rel}`)
+      if (BANNED_PHRASES.test(textOnly)) fail(`BANNED_PHRASE: dist/${rel}`)
+      for (const typo of DOUBLE_C_TYPOS) {
+        if (html.includes(typo)) fail(`WORDMARK_TYPO: dist/${rel} (${typo})`)
+      }
+      if (isTr) {
+        const lowerText = textOnly.toLowerCase()
+        for (const phrase of BANNED_TR_PHRASES) {
+          if (lowerText.includes(phrase)) fail(`BANNED_TR_PHRASE: dist/${rel} (${phrase})`)
+        }
+      }
+      if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(textOnly)) {
+        fail(`EMOJI_FOUND: dist/${rel}`)
+      }
+
+      for (const match of html.matchAll(/<a\b[^>]*target="_blank"[^>]*>/g)) {
+        const tag = match[0]
+        const relTokens = (tag.match(/\brel="([^"]*)"/)?.[1] ?? '').split(/\s+/)
+        if (!relTokens.includes('noopener') || !relTokens.includes('noreferrer')) {
+          fail(`DIST_PRODUCT: ${rel} unsafe target=_blank anchor ${tag.slice(0, 120)}`)
+        }
+      }
+      const fcodeBase = isTr
+        ? 'https://ftooling.dev/fcode/tr/'
+        : 'https://ftooling.dev/fcode/'
+      const fcodeAnchors = [...html.matchAll(/<a\b[^>]*href="(https:\/\/ftooling\.dev\/fcode[^"]*)"[^>]*>/g)]
+      if (!fcodeAnchors.length) fail(`DIST_PRODUCT: ${rel} missing fcode docs link`)
+      for (const match of fcodeAnchors) {
+        const tag = match[0]
+        const href = match[1]
+        if (!tag.includes('target="_self"')) {
+          fail(`DIST_PRODUCT: ${rel} ${href} must use target="_self"`)
+        }
+        if (isTr && !href.startsWith(fcodeBase)) {
+          fail(`DIST_PRODUCT: ${rel} TR page links to non-TR fcode URL ${href}`)
+        }
+        if (!isTr && href.startsWith('https://ftooling.dev/fcode/tr/')) {
+          fail(`DIST_PRODUCT: ${rel} EN page links to TR fcode URL ${href}`)
+        }
+      }
+      for (const href of [
+        fcodeBase,
+        `${fcodeBase}extensions`,
+        page.repo,
+        page.releaseUrl,
+        page.downloadUrl,
+        ...(page.checksumsUrl ? [page.checksumsUrl] : []),
+        ...(page.trackMcpUrl ? [page.trackMcpUrl] : []),
+      ]) {
+        if (!hasAnchorHref(html, href)) fail(`DIST_PRODUCT: ${rel} missing anchor ${href}`)
+      }
+      if (page.trackMcpUrl === null && html.includes('trackmcp.com')) {
+        fail(`DIST_PRODUCT: ${rel} must not claim a TrackMCP listing`)
+      }
+
+      const parsed = readSingleJsonLd(html)
+      if (parsed.error) {
+        fail(`DIST_PRODUCT_JSONLD: ${rel} ${parsed.error}`)
+      } else {
+        const graph = parsed.data?.['@graph'] || []
+        const byType = (type) => graph.find((node) => node['@type'] === type)
+        const org = byType('Organization')
+        const website = byType('WebSite')
+        const app = byType('SoftwareApplication')
+        const breadcrumb = byType('BreadcrumbList')
+        if (parsed.data?.['@context'] !== 'https://schema.org') {
+          fail(`DIST_PRODUCT_JSONLD: ${rel} invalid @context`)
+        }
+        if (!org) fail(`DIST_PRODUCT_JSONLD: ${rel} missing Organization`)
+        if (!website) fail(`DIST_PRODUCT_JSONLD: ${rel} missing WebSite`)
+        if (!app) fail(`DIST_PRODUCT_JSONLD: ${rel} missing SoftwareApplication`)
+        if (!breadcrumb) fail(`DIST_PRODUCT_JSONLD: ${rel} missing BreadcrumbList`)
+        if (byType('FAQPage')) fail(`DIST_PRODUCT_JSONLD: ${rel} FAQPage must be absent`)
+        if (org && !org.sameAs?.includes(page.repo)) {
+          fail(`DIST_PRODUCT_JSONLD: ${rel} Organization sameAs missing ${page.repo}`)
+        }
+        if (website) {
+          if (website['@id'] !== `${SITE}/#website`) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} WebSite @id drift`)
+          }
+          if (website.inLanguage !== lang) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} WebSite inLanguage drift`)
+          }
+        }
+        if (app) {
+          if (app.name !== slug) fail(`DIST_PRODUCT_JSONLD: ${rel} name drift`)
+          if (app.applicationCategory !== 'DeveloperApplication') {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} applicationCategory drift`)
+          }
+          if (app.softwareVersion !== '0.1.0') {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} softwareVersion drift`)
+          }
+          if (app.license !== 'https://spdx.org/licenses/AGPL-3.0-or-later.html') {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} license drift`)
+          }
+          if (app.isAccessibleForFree !== true || app.offers?.price !== 0) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} offer drift`)
+          }
+          if (app.description !== copy.metaDescription) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} description drift`)
+          }
+          if (app.url !== canonical || app.mainEntityOfPage !== canonical) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} url drift`)
+          }
+          if (app.downloadUrl !== page.downloadUrl) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} downloadUrl drift`)
+          }
+          if (app.releaseNotes !== page.releaseUrl) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} releaseNotes drift`)
+          }
+          if (app.codeRepository !== page.repo) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} codeRepository drift`)
+          }
+          if (JSON.stringify(app.operatingSystem) !== JSON.stringify(page.operatingSystem)) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} operatingSystem drift`)
+          }
+          const images = Array.isArray(app.image) ? app.image : []
+          if (
+            !images.some(
+              (img) =>
+                img?.['@type'] === 'ImageObject' &&
+                img.url === image &&
+                img.width === 1200 &&
+                img.height === 630,
+            )
+          ) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} missing 1200x630 product image`)
+          }
+          if (app.publisher?.['@id'] !== `${SITE}/#organization`) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} publisher drift`)
+          }
+          if (page.trackMcpUrl) {
+            if (!Array.isArray(app.sameAs) || !app.sameAs.includes(page.trackMcpUrl)) {
+              fail(`DIST_PRODUCT_JSONLD: ${rel} sameAs missing TrackMCP URL`)
+            }
+          } else if (app.sameAs !== undefined) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} sameAs must be absent without a listing`)
+          }
+        }
+        if (breadcrumb) {
+          if (breadcrumb['@id'] !== `${canonical}#breadcrumb`) {
+            fail(`DIST_PRODUCT_JSONLD: ${rel} breadcrumb @id drift`)
+          }
+          const items = Array.isArray(breadcrumb.itemListElement)
+            ? breadcrumb.itemListElement
+            : []
+          const expectedItems = [
+            isTr ? `${SITE}/tr/` : `${SITE}/`,
+            canonical,
+          ]
+          if (items.length !== 2) fail(`DIST_PRODUCT_JSONLD: ${rel} expected 2 breadcrumb items`)
+          items.forEach((item, index) => {
+            if (item['@type'] !== 'ListItem') {
+              fail(`DIST_PRODUCT_JSONLD: ${rel} breadcrumb item ${index + 1} type drift`)
+            }
+            if (item.position !== index + 1) {
+              fail(`DIST_PRODUCT_JSONLD: ${rel} breadcrumb item ${index + 1} position drift`)
+            }
+            if (item.item !== expectedItems[index]) {
+              fail(`DIST_PRODUCT_JSONLD: ${rel} breadcrumb item ${index + 1} url drift`)
+            }
+          })
+          if (items[1]?.name !== slug) fail(`DIST_PRODUCT_JSONLD: ${rel} breadcrumb name drift`)
+        }
+      }
+      checkLinks(rel, html)
+
+      const ogInfo = checkPngAsset(
+        `og/${slug}-og-${locale}.png`,
+        1200,
+        630,
+        20000,
+        300000,
+      )
+      if (ogInfo) {
+        const previous = ogHashes.get(ogInfo.sha256)
+        if (previous) fail(`PRODUCT_OG: ${slug} ${locale} duplicates ${previous}`)
+        else ogHashes.set(ogInfo.sha256, `${slug} ${locale}`)
+      }
+    }
+  }
+  if (release && release.tag === RETIRED_VERSION) fail('PRODUCT_PAGES: stale release state')
+}
+
+function checkPortalExtras(rel, html, locale) {
   const isTr = locale === 'tr'
   if (!html.includes('ftooling-locale')) fail(`PORTAL_LOCALE: ${rel} missing ftooling-locale sync`)
   if (html.includes('ft-locale')) fail(`PORTAL_LOCALE: ${rel} still references legacy ft-locale key`)
@@ -1564,70 +1887,59 @@ function checkPortalExtras(rel, html, release, locale) {
   }
   const blogHref = isTr ? '/tr/blog/' : '/blog/'
   if (!html.includes(`href="${blogHref}"`)) fail(`PORTAL_BLOG: ${rel} missing blog link ${blogHref}`)
-
-  if (!html.includes('data-surfaces')) fail(`SURFACES: ${rel} missing surface strip`)
-  for (const id of ['desktop', 'terminal', 'swarm', 'verticals']) {
-    if (!html.includes(`data-surface-card="${id}"`)) fail(`SURFACES: ${rel} missing card ${id}`)
+  for (const slug of PRODUCT_SLUGS) {
+    const href = productPagePath(slug, locale)
+    if (!html.includes(`href="${href}"`)) {
+      fail(`PORTAL_PRODUCT: ${rel} missing product page link ${href}`)
+    }
+    if (!html.includes(`data-product-page="${slug}"`)) {
+      fail(`PORTAL_PRODUCT: ${rel} missing product page link marker for ${slug}`)
+    }
   }
+
   for (const needle of [
-    'preload="metadata"',
-    '/demo/tui-welcome.webm',
-    '/demo/tui-welcome.mp4',
-    '/demo/card/desktop-sessions.webp',
-    '/demo/card/desktop-notes.webp',
-    '/demo/card/desktop-mcp.webp',
-    '/demo/card/desktop-automations.webp',
-    '/demo/card/swarm-mission.webp',
-    '/demo/card/swarm-agents.webp',
-    '/demo/card/verticals-pack.webp',
-    '/demo/card/verticals-status.webp',
-    '/demo/card/tui-welcome.webp',
+    'id="hero-title"',
+    'data-hero-install',
+    'data-install-command="npx"',
+    'npx @ftooling/fcode',
+    'data-install-command="one-line"',
+    'data-speed-diagram',
+    '/demo/home/session-dark.webp',
+    '/demo/home/diff-dark.webp',
+    '/demo/home/mission-dark.webp',
+    `https://ftooling.dev/fcode/${isTr ? 'tr/' : ''}getting-started`,
+    'id="addons"',
+    'data-product="fsecurity"',
+    'data-product="fmath"',
+    'data-product="freverse"',
+    'id="blog"',
   ]) {
-    if (!html.includes(needle)) fail(`SURFACES: ${rel} missing ${needle}`)
+    if (!html.includes(needle)) fail(`PORTAL_HOME: ${rel} missing ${needle}`)
   }
+  if (!html.includes('npm, Homebrew')) fail(`PORTAL_HOME: ${rel} missing package manager names`)
+  const homePosts = (BLOG_POSTS[locale] || [])
+    .slice()
+    .sort((left, right) => right.date.localeCompare(left.date))
+    .slice(0, 3)
+  const prefix = isTr ? '/tr' : ''
+  for (const post of homePosts) {
+    if (!html.includes(`href="${post.path}"`)) {
+      fail(`PORTAL_HOME: ${rel} missing newest post link ${post.path}`)
+    }
+    if (!html.includes(`/blog/covers/${post.slug}.webp`)) {
+      fail(`PORTAL_HOME: ${rel} missing cover for ${post.slug}`)
+    }
+  }
+  if (!html.includes(`src="${prefix}/blog/covers/${homePosts[0].slug}.webp"`)) {
+    fail(`PORTAL_HOME: ${rel} missing newest post cover`)
+  }
+  if (/\u2014/.test(html)) fail(`EM_DASH: ${rel}`)
+}
 
-  if (!html.includes('data-ecosystem')) fail(`ECOSYSTEM: ${rel} missing ecosystem strip`)
-  for (const logo of [
-    'rust',
-    'sqlite',
-    'tauri',
-    'ratatui',
-    'mcp',
-    'acp',
-    'lean4',
-    'z3',
-    'opentelemetry',
-    'github',
-    'actions',
-    'cloudflare',
-    'signpath',
-    'openai',
-    'anthropic',
-    'gemini',
-    'ollama',
-  ]) {
-    if (!html.includes(`data-logo="${logo}"`)) fail(`ECOSYSTEM: ${rel} missing logo ${logo}`)
+function checkSurfaceMediaBudget() {
+  for (const finding of auditDemoBudgets(path.join(DIST, 'demo'))) {
+    fail(`MEDIA_BUDGET: ${finding}`)
   }
-  const micro = isTr
-    ? 'Açık standartlar ve yerel Rust üzerine kurulu. 330+ model sağlayıcısına bağlanır.'
-    : 'Built on open standards and native Rust. Connects to 330+ model providers.'
-  if (!html.includes(micro)) fail(`ECOSYSTEM: ${rel} missing honest micro-label`)
-  const visible = normalizeText(
-    html
-      .replace(/<script[\s\S]*?<\/script>/g, ' ')
-      .replace(/<style[\s\S]*?<\/style>/g, ' ')
-      .replace(/<[^>]+>/g, ' '),
-  )
-  if (/\btrusted by\b|\bsponsored by\b/i.test(visible)) {
-    fail(`ECOSYSTEM: ${rel} must not claim trusted by or sponsored by`)
-  }
-
-  if (!html.includes('id="facts"')) fail(`PORTAL_FACTS: ${rel} missing fact sheet`)
-  const factRows = (html.match(/data-fact-product="/g) || []).length
-  if (factRows !== 5) fail(`PORTAL_FACTS: ${rel} expected 5 fact rows, found ${factRows}`)
-  if (html.includes('{{version}}')) fail(`PORTAL_FACTS: ${rel} unresolved version placeholder`)
-  if (!html.includes(`data-fact-product="fcode"`)) fail(`PORTAL_FACTS: ${rel} missing fcode row`)
-  if (!html.includes(release.tag)) fail(`PORTAL_FACTS: ${rel} missing live release tag ${release.tag}`)
 }
 
 function main() {
@@ -1654,9 +1966,9 @@ function main() {
   const enHtml = checkDistHtml('index.html', release, {
     lang: 'en-US',
     inLanguage: 'en-US',
-    title: 'ftooling · local-first Rust agent tools',
+    title: 'fcode · open source Rust coding agent | ftooling',
     description:
-      'ftooling builds native, local-first Rust tools where autonomous agents plan, edit, verify, and ship: fcode, fsecurity, fmath, freverse, and vertical-template.',
+      'fcode is an open source coding agent that runs on your computer. In the v1.0.6 Ubuntu benchmark, fcode --version took 1.27 ms and peaked at 4.1 MiB RSS.',
     canonical: 'https://ftooling.dev/',
     ogLocale: 'en_US',
     altLocale: 'tr_TR',
@@ -1667,9 +1979,9 @@ function main() {
   const trHtml = checkDistHtml('tr/index.html', release, {
     lang: 'tr-TR',
     inLanguage: 'tr-TR',
-    title: 'ftooling · yerel Rust ajan araçları',
+    title: 'fcode · açık kaynak Rust kodlama ajanı | ftooling',
     description:
-      'ftooling, otonom ajanların planlayıp düzenlediği, doğruladığı ve teslim ettiği yerel Rust araçları: fcode, fsecurity, fmath, freverse ve vertical-template.',
+      "fcode bilgisayarında çalışan açık kaynak bir kodlama ajanı. v1.0.6 Ubuntu kıyaslamasında fcode --version 1,27 ms sürdü ve tepe RSS 4,1 MiB oldu.",
     canonical: 'https://ftooling.dev/tr/',
     ogLocale: 'tr_TR',
     altLocale: 'en_US',
@@ -1679,13 +1991,14 @@ function main() {
   })
   if (enHtml) {
     checkLinks('index.html', enHtml)
-    checkPortalExtras('index.html', enHtml, release, 'en')
+    checkPortalExtras('index.html', enHtml, 'en')
   }
   if (trHtml) {
     checkLinks('tr/index.html', trHtml)
-    checkPortalExtras('tr/index.html', trHtml, release, 'tr')
+    checkPortalExtras('tr/index.html', trHtml, 'tr')
   }
   checkBlogPages(release)
+  checkProductPages(release)
 
   checkSitemap(release)
   checkPublicFiles(release)
