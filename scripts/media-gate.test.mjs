@@ -8,8 +8,13 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { after, test } from 'node:test'
 import {
+  DEMO_TOTAL_MAX_BYTES,
+  HOME_WEBP_MAX_BYTES,
   MIN_CONTENT_SHARE,
   MIN_MOTION_SHARE,
+  SURFACE_WEBP_MAX_BYTES,
+  VIDEO_MAX_BYTES,
+  auditDemoBudgets,
   auditMediaFile,
 } from './media-gate.mjs'
 
@@ -197,3 +202,31 @@ for (const format of FORMATS) {
     assert.ok(result.maxMotion >= MIN_MOTION_SHARE)
   })
 }
+
+
+test('media budget gate enforces surface, home, video, and combined limits', () => {
+  const root = path.join(TEMP_DIR, 'budgets')
+  const home = path.join(root, 'home')
+  const card = path.join(root, 'card')
+  fs.mkdirSync(home, { recursive: true })
+  fs.mkdirSync(card, { recursive: true })
+  fs.writeFileSync(path.join(card, 'surface.webp'), Buffer.alloc(SURFACE_WEBP_MAX_BYTES))
+  fs.writeFileSync(path.join(home, 'hero.webp'), Buffer.alloc(HOME_WEBP_MAX_BYTES))
+  assert.deepEqual(auditDemoBudgets(root), [])
+
+  fs.writeFileSync(path.join(home, 'big.webp'), Buffer.alloc(HOME_WEBP_MAX_BYTES + 1))
+  fs.writeFileSync(path.join(card, 'big.webp'), Buffer.alloc(SURFACE_WEBP_MAX_BYTES + 1))
+  fs.writeFileSync(path.join(home, 'clip.webm'), Buffer.alloc(VIDEO_MAX_BYTES + 1))
+  const findings = auditDemoBudgets(root)
+  assert.ok(findings.some((finding) => finding.includes('big.webp') && finding.includes('home image limit')))
+  assert.ok(findings.some((finding) => finding.includes('big.webp') && finding.includes('surface WebP limit')))
+  assert.ok(findings.some((finding) => finding.includes('clip.webm') && finding.includes('video limit')))
+
+  const combined = path.join(TEMP_DIR, 'combined')
+  fs.mkdirSync(path.join(combined, 'card'), { recursive: true })
+  const chunks = Math.ceil(DEMO_TOTAL_MAX_BYTES / SURFACE_WEBP_MAX_BYTES) + 1
+  for (let index = 0; index < chunks; index += 1) {
+    fs.writeFileSync(path.join(combined, 'card', `frame-${index}.webp`), Buffer.alloc(SURFACE_WEBP_MAX_BYTES))
+  }
+  assert.ok(auditDemoBudgets(combined).some((finding) => finding.includes('combined limit')))
+})

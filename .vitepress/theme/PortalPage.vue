@@ -5,10 +5,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BrandMark from './BrandMark.vue'
 import BrandWordmark from './BrandWordmark.vue'
-import EcosystemStrip from './EcosystemStrip.vue'
 import Icon from './Icon.vue'
-import ProductShowcase from './ProductShowcase.vue'
-import SurfaceCards from './SurfaceCards.vue'
 import { handleHomeClick } from './navigation'
 import {
   COPY,
@@ -17,7 +14,6 @@ import {
   WORDMARKS,
   fcodeHref,
   type Locale,
-  type ProductSlug,
 } from './copy'
 import {
   formatReleaseDate,
@@ -25,6 +21,20 @@ import {
   refreshReleaseIfFallback,
   type ReleaseInfo,
 } from './release'
+import postsByLocale from '../data/blog-posts.json'
+import { PRODUCT_SLUGS, productPagePath } from '../data/product-pages.mjs'
+import { blogCoverAlt, blogCoverPath } from '../../scripts/blog-assets.mjs'
+
+interface BlogPostSummary {
+  slug: string
+  path: string
+  title: string
+  description: string
+  date: string
+  updated?: string
+  readingMinutes: number
+  tags: string[]
+}
 
 const props = defineProps<{ locale: Locale }>()
 
@@ -36,104 +46,52 @@ const standardsHref = computed(() => fcodeHref(props.locale, 'standards'))
 const securityHref = computed(() => fcodeHref(props.locale, 'security'))
 const blogHref = computed(() => (props.locale === 'tr' ? '/tr/blog/' : '/blog/'))
 const release = ref<ReleaseInfo>(initialRelease)
-const releaseTag = computed(() => release.value.tag)
 const releaseDate = computed(() => formatReleaseDate(release.value.publishedAt, props.locale))
 
-function displayFact(text: string): string {
-  return text.replaceAll('{{version}}', releaseTag.value)
+const homePosts = computed(() => {
+  const posts = (postsByLocale as Record<Locale, BlogPostSummary[]>)[props.locale] ?? []
+  return [...posts].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 3)
+})
+
+function coverUrl(post: BlogPostSummary): string {
+  return blogCoverPath(props.locale, post.slug)
 }
 
-const factsDefinition = computed(() => displayFact(copy.value.facts.definition))
-const factsRows = computed(() =>
-  copy.value.facts.rows.map((row) => ({
-    ...row,
-    status: displayFact(row.status),
-  })),
-)
+function coverAlt(post: BlogPostSummary): string {
+  return blogCoverAlt(props.locale, post.slug)
+}
 
-const evidenceStats = computed(() =>
-  copy.value.evidence.stats.map((stat) => {
-    if (stat.id !== 'release') return stat
-    return {
-      ...stat,
-      value: releaseTag.value,
-      note: releaseDate.value
-        ? `${copy.value.evidence.publishedPrefix} ${releaseDate.value}`
-        : stat.note,
-    }
-  }),
-)
+function inlineParts(text: string): Array<{ text: string; code: boolean }> {
+  return text.split('`').map((part, index) => ({ text: part, code: index % 2 === 1 }))
+}
 
-const familyTiles = computed<
-  Array<{
-    slug: ProductSlug
-    accentName: string
-    accentHex: string
-    role: string
-    status: string
-  }>
+const footerLinks = computed<
+  Array<{ label: string; href: string; target?: string; rel?: string }>
 >(() => [
-  {
-    slug: 'ftooling',
-    accentName: 'Signal Red',
-    accentHex: '#E5484D',
-    ...copy.value.brand.tiles.ftooling,
-  },
-  {
-    slug: 'fcode',
-    accentName: 'Signal Red',
-    accentHex: '#E5484D',
-    ...copy.value.brand.tiles.fcode,
-  },
-  {
-    slug: 'fsecurity',
-    accentName: 'Signal Amber',
-    accentHex: '#F59E0B',
-    ...copy.value.brand.tiles.fsecurity,
-  },
-  {
-    slug: 'fmath',
-    accentName: 'Proof Cobalt',
-    accentHex: '#3B82F6',
-    ...copy.value.brand.tiles.fmath,
-  },
-  {
-    slug: 'vertical-template',
-    accentName: 'Steel Slate',
-    accentHex: '#64748B',
-    ...copy.value.brand.tiles['vertical-template'],
-  },
-  {
-    slug: 'freverse',
-    accentName: 'Acid Lime',
-    accentHex: '#84CC16',
-    ...copy.value.brand.tiles.freverse,
-  },
+  { label: copy.value.footer.docs, href: docsHref.value, target: '_self' },
+  { label: copy.value.footer.github, href: FOOTER_LINKS.github, target: '_blank', rel: 'noopener noreferrer' },
+  { label: copy.value.footer.blog, href: blogHref.value },
+  { label: copy.value.footer.benchmarks, href: benchmarksHref.value, target: '_self' },
+  { label: copy.value.footer.standards, href: standardsHref.value, target: '_self' },
+  { label: copy.value.footer.security, href: securityHref.value, target: '_self' },
+  { label: copy.value.footer.brand, href: FOOTER_LINKS.brandRepo, target: '_blank', rel: 'noopener noreferrer' },
+  { label: copy.value.footer.contact, href: FOOTER_LINKS.contact },
 ])
-
-const wordmarkLinks = computed<Record<ProductSlug, string>>(() => ({
-  ftooling: homeHref.value,
-  fcode: docsHref.value,
-  fsecurity: FOOTER_LINKS.fsecurity,
-  fmath: FOOTER_LINKS.fmath,
-  'vertical-template': FOOTER_LINKS.verticalTemplate,
-  freverse: FOOTER_LINKS.freverse,
-}))
-
-function wordmarkHint(slug: ProductSlug): string {
-  if (slug === 'ftooling') return copy.value.ui.homeLabel
-  if (slug === 'fcode') return copy.value.verticals.fcode.docs
-  return WORDMARKS[slug].formal
-}
 
 const heroInstallKind = ref<'unix' | 'windows'>('unix')
 const heroInstall = computed(
   () =>
-    INSTALL_COMMANDS.find((item) => item.id === (heroInstallKind.value === 'unix' ? 'unix' : 'windows')) ??
+    INSTALL_COMMANDS.find((item) => item.id === heroInstallKind.value) ??
     INSTALL_COMMANDS[0],
 )
 
 const theme = ref<'dark' | 'light'>('dark')
+const heroImage = computed(() =>
+  theme.value === 'light' ? copy.value.hero.imageLight : copy.value.hero.imageDark,
+)
+const heroAlt = computed(() =>
+  theme.value === 'light' ? copy.value.hero.imageAltLight : copy.value.hero.imageAltDark,
+)
 const menuOpen = ref(false)
 const copiedId = ref('')
 let copyTimer: ReturnType<typeof setTimeout> | undefined
@@ -219,6 +177,8 @@ onMounted(() => {
     stored = null
   }
   applyTheme(stored === 'light' ? 'light' : 'dark', false)
+  const platform = `${navigator.platform || ''} ${navigator.userAgent || ''}`
+  if (/win/i.test(platform)) heroInstallKind.value = 'windows'
   window.addEventListener('keydown', onKeydown)
   void refreshReleaseIfFallback((live) => {
     release.value = live
@@ -251,11 +211,8 @@ onBeforeUnmount(() => {
         </div>
 
         <nav class="site-nav" :aria-label="copy.ui.primaryNavLabel">
-          <a href="#verticals">{{ copy.nav.verticals }}</a>
-          <a href="#substrate">{{ copy.nav.substrate }}</a>
+          <a href="#addons">{{ copy.nav.addons }}</a>
           <a :href="blogHref">{{ copy.nav.blog }}</a>
-          <a href="#brand">{{ copy.nav.brand }}</a>
-          <a href="#faq">{{ copy.nav.faq }}</a>
           <a :href="docsHref" target="_self">
             {{ copy.nav.docs }}
             <Icon name="arrow-right" />
@@ -297,7 +254,7 @@ onBeforeUnmount(() => {
 
           <a
             class="icon-btn github-link"
-            :href="FOOTER_LINKS.org"
+            :href="FOOTER_LINKS.github"
             target="_blank"
             rel="noopener noreferrer"
             :aria-label="`${copy.nav.github} (${copy.ui.externalLabel})`"
@@ -321,12 +278,8 @@ onBeforeUnmount(() => {
 
       <div v-show="menuOpen" id="mobile-menu" class="mobile-panel">
         <nav class="container mobile-nav" :aria-label="copy.ui.menuLabel">
-          <a href="#verticals" @click="closeMenu">{{ copy.nav.verticals }}</a>
-          <a href="#substrate" @click="closeMenu">{{ copy.nav.substrate }}</a>
-          <a href="#principles" @click="closeMenu">{{ copy.nav.principles }}</a>
+          <a href="#addons" @click="closeMenu">{{ copy.nav.addons }}</a>
           <a :href="blogHref" @click="closeMenu">{{ copy.nav.blog }}</a>
-          <a href="#brand" @click="closeMenu">{{ copy.nav.brand }}</a>
-          <a href="#faq" @click="closeMenu">{{ copy.nav.faq }}</a>
           <a :href="docsHref" target="_self" @click="closeMenu">
             {{ copy.nav.docs }} <Icon name="arrow-right" />
           </a>
@@ -339,28 +292,48 @@ onBeforeUnmount(() => {
     </header>
 
     <main id="main-content" tabindex="-1">
-      <!-- Hero -->
       <section class="hero" aria-labelledby="hero-title">
         <div class="container hero-inner">
-          <p class="kicker">{{ copy.hero.kicker }}</p>
+          <p class="kicker hero-kicker">{{ copy.hero.kicker }}</p>
           <h1 id="hero-title" class="hero-title">
-            {{ copy.hero.titleLead }}
-            <span class="hero-title-accent">{{ copy.hero.titleTail }}</span>
+            {{ copy.hero.titleLead }} <span class="hero-title-accent">{{ copy.hero.titleTail }}</span>
           </h1>
-          <p class="hero-lead">{{ copy.hero.lead }}</p>
+
           <div class="hero-actions">
             <a class="btn btn-primary" :href="docsHref" target="_self">
-              {{ copy.hero.primary }}
+              {{ copy.hero.docsCta }}
               <Icon name="arrow-right" />
             </a>
-            <a class="btn btn-ghost" href="#substrate">
-              {{ copy.hero.secondary }}
-              <Icon name="arrow-down" />
+            <a
+              class="btn btn-ghost"
+              :href="FOOTER_LINKS.github"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="github" />
+              {{ copy.hero.githubCta }}
+              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
             </a>
           </div>
 
           <div class="hero-install" data-hero-install>
-            <div class="hero-install-tabs" role="tablist" :aria-label="copy.hero.installLabel">
+            <div class="hero-install-row install-quick-row">
+              <span class="install-quick-label">{{ copy.install.quickLabel }}</span>
+              <code class="hero-install-cmd" data-install-command="npx"><span class="term-prompt" aria-hidden="true">$</span> {{ copy.install.quickCommand }}</code>
+              <button
+                type="button"
+                class="hero-copy-btn"
+                :class="{ 'is-copied': copiedId === 'hero-npx' }"
+                :aria-label="`${copy.ui.copyAria}: ${copy.install.quickCommand}`"
+                data-hero-copy
+                data-copy="npx"
+                @click="copyCommand('hero-npx', copy.install.quickCommand)"
+              >
+                <Icon :name="copiedId === 'hero-npx' ? 'check' : 'copy'" />
+                <span>{{ copiedId === 'hero-npx' ? copy.ui.copied : copy.ui.copy }}</span>
+              </button>
+            </div>
+            <div class="hero-install-tabs" role="tablist" :aria-label="copy.install.installLabel">
               <button
                 type="button"
                 role="tab"
@@ -370,7 +343,7 @@ onBeforeUnmount(() => {
                 data-install-os="unix"
                 @click="heroInstallKind = 'unix'"
               >
-                {{ copy.hero.osUnix }}
+                {{ copy.install.osUnix }}
               </button>
               <button
                 type="button"
@@ -381,23 +354,34 @@ onBeforeUnmount(() => {
                 data-install-os="windows"
                 @click="heroInstallKind = 'windows'"
               >
-                {{ copy.hero.osWindows }}
+                {{ copy.install.osWindows }}
               </button>
             </div>
             <div class="hero-install-row">
-              <code class="hero-install-cmd"><span class="term-prompt" aria-hidden="true">$</span> {{ heroInstall.command }}</code>
+              <code class="hero-install-cmd" data-install-command="one-line"><span class="term-prompt" aria-hidden="true">$</span> {{ heroInstall.command }}</code>
               <button
                 type="button"
                 class="hero-copy-btn"
                 :class="{ 'is-copied': copiedId === `hero-${heroInstall.id}` }"
                 :aria-label="`${copy.ui.copyAria}: ${heroInstall.label}`"
                 data-hero-copy
+                data-copy="one-line"
                 @click="copyCommand(`hero-${heroInstall.id}`, heroInstall.command)"
               >
                 <Icon :name="copiedId === `hero-${heroInstall.id}` ? 'check' : 'copy'" />
                 <span>{{ copiedId === `hero-${heroInstall.id}` ? copy.ui.copied : copy.ui.copy }}</span>
               </button>
             </div>
+            <div class="install-meta">
+              <span class="install-managers">{{ copy.install.managers }}</span>
+              <a class="text-link install-guide" :href="copy.install.guideHref" target="_self">
+                {{ copy.install.guideLink }}
+                <Icon name="arrow-right" />
+              </a>
+            </div>
+            <span class="sr-only" role="status" aria-live="polite">
+              {{ copiedId ? copy.ui.copied : '' }}
+            </span>
           </div>
 
           <div class="hero-release-row">
@@ -408,475 +392,155 @@ onBeforeUnmount(() => {
               rel="noopener noreferrer"
             >
               <span class="status-pill is-stable">{{ copy.hero.releaseLabel }}</span>
-              <span class="mono-tag release-tag">{{ release.tag }}</span>
+              <span class="mono-tag hero-release-version">{{ release.tag }}</span>
               <span v-if="releaseDate" class="hero-release-date">
                 {{ copy.hero.publishedPrefix }} {{ releaseDate }}
               </span>
               <span class="sr-only">({{ copy.ui.externalLabel }})</span>
             </a>
-            <a
-              v-if="copy.hero.prereleaseTag && !copy.hero.prereleaseTag.startsWith(release.tag + '-')"
-              class="hero-release-meta hero-release-pre"
-              :href="copy.hero.prereleaseHref"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span class="status-pill">{{ copy.hero.prereleaseLabel }}</span>
-              <span class="mono-tag">{{ copy.hero.prereleaseTag }}</span>
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-            </a>
-            <a
-              class="hero-release-link"
-              :href="release.htmlUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {{ copy.hero.releaseNotes }}
-              <Icon name="arrow-up-right" />
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-            </a>
           </div>
         </div>
       </section>
 
-      <!-- Real product surfaces: hover to preview -->
-      <section id="surfaces" class="section surfaces-section" aria-labelledby="surfaces-title">
-        <div class="container">
-          <header class="section-head">
-            <p class="kicker">{{ copy.surfaces.kicker }}</p>
-            <h2 id="surfaces-title" class="section-title">{{ copy.surfaces.title }}</h2>
-            <p class="section-lead">{{ copy.surfaces.lead }}</p>
-          </header>
+      <figure class="hero-shot container">
+        <img
+          :src="heroImage"
+          :alt="heroAlt"
+          :width="copy.hero.imageWidth"
+          :height="copy.hero.imageHeight"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        >
+      </figure>
 
-          <SurfaceCards :locale="locale" />
-        </div>
-      </section>
-
-      <!-- Dedicated tabbed command explorer -->
-      <section id="explorer" class="section explorer-section" aria-labelledby="explorer-title">
-        <div class="container">
-          <header class="section-head">
-            <p class="kicker">{{ copy.showcase.kicker }}</p>
-            <h2 id="explorer-title" class="section-title">{{ copy.showcase.title }}</h2>
-            <p class="section-lead">{{ copy.showcase.lead }}</p>
-          </header>
-          <ProductShowcase :locale="locale" :version="release.version" />
-        </div>
-      </section>
-
-      <!-- Monochrome ecosystem strip -->
-      <section id="ecosystem-section" class="section ecosystem-section" aria-labelledby="ecosystem-title">
-        <div class="container">
-          <EcosystemStrip :locale="locale" />
-        </div>
-      </section>
-
-      <!-- Substrate -->
-      <section id="substrate" class="section" aria-labelledby="substrate-title">
-        <div class="container">
-          <header class="section-head">
-            <p class="kicker">{{ copy.substrate.kicker }}</p>
-            <h2 id="substrate-title" class="section-title">{{ copy.substrate.title }}</h2>
-            <p class="section-lead">{{ copy.substrate.lead }}</p>
-          </header>
-
-          <ol class="ledger">
-            <li v-for="item in copy.substrate.items" :key="item.num" class="ledger-row">
-              <span class="ledger-num mono-label">{{ item.num }}</span>
-              <h3 class="ledger-title">{{ item.title }}</h3>
-              <p class="ledger-body">{{ item.body }}</p>
-            </li>
-          </ol>
-
-          <p class="section-note">
-            {{ copy.substrate.footnote }}
-            <a class="text-link" :href="standardsHref" target="_self">
-              {{ copy.substrate.standards }}
-              <Icon name="arrow-right" />
-            </a>
-            <span class="note-sep" aria-hidden="true">/</span>
-            <a class="text-link" :href="benchmarksHref" target="_self">
-              {{ copy.substrate.benchmarks }}
-              <Icon name="arrow-right" />
-            </a>
-          </p>
-        </div>
-      </section>
-
-      <!-- Verticals -->
-      <section id="verticals" class="section" aria-labelledby="verticals-title">
-        <div class="container">
-          <header class="section-head">
-            <p class="kicker">{{ copy.verticals.kicker }}</p>
-            <h2 id="verticals-title" class="section-title">{{ copy.verticals.title }}</h2>
-            <p class="section-lead">{{ copy.verticals.lead }}</p>
-          </header>
-
-          <article class="docket docket-featured" data-product="fcode">
-            <div class="docket-main">
-              <div class="docket-head">
-                <BrandMark slug="fcode" :size="72" />
-                <div class="docket-id">
-                  <BrandWordmark
-                    :formal="WORDMARKS.fcode.formal"
-                    :playful="WORDMARKS.fcode.playful"
-                    :hint="copy.verticals.fcode.docs"
-                    :href="wordmarkLinks.fcode"
-                    target="_self"
-                  />
-                  <p class="docket-role">{{ copy.verticals.fcode.role }}</p>
-                </div>
-                <span class="status-stamp status-shipped">{{ copy.verticals.statusShipped }}</span>
-              </div>
-              <p class="docket-blurb">{{ copy.verticals.fcode.blurb }}</p>
-              <div class="release-highlights">
-                <p class="mono-label">{{ copy.verticals.highlightsLabel }}</p>
-                <ul class="highlight-list">
-                  <li v-for="highlight in copy.verticals.fcode.highlights" :key="highlight">
-                    {{ highlight }}
-                  </li>
-                </ul>
-              </div>
-              <p class="docket-platforms mono-label">{{ copy.verticals.fcode.platforms }}</p>
-              <div class="docket-actions">
-                <a class="text-link text-link-strong" :href="docsHref" target="_self">
-                  {{ copy.verticals.fcode.docs }}
-                  <Icon name="arrow-right" />
-                </a>
-                <a class="text-link" :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">
-                  {{ copy.verticals.fcode.github }}
-                  <Icon name="arrow-up-right" />
-                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-                </a>
-                <a class="text-link" :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
-                  {{ copy.verticals.fcode.release }}
-                  <Icon name="arrow-up-right" />
-                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-                </a>
-              </div>
-            </div>
-            <aside class="docket-aside">
-              <div class="docket-release">
-                <span class="mono-label">{{ copy.hero.releaseLabel }}</span>
-                <a
-                  class="docket-release-tag release-tag"
-                  :href="release.htmlUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {{ release.tag }}
-                </a>
-                <span v-if="releaseDate" class="docket-release-date">
-                  {{ copy.hero.publishedPrefix }} {{ releaseDate }}
-                </span>
-              </div>
-              <dl class="docket-spec">
-                <div>
-                  <dt class="mono-label">{{ copy.verticals.accentLabel }}</dt>
-                  <dd>
-                    <span class="swatch" style="background: #e5484d" aria-hidden="true"></span>
-                    Signal Red <code>#E5484D</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt class="mono-label">{{ copy.verticals.licenseLabel }}</dt>
-                  <dd>AGPL-3.0-or-later</dd>
-                </div>
-              </dl>
-            </aside>
-          </article>
-
-          <div class="vertical-grid">
-            <article
-              v-for="card in copy.verticals.cards"
-              :key="card.slug"
-              class="docket product-card"
-              :data-product="card.slug"
-            >
-              <div class="docket-head">
-                <BrandMark :slug="card.slug" :size="48" />
-                <div class="docket-id">
-                  <BrandWordmark
-                    :formal="WORDMARKS[card.slug].formal"
-                    :playful="WORDMARKS[card.slug].playful"
-                    :hint="wordmarkHint(card.slug)"
-                    :href="wordmarkLinks[card.slug] || undefined"
-                  />
-                  <p class="docket-role">{{ card.role }}</p>
-                </div>
-                <span class="status-stamp status-shipped">
-                  {{ card.status }}
-                </span>
-              </div>
-              <p class="docket-blurb">{{ card.blurb }}</p>
-              <div class="cap-block">
-                <p class="mono-label">{{ copy.verticals.capabilitiesLabel }}</p>
-                <ul class="cap-list">
-                  <li v-for="capability in card.capabilities" :key="capability">
-                    {{ capability }}
-                  </li>
-                </ul>
-              </div>
-              <p class="boundary-note">
-                <span class="mono-label">{{ copy.verticals.boundaryLabel }}</span>
-                {{ card.boundary }}
+      <section class="home-features" aria-labelledby="feature-speed">
+        <div class="container feature-list">
+          <article
+            v-for="(feature, index) in copy.features"
+            :key="feature.heading"
+            class="feature"
+            data-product="fcode"
+          >
+            <div class="feature-copy">
+              <h2 :id="index === 0 ? 'feature-speed' : undefined">{{ feature.heading }}</h2>
+              <p>
+                <template v-for="(part, partIndex) in inlineParts(feature.body)" :key="partIndex">
+                  <code v-if="part.code">{{ part.text }}</code>
+                  <template v-else>{{ part.text }}</template>
+                </template>
               </p>
-              <div v-if="card.links.length" class="docket-links">
-                <a
-                  v-for="link in card.links"
-                  :key="link.href"
-                  class="text-link"
-                  :href="link.href"
-                  :target="link.external ? '_blank' : undefined"
-                  :rel="link.external ? 'noopener noreferrer' : undefined"
-                >
-                  {{ link.label }}
-                  <Icon :name="link.external ? 'arrow-up-right' : 'arrow-right'" />
-                  <span v-if="link.external" class="sr-only">({{ copy.ui.externalLabel }})</span>
-                </a>
-              </div>
-              <div class="docket-foot mono-label">
-                <span class="product-accent">
-                  <span class="swatch" :style="{ background: card.accentHex }" aria-hidden="true"></span>
-                  {{ card.accentName }} <code>{{ card.accentHex }}</code>
-                </span>
-                <span class="product-version">{{ card.version }}</span>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- Principles -->
-      <section id="principles" class="section" aria-labelledby="principles-title">
-        <div class="container">
-          <header class="section-head">
-            <p class="kicker">{{ copy.principles.kicker }}</p>
-            <h2 id="principles-title" class="section-title">{{ copy.principles.title }}</h2>
-          </header>
-
-          <div class="principles-grid">
-            <div class="principles-main">
-              <p class="lead">{{ copy.principles.lead }}</p>
-              <ol class="rules">
-                <li v-for="item in copy.principles.items" :key="item.num" class="rule-row">
-                  <span class="rule-num mono-label">{{ item.num }}</span>
-                  <div class="rule-copy">
-                    <h3>{{ item.title }}</h3>
-                    <p>{{ item.body }}</p>
-                  </div>
-                </li>
-              </ol>
+              <a
+                v-if="feature.source"
+                class="text-link feature-source"
+                :href="feature.source.href"
+                target="_self"
+              >
+                {{ feature.source.label }}
+                <Icon name="arrow-right" />
+              </a>
             </div>
-            <aside class="pull-quote">
-              <span class="mono-label">{{ copy.principles.quoteLabel }}</span>
-              <p class="pull-quote-text">{{ copy.principles.quote }}</p>
-            </aside>
-          </div>
-        </div>
-      </section>
-
-      <!-- Evidence and install -->
-      <section id="evidence" class="section" aria-labelledby="evidence-title">
-        <div class="container">
-          <header class="section-head">
-            <p class="kicker">{{ copy.evidence.kicker }}</p>
-            <h2 id="evidence-title" class="section-title">{{ copy.evidence.title }}</h2>
-            <p class="section-lead">{{ copy.evidence.lead }}</p>
-          </header>
-
-          <div class="stats">
-            <div v-for="stat in evidenceStats" :key="stat.id" class="stat">
-              <span class="stat-value" :class="{ 'release-tag': stat.id === 'release' }">
-                {{ stat.value }}
-              </span>
-              <span class="stat-label">{{ stat.label }}</span>
-              <span class="stat-note mono-label">{{ stat.note }}</span>
-            </div>
-          </div>
-
-          <div class="evidence-links">
-            <a class="text-link" :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
-              {{ copy.evidence.releaseNotes }}
-              <Icon name="arrow-up-right" />
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-            </a>
-            <a class="text-link" :href="benchmarksHref" target="_self">
-              {{ copy.evidence.benchmarks }}
-              <Icon name="arrow-right" />
-            </a>
-            <a class="text-link" :href="standardsHref" target="_self">
-              {{ copy.evidence.standards }}
-              <Icon name="arrow-right" />
-            </a>
-            <a class="text-link" :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">
-              {{ copy.evidence.allReleases }}
-              <Icon name="arrow-up-right" />
-              <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-            </a>
-          </div>
-
-          <div class="install">
-            <div class="install-head">
-              <h3>{{ copy.evidence.installTitle }}</h3>
-              <p>{{ copy.evidence.installLead }}</p>
-            </div>
-            <ul class="install-list">
-              <li v-for="item in INSTALL_COMMANDS" :key="item.id" class="install-row">
-                <span class="install-label mono-label">{{ item.label }}</span>
-                <code class="install-cmd">{{ item.command }}</code>
-                <button
-                  type="button"
-                  class="copy-btn"
-                  :class="{ 'is-copied': copiedId === item.id }"
-                  :aria-label="`${copy.ui.copyAria}: ${item.label}`"
-                  @click="copyCommand(item.id, item.command)"
-                >
-                  <Icon :name="copiedId === item.id ? 'check' : 'copy'" />
-                  <span>{{ copiedId === item.id ? copy.ui.copied : copy.ui.copy }}</span>
-                </button>
-              </li>
-            </ul>
-            <span class="sr-only" role="status" aria-live="polite">
-              {{ copiedId ? copy.ui.copied : '' }}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Brand family -->
-      <section id="brand" class="section" aria-labelledby="brand-title">
-        <div class="container">
-          <header class="section-head">
-            <p class="kicker">{{ copy.brand.kicker }}</p>
-            <h2 id="brand-title" class="section-title">{{ copy.brand.title }}</h2>
-          </header>
-
-          <div class="brand-grid">
-            <div class="brand-prose">
-              <p>{{ copy.brand.p1 }}</p>
-              <p>{{ copy.brand.p2 }}</p>
-              <div class="brand-links">
-                <a class="text-link" :href="FOOTER_LINKS.brandRepo" target="_blank" rel="noopener noreferrer">
-                  <Icon name="github" />
-                  {{ copy.brand.repoLink }}
-                  <Icon name="arrow-up-right" />
-                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-                </a>
-                <a class="text-link" :href="FOOTER_LINKS.tokens" target="_blank" rel="noopener noreferrer">
-                  {{ copy.brand.tokensLink }}
-                  <Icon name="arrow-up-right" />
-                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-                </a>
-                <a class="text-link" :href="FOOTER_LINKS.webSystem" target="_blank" rel="noopener noreferrer">
-                  {{ copy.brand.webSystemLink }}
-                  <Icon name="arrow-up-right" />
-                  <span class="sr-only">({{ copy.ui.externalLabel }})</span>
-                </a>
-              </div>
-            </div>
-            <div class="brand-family">
-              <h3>{{ copy.brand.familyTitle }}</h3>
-              <p>{{ copy.brand.familyNote }}</p>
-            </div>
-          </div>
-
-          <div class="family-grid">
-            <article
-              v-for="tile in familyTiles"
-              :key="tile.slug"
-              class="family-tile"
-              :data-product="tile.slug"
+            <figure
+              v-if="feature.diagram"
+              class="feature-media speed-diagram"
+              data-speed-diagram
+              :aria-label="feature.diagram.label"
             >
-              <div class="family-tile-top">
-                <BrandMark :slug="tile.slug" :size="48" />
-                <span class="family-status mono-label">{{ tile.status }}</span>
-              </div>
-              <BrandWordmark
-                :formal="WORDMARKS[tile.slug].formal"
-                :playful="WORDMARKS[tile.slug].playful"
-                :hint="wordmarkHint(tile.slug)"
-                :href="wordmarkLinks[tile.slug] || undefined"
-                :target="tile.slug === 'fcode' ? '_self' : undefined"
-              />
-              <p class="family-role">{{ tile.role }}</p>
-              <div class="family-accent">
-                <span class="swatch" :style="{ background: tile.accentHex }" aria-hidden="true"></span>
-                <span class="mono-label">{{ tile.accentName }} {{ tile.accentHex }}</span>
-              </div>
-            </article>
-          </div>
+              <figcaption class="speed-diagram-title">{{ feature.diagram.title }}</figcaption>
+              <ul class="speed-diagram-list">
+                <li
+                  v-for="item in feature.diagram.items"
+                  :key="item.label"
+                  class="speed-metric"
+                >
+                  <span class="speed-value">{{ item.value }}</span>
+                  <span class="speed-label">{{ item.label }}</span>
+                </li>
+              </ul>
+            </figure>
+            <figure
+              v-else-if="feature.image"
+              class="feature-media"
+              :class="{ 'feature-media--portrait': feature.image.portrait }"
+            >
+              <img
+                :src="feature.image.src"
+                :alt="feature.image.alt"
+                :width="feature.image.width"
+                :height="feature.image.height"
+                loading="lazy"
+                decoding="async"
+              >
+            </figure>
+          </article>
         </div>
       </section>
 
-      <!-- AIO / GEO fact table -->
-      <section id="facts" class="section facts-section" aria-labelledby="facts-title">
+      <section id="addons" class="home-addons" aria-labelledby="addons-title">
         <div class="container">
           <header class="section-head">
-            <p class="kicker">{{ copy.facts.kicker }}</p>
-            <h2 id="facts-title" class="section-title">{{ copy.facts.title }}</h2>
-            <p class="section-lead">{{ copy.facts.lead }}</p>
+            <h2 id="addons-title" class="section-title">{{ copy.addons.title }}</h2>
           </header>
-
-          <div class="facts-definition">
-            <p class="facts-definition-text">{{ factsDefinition }}</p>
-            <div class="facts-sources">
-              <span class="mono-label">{{ copy.facts.sourcesLabel }}</span>
-              <a class="text-link" :href="docsHref" target="_self">
-                {{ copy.facts.sourceLabels.docs }}
-                <Icon name="arrow-right" />
-              </a>
-              <a class="text-link" :href="benchmarksHref" target="_self">
-                {{ copy.facts.sourceLabels.benchmarks }}
-                <Icon name="arrow-right" />
-              </a>
-              <a class="text-link" :href="securityHref" target="_self">
-                {{ copy.facts.sourceLabels.security }}
-                <Icon name="arrow-right" />
-              </a>
-              <a class="text-link" href="/llms-full.txt" target="_self">
-                {{ copy.facts.sourceLabels.llms }}
-                <Icon name="arrow-right" />
-              </a>
-            </div>
+          <div class="addon-grid">
+            <a
+              v-for="addon in copy.addons.items"
+              :key="addon.slug"
+              class="addon-card"
+              :href="FOOTER_LINKS[addon.slug]"
+              target="_blank"
+              rel="noopener noreferrer"
+              :data-product="addon.slug"
+            >
+              <div class="addon-head">
+                <span class="addon-id">
+                  <BrandMark :slug="addon.slug" :size="32" />
+                  <h3>{{ addon.name }}</h3>
+                </span>
+                <Icon name="arrow-up-right" />
+                <span class="sr-only">({{ copy.ui.externalLabel }})</span>
+              </div>
+              <p>{{ addon.sentence }}</p>
+            </a>
           </div>
-
-          <div class="facts-table-wrap">
-            <table class="facts-table">
-              <caption class="sr-only">{{ copy.facts.title }}</caption>
-              <thead>
-                <tr>
-                  <th v-for="column in copy.facts.columns" :key="column" scope="col">{{ column }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in factsRows" :key="row.product" :data-fact-product="row.product">
-                  <th scope="row">{{ row.product }}</th>
-                  <td>{{ row.status }}</td>
-                  <td>{{ row.interfaces }}</td>
-                  <td>{{ row.boundary }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <nav class="addon-pages" :aria-label="copy.addons.pagesLabel">
+            <a
+              v-for="slug in PRODUCT_SLUGS"
+              :key="slug"
+              class="addon-page-link"
+              :href="productPagePath(slug, locale)"
+              :data-product-page="slug"
+            >
+              {{ slug }}
+            </a>
+          </nav>
         </div>
       </section>
 
-      <!-- FAQ -->
-      <section id="faq" class="section" aria-labelledby="faq-title">
+      <section id="blog" class="home-blog" aria-labelledby="blog-title">
         <div class="container">
           <header class="section-head">
-            <p class="kicker">{{ copy.faq.kicker }}</p>
-            <h2 id="faq-title" class="section-title">{{ copy.faq.title }}</h2>
-            <p class="section-lead">{{ copy.faq.lead }}</p>
+            <h2 id="blog-title" class="section-title">{{ copy.blog.title }}</h2>
           </header>
-
-          <ol class="faq-ledger">
-            <li v-for="item in copy.faq.items" :key="item.q" class="faq-row">
-              <h3 class="faq-q">{{ item.q }}</h3>
-              <p class="faq-a">{{ item.a }}</p>
-            </li>
-          </ol>
+          <div class="home-blog-grid">
+            <a
+              v-for="post in homePosts"
+              :key="post.slug"
+              class="home-post-card"
+              :href="post.path"
+            >
+              <figure class="home-post-cover">
+                <img
+                  :src="coverUrl(post)"
+                  :alt="coverAlt(post)"
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  decoding="async"
+                >
+              </figure>
+              <h3>{{ post.title }}</h3>
+            </a>
+          </div>
         </div>
       </section>
     </main>
@@ -899,39 +563,23 @@ onBeforeUnmount(() => {
             <p class="footer-tagline">{{ copy.footer.tagline }}</p>
           </div>
 
-          <nav class="footer-cols" :aria-label="copy.ui.footerNavLabel">
-            <div class="footer-col">
-              <h3 class="mono-label footer-col-title">{{ copy.footer.productsTitle }}</h3>
-              <a :href="docsHref" target="_self">{{ copy.footer.docs }}</a>
-              <a :href="FOOTER_LINKS.github" target="_blank" rel="noopener noreferrer">{{ copy.footer.github }}</a>
-              <a :href="FOOTER_LINKS.releases" target="_blank" rel="noopener noreferrer">{{ copy.footer.releases }}</a>
-              <a :href="benchmarksHref" target="_self">{{ copy.footer.benchmarks }}</a>
-              <a :href="blogHref">{{ copy.footer.blog }}</a>
-            </div>
-            <div class="footer-col">
-              <h3 class="mono-label footer-col-title">{{ copy.footer.orgTitle }}</h3>
-              <a :href="FOOTER_LINKS.brandRepo" target="_blank" rel="noopener noreferrer">{{ copy.footer.brandRepo }}</a>
-              <a :href="FOOTER_LINKS.org" target="_blank" rel="noopener noreferrer">{{ copy.footer.githubOrg }}</a>
-              <a :href="FOOTER_LINKS.security">{{ copy.footer.security }}</a>
-              <a :href="FOOTER_LINKS.contact">{{ copy.footer.contact }}</a>
-            </div>
-            <div class="footer-col">
-              <h3 class="mono-label footer-col-title">{{ copy.footer.statusTitle }}</h3>
-              <a :href="release.htmlUrl" target="_blank" rel="noopener noreferrer">
-                {{ copy.footer.fcodeLive }} <span class="release-tag">{{ release.tag }}</span>
-              </a>
-              <a :href="FOOTER_LINKS.fsecurity" target="_blank" rel="noopener noreferrer">{{ copy.footer.fsecurityStatus }}</a>
-              <a :href="FOOTER_LINKS.fmath" target="_blank" rel="noopener noreferrer">{{ copy.footer.fmathStatus }}</a>
-              <a :href="FOOTER_LINKS.verticalTemplate" target="_blank" rel="noopener noreferrer">{{ copy.footer.templateStatus }}</a>
-              <a :href="FOOTER_LINKS.freverse" target="_blank" rel="noopener noreferrer">{{ copy.footer.freverseStatus }}</a>
-            </div>
+          <nav class="footer-links" :aria-label="copy.ui.footerNavLabel">
+            <a
+              v-for="link in footerLinks"
+              :key="link.href"
+              :href="link.href"
+              :target="link.target"
+              :rel="link.rel"
+            >
+              {{ link.label }}
+              <span v-if="link.target === '_blank'" class="sr-only">({{ copy.ui.externalLabel }})</span>
+            </a>
           </nav>
         </div>
 
         <div class="footer-bottom">
           <span>{{ copy.footer.copyright }}</span>
           <span>{{ copy.footer.license }}</span>
-          <span>{{ copy.footer.privacyNote }}</span>
         </div>
       </div>
     </footer>

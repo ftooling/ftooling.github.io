@@ -38,6 +38,10 @@ Canonical citation rule: cite the HTML URL for each page, not this .txt file. Th
 - fcode benchmarks: ${SITE}/fcode/benchmarks (TR: ${SITE}/fcode/tr/benchmarks)
 - fcode security: ${SITE}/fcode/security
 - fcode standards: ${SITE}/fcode/standards (TR: ${SITE}/fcode/tr/standards)
+- fsecurity product page: ${SITE}/fsecurity/ (TR: ${SITE}/tr/fsecurity/)
+- fmath product page: ${SITE}/fmath/ (TR: ${SITE}/tr/fmath/)
+- freverse product page: ${SITE}/freverse/ (TR: ${SITE}/tr/freverse/)
+- vertical-template product page: ${SITE}/vertical-template/ (TR: ${SITE}/tr/vertical-template/)
 - llms.txt index: ${SITE}/llms.txt
 - Sitemaps: ${SITE}/sitemap.xml and ${SITE}/fcode/sitemap.xml
 - Brand repository: https://github.com/ftooling/brand
@@ -181,7 +185,8 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Evidence ledger: deterministic dedup key sha256(module|asset|location|title), proof hashes, redaction before storage, SQLite plus append-only evidence.jsonl, deterministic Markdown, SARIF 2.1.0, and HackerOne-style draft exports. Reports are drafts for human review and are never submitted automatically.
 - Interfaces: fsecurity CLI, 10 schema-locked MCP tools, four declarative panels (scope_guard_status, findings_table, attack_surface, report_actions), and an fcode Vertical Pack v2 manifest with /sec-audit (plan), /hack (ask), and /bounty (ask) modes.
 - Brand: Signal Amber #F59E0B (dark ink #FBB43B, light ink #B45309); audit wedge signature in the mark; playful wordmark f*cksecurity exists only as a UI reveal.
-- Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
+- Product page: ${SITE}/fsecurity/ (TR: ${SITE}/tr/fsecurity/)
+- Add-on overview: ${SITE}/#addons (TR: ${SITE}/tr/#addons)
 
 ## fmath: v0.1.0 Linux preview release
 
@@ -191,13 +196,15 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Known v0.1.0 limit: Interval::pow_u32 repeats interval multiplication and can leave a negative lower bound for an even power of an interval that straddles zero; interval bounds are a bounded helper, not a formal proof.
 - Interfaces: fmath CLI, 11 schema-locked MCP tools, four declarative panels (proof_status_badge, proof_goals, claim_ledger, qed_actions), and an fcode Vertical Pack v2 manifest with /math and /prove modes.
 - Brand: Proof Cobalt #3B82F6 (dark ink #6BA3FF, light ink #1D5FD0); proof slash signature in the mark; playful wordmark f*ckmath exists only as a UI reveal.
-- Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
+- Product page: ${SITE}/fmath/ (TR: ${SITE}/tr/fmath/)
+- Add-on overview: ${SITE}/#addons (TR: ${SITE}/tr/#addons)
 
 ## vertical-template: v0.1.0 source release template
 
 - Status: public repository at https://github.com/ftooling/vertical-template, AGPL-3.0-or-later. The v0.1.0 source release at https://github.com/ftooling/vertical-template/releases/tag/v0.1.0 has no binary assets; hydrate a new vertical with Rust 1.90+ and the checked-in Python script.
 - Scope: reusable starter for new fcode verticals with vertical-core identity and panel wire contract, rmcp 3.14 stdio server, SHA-256 schema-lock tests, validated fcode-plugin.toml v2 manifest, hydration script, and Steel Slate defaults (#64748B, dark ink #94A3B8, light ink #475569) with WCAG AA contrast checks.
 - Brand: Steel Slate #64748B; stacked template bars signature in the mark.
+- Product page: ${SITE}/vertical-template/ (TR: ${SITE}/tr/vertical-template/)
 
 ## freverse: v0.1.0 Linux preview release
 
@@ -207,7 +214,8 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Known v0.1.0 limit: use a local filesystem with SQLite WAL; a non-WAL ledger path hit a 14.48 s timeout on ext4 in local QA versus 20 ms on tmpfs, and network shares are unsupported.
 - Interfaces: freverse CLI, 10 schema-locked MCP tools, four declarative panels (binary_status, sections_entropy, findings_notes, reverse_actions), and an fcode Vertical Pack v2 manifest with /reverse (plan) and /decompile (ask) modes.
 - Brand: Acid Lime #84CC16 (dark ink #A3E635, light ink #4D7C0F); reverse chevron signature in the mark; playful wordmark f*ckreverse exists only as a UI reveal.
-- Portal anchor: ${SITE}/#verticals (TR: ${SITE}/tr/#verticals)
+- Product page: ${SITE}/freverse/ (TR: ${SITE}/tr/freverse/)
+- Add-on overview: ${SITE}/#addons (TR: ${SITE}/tr/#addons)
 
 ## Engineering blog (EN and TR)
 
@@ -232,7 +240,7 @@ Code signing: SignPath Foundation has approved fcode for free code signing throu
 - Playful spellings (f*cktooling, f*ckcode, f*cksecurity, f*ckmath, f*ckreverse) exist only as hover, focus-visible, or click reveals in the interface with zero layout shift. vertical-template has no playful variant. Never use variations such as a doubled c after the asterisk.
 - Surfaces: Obsidian Dark #090D12 (default) and Bone Light #F4F5F7. Accents: Signal Red #E5484D (ftooling, fcode), Signal Amber #F59E0B (fsecurity), Proof Cobalt #3B82F6 (fmath), Steel Slate #64748B (vertical-template), Acid Lime #84CC16 (freverse).
 - Typography: Archivo variable for display and body, IBM Plex Mono for labels, commands, and data, self-hosted with latin and latin-ext coverage for Turkish diacritics.
-- Web system contract: https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md defines the 1200px container, 64px header, 72px 1px grid with radial mask, 2/4/6/8px radii, navbar/footer alignment, and the interactive product showcase DOM contract shared with /fcode/.
+- Web system contract: https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md defines the 1200px container, 64px header, 72px 1px grid with radial mask, 2/4/6/8px radii, navbar/footer alignment, and shared interaction and typography tokens with /fcode/.
 - Social cards live in the brand repository under social/: 1200x630 Open Graph cards, 1280x640 GitHub repository social previews, and announcement templates for all six slugs. Preview release and template cards carry their status stamp (PREVIEW RELEASE / TEMPLATE; TR: ÖNİZLEME SÜRÜMÜ / ŞABLON); blueprint labels remain defined in the brand contract for future pre-release blueprints.
 - Machine-readable index: ${SITE}/llms.txt. Social manifest: https://github.com/ftooling/brand/blob/main/social/manifest.json.
 
@@ -253,7 +261,7 @@ A: They publish v0.1.0 GitHub releases. fsecurity ships a Linux x86_64 tarball; 
 Q: How do I verify an fcode release?
 A: Download archives or installers from the GitHub release page and verify SHA256SUMS.txt. Install scripts verify the checksum file before touching your PATH. SignPath Foundation approved fcode and GitHub Actions test-signing is verified; production Authenticode signing activates once the HSM release certificate is issued, so v1.0.7 artifacts are verified with SHA-256 checksums.
 
-The Turkish portal at ${SITE}/tr/ carries the same FAQ in Turkish, and the Turkish engineering blog at ${SITE}/tr/blog/ carries every post of the English edition.
+The Turkish engineering blog at ${SITE}/tr/blog/ carries every post of the English edition.
 
 ## Security and contact
 

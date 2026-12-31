@@ -14,10 +14,21 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 - [vertical-template](https://github.com/ftooling/vertical-template): v0.1.0 source release. Reusable Rust Vertical Pack v2 template for fcode with locked MCP panel contract, hydration script, and Steel Slate defaults. No binary assets. Release: https://github.com/ftooling/vertical-template/releases/tag/v0.1.0
 - [freverse](https://github.com/ftooling/freverse): v0.1.0 Linux preview release. Static-first reverse engineering vertical for fcode: pure-Rust goblin 0.10.7 parsing for ELF, PE, and Mach-O, section entropy, bounded imports and strings, SQLite evidence ledger, 10 schema-locked MCP tools, /reverse and /decompile modes, and 4 declarative panels. GitHub release ships a Linux x86_64 tarball with freverse, freverse-mcp, the plugin pack, and SHA256SUMS.txt; build from source on other platforms. M0 is static-only and fail-closed: artifacts are never executed, debugged, or emulated. Releases: https://github.com/ftooling/freverse/releases/tag/v0.1.0
 
+## Product pages
+
+- [fsecurity (EN)](https://ftooling.dev/fsecurity/): Scoped security audit add-on for fcode. Scope Guard, redacted evidence ledger, SARIF 2.1.0, 10 schema-locked MCP tools, and install notes.
+- [fsecurity (TR)](https://ftooling.dev/tr/fsecurity/): Turkish product page for the fcode security audit add-on, release v0.1.0, and install notes.
+- [fmath (EN)](https://ftooling.dev/fmath/): Exact math and Lean 4 proof add-on for fcode. Counterexamples, separate proof statuses, 11 schema-locked MCP tools, and install notes.
+- [fmath (TR)](https://ftooling.dev/tr/fmath/): Turkish product page for the fcode math and proof add-on, release v0.1.0, and install notes.
+- [freverse (EN)](https://ftooling.dev/freverse/): Static binary analysis add-on for fcode. ELF, PE, and Mach-O parsing, inert evidence, 10 schema-locked MCP tools, and install notes.
+- [freverse (TR)](https://ftooling.dev/tr/freverse/): Turkish product page for the fcode binary analysis add-on, release v0.1.0, and install notes.
+- [vertical-template (EN)](https://ftooling.dev/vertical-template/): Reusable Rust starter for fcode vertical packs. Identity crate, MCP server, schema lock, hydration script, and source release notes.
+- [vertical-template (TR)](https://ftooling.dev/tr/vertical-template/): Turkish product page for the fcode vertical pack template and hydration workflow.
+
 ## Portal and blog
 
-- [Portal (EN)](https://ftooling.dev/): Architecture, hover-preview product surfaces, honest ecosystem strip, product showcase, products, principles, evidence, install commands, brand family, fact sheet, and FAQ.
-- [Portal (TR)](https://ftooling.dev/tr/): Turkish portal with the same facts, links, and live release data.
+- [Portal (EN)](https://ftooling.dev/): Short home page with real fcode screenshots, install commands, add-ons, and the three newest engineering posts.
+- [Portal (TR)](https://ftooling.dev/tr/): Turkish home page with the same facts, links, and newest posts.
 - [Engineering blog (EN)](https://ftooling.dev/blog/): Code-backed architecture notes and RSS at https://ftooling.dev/blog/rss.xml.
 - [Engineering blog (TR)](https://ftooling.dev/tr/blog/): Turkish editions of every engineering post and RSS at https://ftooling.dev/tr/blog/rss.xml.
 - [You changed line 12 before your agent did (EN)](https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits): fcode tags every line it reads and rejects a line edit if that line changed in the meantime.
@@ -43,7 +54,7 @@ Full single-file reference: [llms-full.txt](https://ftooling.dev/llms-full.txt).
 - [fcode standards](https://ftooling.dev/fcode/standards): Open standards and wire protocols used by fcode.
 - [fcode standards (TR)](https://ftooling.dev/fcode/tr/standards): Turkish open standards reference.
 - [ftooling/brand](https://github.com/ftooling/brand): Six-mark family, Obsidian Dark and Bone Light tokens, brand-copy contract, self-hosted fonts, social cards, and anti-slop guidelines.
-- [Web system contract](https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md): Shared layout, 1px grid, radii, navbar/footer alignment, product showcase, hover surface cards, ecosystem logo strip, and cross-site locale contract for ftooling.dev and ftooling.dev/fcode/.
+- [Web system contract](https://github.com/ftooling/brand/blob/main/docs/WEB_SYSTEM.md): Shared layout, 1px grid, radii, navbar/footer alignment, and cross-site locale contract for ftooling.dev and ftooling.dev/fcode/.
 
 ## Organization and security
 
