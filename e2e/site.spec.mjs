@@ -25,6 +25,14 @@ const release = JSON.parse(
 const distRelease = JSON.parse(
   fs.readFileSync(path.join(ROOT, '.vitepress', 'dist', 'release.json'), 'utf8'),
 )
+const blogPosts = JSON.parse(
+  fs.readFileSync(path.join(ROOT, '.vitepress', 'data', 'blog-posts.json'), 'utf8'),
+)
+const newestPostPaths = (locale) =>
+  [...(blogPosts[locale] ?? [])]
+    .sort((left, right) => right.date.localeCompare(left.date))
+    .slice(0, 3)
+    .map((post) => post.path)
 const indexNowKeyFile = fs
   .readdirSync(path.join(ROOT, 'public'))
   .find((name) => /^[a-f0-9]{32}\.txt$/.test(name))
@@ -1090,10 +1098,12 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         '<loc>https://ftooling.dev/tr/blog/</loc>',
         '<loc>https://ftooling.dev/blog/os-sandboxing-and-black-box-evals</loc>',
         '<loc>https://ftooling.dev/blog/local-first-rust-coding-agent-architecture</loc>',
+        '<loc>https://ftooling.dev/blog/kill-command-ended-my-session</loc>',
         '<loc>https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits</loc>',
         '<loc>https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools</loc>',
         '<loc>https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals</loc>',
         '<loc>https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture</loc>',
+        '<loc>https://ftooling.dev/tr/blog/kill-command-ended-my-session</loc>',
         '<lastmod>',
         'xmlns:xhtml="http://www.w3.org/1999/xhtml"',
         'hreflang="tr"',
@@ -1122,10 +1132,12 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
+        'https://ftooling.dev/blog/kill-command-ended-my-session',
         'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+        'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
         'crates/fcode-eval',
       ],
     ],
@@ -1147,6 +1159,7 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
+        'https://ftooling.dev/blog/kill-command-ended-my-session',
         'https://ftooling.dev/blog/rss.xml',
         'https://ftooling.dev/tr/blog/',
         'https://ftooling.dev/tr/blog/rss.xml',
@@ -1154,6 +1167,7 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
         'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
         'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+        'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
         'v1.0.7',
         'crates/fcode-eval',
         'https://ftooling.dev/fcode/tr/',
@@ -1259,6 +1273,7 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
       expect(locs.sort()).toEqual([
         'https://ftooling.dev/',
         'https://ftooling.dev/blog/',
+        'https://ftooling.dev/blog/kill-command-ended-my-session',
         'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
@@ -1266,6 +1281,7 @@ test('internal links, assets, subpath fcode links, sitemap, robots, llms.txt, an
         ...expectedProductLocs.filter((loc) => !loc.includes('/tr/')).sort(),
         'https://ftooling.dev/tr/',
         'https://ftooling.dev/tr/blog/',
+        'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
         'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
         'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
         'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
@@ -1568,11 +1584,7 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
         },
       ],
       addons: ['fsecurity', 'fmath', 'freverse'],
-      posts: [
-        '/blog/os-sandboxing-and-black-box-evals',
-        '/blog/local-first-rust-coding-agent-architecture',
-        '/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      ],
+      posts: newestPostPaths('en'),
       docs: 'https://ftooling.dev/fcode/',
     },
     tr: {
@@ -1607,11 +1619,7 @@ test('home is short, visual, and shows install, three blocks, add-ons, and newes
         },
       ],
       addons: ['fsecurity', 'fmath', 'freverse'],
-      posts: [
-        '/tr/blog/os-sandboxing-and-black-box-evals',
-        '/tr/blog/local-first-rust-coding-agent-architecture',
-        '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
-      ],
+      posts: newestPostPaths('tr'),
       docs: 'https://ftooling.dev/fcode/tr/',
     },
   }
@@ -2002,6 +2010,22 @@ const BLOG_POSTS = {
         'not signed yet',
       ],
     },
+    {
+      slug: 'kill-command-ended-my-session',
+      path: '/blog/kill-command-ended-my-session',
+      title: 'The kill command ended my session on Ubuntu',
+      metaTitle: 'Why did the kill command end my session? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
+      date: '2026-12-31',
+      updated: '2026-12-31',
+      needles: [
+        'my whole session ended with it',
+        'procps 4.0.4',
+        'asks the kernel directly',
+        '1.0.10 or newer',
+        'PR #103',
+      ],
+    },
   ],
   tr: [
     {
@@ -2063,6 +2087,22 @@ const BLOG_POSTS = {
         '/connect',
         'internetsiz demek değil',
         'imzalı değil',
+      ],
+    },
+    {
+      slug: 'kill-command-ended-my-session',
+      path: '/tr/blog/kill-command-ended-my-session',
+      title: "kill komutu Ubuntu'da oturumumu bitirdi",
+      metaTitle: 'kill komutu neden oturumumu bitirdi? | ftooling',
+      related: ['local-first-rust-coding-agent-architecture', 'os-sandboxing-and-black-box-evals'],
+      date: '2026-12-31',
+      updated: '2026-12-31',
+      needles: [
+        'bütün oturumum onunla bitti',
+        'procps 4.0.4',
+        'doğrudan çekirdeğe soruyor',
+        '1.0.10 ya da daha yeni',
+        'PR #103',
       ],
     },
   ],
@@ -2450,11 +2490,13 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
     'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
     'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
+    'https://ftooling.dev/blog/kill-command-ended-my-session',
     'https://ftooling.dev/tr/blog/',
     'https://ftooling.dev/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
     'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
     'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
     'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+    'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
   ]) {
     expect(sitemap).toContain(`<loc>${loc}</loc>`)
   }
@@ -2471,9 +2513,11 @@ test('blog index, posts, bilingual RSS feeds, hreflang, and article metadata are
     '/blog/',
     '/blog/one-sqlite-wal-daemon-and-anchored-edits',
     '/blog/os-sandboxing-and-black-box-evals',
+    '/blog/kill-command-ended-my-session',
     '/tr/blog/',
     '/tr/blog/one-sqlite-wal-daemon-and-anchored-edits',
     '/tr/blog/local-first-rust-coding-agent-architecture',
+    '/tr/blog/kill-command-ended-my-session',
   ]) {
     await mobilePage.goto(`${ORIGIN}${pathname}`, { waitUntil: 'networkidle' })
     await expect(mobilePage.locator('h1')).toHaveCount(1)

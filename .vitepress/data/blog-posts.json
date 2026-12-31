@@ -75,6 +75,25 @@
         "one-sqlite-wal-daemon-and-anchored-edits",
         "vertical-packs-and-fail-closed-domain-tools"
       ]
+    },
+    {
+      "slug": "kill-command-ended-my-session",
+      "path": "/blog/kill-command-ended-my-session",
+      "title": "The kill command ended my session on Ubuntu",
+      "description": "On Ubuntu 24.04, fcode 1.0.5 to 1.0.9 could end other processes of the same user when a helper closed. 1.0.10 keeps the stop inside the child group.",
+      "date": "2026-12-31",
+      "updated": "2026-12-31",
+      "readingMinutes": 3,
+      "tags": [
+        "Rust",
+        "Linux",
+        "Reliability"
+      ],
+      "metaTitle": "Why did the kill command end my session? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
+      ]
     }
   ],
   "tr": [
@@ -152,6 +171,25 @@
       "related": [
         "one-sqlite-wal-daemon-and-anchored-edits",
         "vertical-packs-and-fail-closed-domain-tools"
+      ]
+    },
+    {
+      "slug": "kill-command-ended-my-session",
+      "path": "/tr/blog/kill-command-ended-my-session",
+      "title": "kill komutu Ubuntu'da oturumumu bitirdi",
+      "description": "Ubuntu 24.04'te fcode 1.0.5-1.0.9, kapanan yardımcı yüzünden aynı kullanıcının başka süreçlerini bitirebiliyordu. 1.0.10 durdurmayı çocuk grubunda tutuyor.",
+      "date": "2026-12-31",
+      "updated": "2026-12-31",
+      "readingMinutes": 3,
+      "tags": [
+        "Rust",
+        "Linux",
+        "Güvenilirlik"
+      ],
+      "metaTitle": "kill komutu neden oturumumu bitirdi? | ftooling",
+      "related": [
+        "local-first-rust-coding-agent-architecture",
+        "os-sandboxing-and-black-box-evals"
       ]
     }
   ]

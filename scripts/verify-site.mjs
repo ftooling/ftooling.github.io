@@ -610,6 +610,8 @@ function checkIndexNow() {
     'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
     'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
     'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+    'https://ftooling.dev/blog/kill-command-ended-my-session',
+    'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
     'https://ftooling.dev/fcode/',
     'https://ftooling.dev/fcode/tr/',
     'continue-on-error: true',
@@ -717,7 +719,9 @@ function checkPublicFiles(release) {
     'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
     'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
     'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
+    'https://ftooling.dev/blog/kill-command-ended-my-session',
     'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+    'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
     ...PRODUCT_SLUGS.flatMap((slug) => [
       `https://ftooling.dev${productPagePath(slug, 'en')}`,
       `https://ftooling.dev${productPagePath(slug, 'tr')}`,
@@ -760,6 +764,7 @@ function checkPublicFiles(release) {
       'https://ftooling.dev/blog/vertical-packs-and-fail-closed-domain-tools',
       'https://ftooling.dev/blog/os-sandboxing-and-black-box-evals',
       'https://ftooling.dev/blog/local-first-rust-coding-agent-architecture',
+      'https://ftooling.dev/blog/kill-command-ended-my-session',
       ...PRODUCT_SLUGS.flatMap((slug) => [
         `https://ftooling.dev${productPagePath(slug, 'en')}`,
         `https://ftooling.dev${productPagePath(slug, 'tr')}`,
@@ -770,6 +775,7 @@ function checkPublicFiles(release) {
       'https://ftooling.dev/tr/blog/vertical-packs-and-fail-closed-domain-tools',
       'https://ftooling.dev/tr/blog/os-sandboxing-and-black-box-evals',
       'https://ftooling.dev/tr/blog/local-first-rust-coding-agent-architecture',
+      'https://ftooling.dev/tr/blog/kill-command-ended-my-session',
       'v1.0.7',
       'crates/fcode-eval',
       'https://ftooling.dev/fcode/tr/',
@@ -1921,7 +1927,7 @@ function checkPortalExtras(rel, html, locale) {
   if (!html.includes(`src="${prefix}/blog/covers/${homePosts[0].slug}.webp"`)) {
     fail(`PORTAL_HOME: ${rel} missing newest post cover`)
   }
-  if (/—/.test(html)) fail(`EM_DASH: ${rel}`)
+  if (/\u2014/.test(html)) fail(`EM_DASH: ${rel}`)
 }
 
 function checkSurfaceMediaBudget() {
