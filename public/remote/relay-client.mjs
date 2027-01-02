@@ -505,7 +505,13 @@ export class RemoteTunnelClient {
   }
 
   sendEncrypted(obj) {
-    const task = this.sendQueue.then(() => this.sendEncryptedNow(obj))
+    const generation = this.connectGeneration
+    const task = this.sendQueue.then(() => {
+      if (this.connectGeneration !== generation) {
+        throw new Error('tunnel_not_connected')
+      }
+      return this.sendEncryptedNow(obj)
+    })
     this.sendQueue = task.catch(() => {})
     return task
   }

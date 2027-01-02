@@ -274,7 +274,8 @@ export class BlindRelayRoom {
   attachSocket(ws, meta) {
     ws.accept()
     const peerId = `${meta.role}:${meta.deviceId || 'anon'}:${crypto.randomUUID()}`
-    this.peers.set(peerId, { ws, ...meta })
+    const peerMeta = { ws, ...meta, closed: false }
+    this.peers.set(peerId, peerMeta)
 
     // Notify connected peer about current presence (count only, zero plaintext).
     this.broadcastPresence()
@@ -283,17 +284,16 @@ export class BlindRelayRoom {
     ws.addEventListener('message', (event) => {
       const data = event.data
       messageChain = messageChain
-        .then(() => this.handleMessage(peerId, data))
+        .then(() => this.handleMessage(peerId, data, peerMeta))
         .catch(() => {})
     })
-    ws.addEventListener('close', () => {
+    const markClosed = () => {
+      peerMeta.closed = true
       this.peers.delete(peerId)
       this.broadcastPresence()
-    })
-    ws.addEventListener('error', () => {
-      this.peers.delete(peerId)
-      this.broadcastPresence()
-    })
+    }
+    ws.addEventListener('close', markClosed)
+    ws.addEventListener('error', markClosed)
   }
 
   broadcastPresence() {
@@ -318,9 +318,9 @@ export class BlindRelayRoom {
     }
   }
 
-  async handleMessage(senderId, rawData) {
-    const sender = this.peers.get(senderId)
-    if (!sender) return
+  async handleMessage(senderId, rawData, fallbackMeta = null) {
+    const sender = this.peers.get(senderId) || fallbackMeta
+    if (!sender || sender.policyViolated) return
 
     if (typeof rawData !== 'string') {
       sender.ws.close(1003, 'json_envelope_required')

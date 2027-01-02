@@ -583,11 +583,15 @@ function applySlashSelection(cmd) {
     return
   }
   if (cmd === '/cancel' && state.activeSessionId && state.tunnel) {
-    void state.tunnel
-      .request('POST', `/api/v1/sessions/${state.activeSessionId}/cancel`, {})
+    const tunnel = state.tunnel
+    const sessionId = state.activeSessionId
+    void tunnel
+      .request('POST', `/api/v1/sessions/${sessionId}/cancel`, {})
       .then(() => {
-        state.turnRunning = false
-        updateCancelButton()
+        if (state.tunnel === tunnel && state.activeSessionId === sessionId) {
+          state.turnRunning = false
+          updateCancelButton()
+        }
       })
       .catch(() => {})
     input.value = ''
@@ -895,8 +899,10 @@ function wireEvents() {
     }
   })
 
+  let promptInFlight = false
   el('composer-form').addEventListener('submit', async (ev) => {
     ev.preventDefault()
+    if (promptInFlight) return
     const tunnel = state.tunnel
     const sessionId = state.activeSessionId
     if (!tunnel || !sessionId) return
@@ -919,14 +925,19 @@ function wireEvents() {
       enqueue: el('enqueue-toggle').checked || undefined,
       model: modelOverride,
     }
-    await tunnel.request('POST', `/api/v1/sessions/${sessionId}/prompt`, payload)
-    if (state.tunnel === tunnel && state.activeSessionId === sessionId) {
-      state.turnRunning = true
-      updateCancelButton()
+    promptInFlight = true
+    try {
+      await tunnel.request('POST', `/api/v1/sessions/${sessionId}/prompt`, payload)
+      if (state.tunnel === tunnel && state.activeSessionId === sessionId) {
+        state.turnRunning = true
+        updateCancelButton()
+      }
+      if (input.value === rawText) input.value = ''
+      state.attachments = state.attachments.filter((img) => !submittedAttachments.includes(img))
+      renderAttachments()
+    } finally {
+      promptInFlight = false
     }
-    if (input.value === rawText) input.value = ''
-    state.attachments = state.attachments.filter((img) => !submittedAttachments.includes(img))
-    renderAttachments()
   })
 
   el('cancel-turn-btn').addEventListener('click', async () => {
