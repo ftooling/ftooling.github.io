@@ -10,7 +10,7 @@
     "build": "node scripts/fetch-release.mjs && vitepress build && node scripts/postbuild.mjs",
     "preview": "vitepress preview",
     "verify": "node scripts/verify-site.mjs",
-    "test:release": "node --test scripts/fetch-release.test.mjs",
+    "test:release": "node --test scripts/fetch-release.test.mjs scripts/release.test.mjs",
     "test:llms": "node --test scripts/llms-full.test.mjs",
     "test:media": "node --test scripts/media-gate.test.mjs",
     "test:approved-third-party": "node --test scripts/approved-third-party.test.mjs",

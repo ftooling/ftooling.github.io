@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Furkan Köykıran
 
 // Live release metadata is generated at build time by scripts/fetch-release.mjs.
-// Fresh github-api builds make no request to the GitHub API. Fallback/env builds
-// and metadata older than the freshness window retry the GitHub API once on mount.
+// github-api builds never make a client-side request to the GitHub API: the
+// hourly pages.yml cron refreshes them. Fallback/env builds retry the GitHub
+// API once on mount. The staleness contract lives in ./release-policy.mjs and
+// is covered by scripts/release.test.mjs.
 
 import generated from '../generated/release.json'
+import { isReleaseStale } from './release-policy.mjs'
 
 export interface ReleaseInfo {
   tag: string
@@ -23,18 +26,11 @@ export const TAG_PATTERN = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 const API_URL = 'https://api.github.com/repos/ftooling/fcode/releases/latest'
 
-// Exact client freshness window for build-embedded github-api metadata.
-// Deploys refresh hourly; after six hours the page self-heals once.
-export const RELEASE_MAX_AGE_MS = 6 * 60 * 60 * 1000
-
 export const initialRelease = generated as ReleaseInfo
 
-export function isReleaseStale(release: ReleaseInfo, now = Date.now()): boolean {
-  if (release.source !== 'github-api') return true
-  const fetchedAt = Date.parse(release.fetchedAt)
-  if (!Number.isFinite(fetchedAt)) return true
-  return now - fetchedAt > RELEASE_MAX_AGE_MS
-}
+// github-api metadata is never stale in the browser, so live builds make no
+// request to api.github.com. See ./release-policy.mjs for the full contract.
+export { isReleaseStale }
 
 export function isReleaseInfo(value: unknown): value is ReleaseInfo {
   if (!value || typeof value !== 'object') return false
@@ -66,9 +62,8 @@ export function formatReleaseDate(iso: string, locale: 'en' | 'tr'): string {
 
 export async function refreshReleaseIfFallback(
   onLive: (release: ReleaseInfo) => void,
-  now = Date.now(),
 ): Promise<void> {
-  if (!isReleaseStale(initialRelease, now)) return
+  if (!isReleaseStale(initialRelease)) return
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 5000)
