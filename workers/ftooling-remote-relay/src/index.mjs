@@ -358,7 +358,11 @@ export async function handleRequest(request, env, ctx = {}) {
     const stub = env.RELAY_ROOM.get(id)
     const internalReq = new Request(`https://do.internal/internal/sync/${manifestKey}`, {
       method: request.method,
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        'x-fcode-relay-sub': String(claims.sub),
+        'x-fcode-relay-credential-kind': claims.kind === 'session' ? 'session' : 'ws',
+      },
       body: request.method === 'PUT' ? await request.text() : undefined,
     })
     const resp = await stub.fetch(internalReq)
@@ -392,7 +396,19 @@ export async function handleRequest(request, env, ctx = {}) {
     const id = env.RELAY_ROOM.idFromName(roomId)
     const stub = env.RELAY_ROOM.get(id)
     const forwardedHeaders = new Headers(request.headers)
+    for (const internal of [
+      'x-fcode-relay-sub',
+      'x-fcode-relay-role',
+      'x-fcode-relay-device-id',
+      'x-fcode-relay-credential-kind',
+    ]) {
+      forwardedHeaders.delete(internal)
+    }
     forwardedHeaders.set('x-fcode-relay-sub', String(claims.sub))
+    forwardedHeaders.set(
+      'x-fcode-relay-credential-kind',
+      claims.kind === 'session' ? 'session' : 'ws',
+    )
     const forwarded = new Request(request.url, {
       method: request.method,
       headers: forwardedHeaders,

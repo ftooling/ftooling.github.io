@@ -15,6 +15,7 @@
     "test:media": "node --test scripts/media-gate.test.mjs",
     "test:approved-third-party": "node --test scripts/approved-third-party.test.mjs",
     "test:e2e": "playwright test --config e2e/playwright.config.mjs",
+    "test:remote": "node --test remote/test/crypto.test.mjs workers/ftooling-remote-relay/test/relay.test.mjs && pnpm build && playwright test --config e2e/playwright.config.mjs remote.spec.mjs",
     "release:refresh": "node scripts/fetch-release.mjs --update-fallback",
     "covers": "node scripts/generate-blog-covers.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs",

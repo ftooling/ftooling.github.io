@@ -585,23 +585,23 @@ function switchTab(tabName) {
 
 async function loadSwarms() {
   if (!state.tunnel) return
-  const data = await state.tunnel.request('GET', '/api/v1/swarms').catch(() => ({ swarms: [] }))
+  const data = await state.tunnel.request('GET', '/api/v1/swarms').catch(() => ({ runs: [] }))
   const container = el('swarm-list')
   container.innerHTML = ''
-  const swarms = data.swarms || []
-  if (!swarms.length) {
+  const runs = Array.isArray(data?.runs) ? data.runs : []
+  if (!runs.length) {
     container.innerHTML = '<div class="muted">No active or recent swarms.</div>'
     return
   }
-  for (const sw of swarms) {
+  for (const run of runs) {
     const card = document.createElement('div')
     card.className = 'panel-card'
     card.innerHTML = `
       <div class="panel-header-row">
-        <strong>${escapeHtml(sw.goal || sw.id)}</strong>
-        <span class="pill pill-muted">${escapeHtml(sw.status || 'running')}</span>
+        <strong>${escapeHtml(run.goal || run.id)}</strong>
+        <span class="pill pill-muted">${escapeHtml(run.status || 'running')}</span>
       </div>
-      <div class="muted">id=${escapeHtml(sw.id)} · tasks=${(sw.tasks || []).length}</div>
+      <div class="muted">id=${escapeHtml(run.id)} · events=${escapeHtml(run.event_count ?? 0)}${run.cwd ? ` · ${escapeHtml(run.cwd)}` : ''}</div>
     `
     container.appendChild(card)
   }
@@ -609,10 +609,12 @@ async function loadSwarms() {
 
 async function loadVerticals() {
   if (!state.tunnel) return
-  const data = await state.tunnel.request('GET', '/api/v1/verticals').catch(() => ({ packs: [] }))
+  const data = await state.tunnel
+    .request('GET', '/api/v1/verticals')
+    .catch(() => ({ vertical_packs: [] }))
   const container = el('verticals-list')
   container.innerHTML = ''
-  const packs = data.packs || data.verticals || []
+  const packs = Array.isArray(data?.vertical_packs) ? data.vertical_packs : []
   if (!packs.length) {
     container.innerHTML = '<div class="muted">No vertical packs installed on this host.</div>'
     return
@@ -622,10 +624,10 @@ async function loadVerticals() {
     card.className = 'panel-card'
     card.innerHTML = `
       <div class="panel-header-row">
-        <strong>${escapeHtml(pack.name || pack.id)}</strong>
-        <span class="pill pill-muted">${escapeHtml(pack.version || 'pack')}</span>
+        <strong>${escapeHtml(pack.display_name || pack.playful_name || pack.id)}</strong>
+        <span class="pill pill-muted">${escapeHtml(pack.scope || pack.plugin || 'pack')}</span>
       </div>
-      <div class="muted">${escapeHtml(pack.description || '')}</div>
+      <div class="muted">${escapeHtml(pack.tagline || pack.id || '')}</div>
     `
     container.appendChild(card)
   }

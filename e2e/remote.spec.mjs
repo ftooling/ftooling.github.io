@@ -340,11 +340,43 @@ test('full /remote/ OAuth -> SPAKE2 pair -> E2EE prompt/diff/approval/swarm -> r
             respBody = { resolved: true, ...approvalResolved }
           } else if (inner.method === 'GET' && inner.path === '/api/v1/swarms') {
             respBody = {
-              swarms: [{ id: 'sw-1', goal: 'Audit auth module', status: 'running', tasks: [{ id: 't1' }] }],
+              runs: [
+                {
+                  id: 'sw-1',
+                  goal: 'Audit auth module',
+                  cwd: '/home/user/repo',
+                  status: 'running',
+                  started_at: '2027-01-02T10:00:00Z',
+                  event_count: 3,
+                },
+              ],
             }
           } else if (inner.method === 'GET' && inner.path === '/api/v1/verticals') {
             respBody = {
-              packs: [{ id: 'fsecurity', name: 'fsecurity', version: '0.1.0', description: 'Static security workbench' }],
+              schema_version: 1,
+              vertical_packs: [
+                {
+                  plugin: 'fsecurity',
+                  scope: 'builtin',
+                  id: 'fsecurity',
+                  display_name: 'fsecurity',
+                  playful_name: null,
+                  tagline: 'Static security workbench',
+                  accent_hex: '#22c55e',
+                  accent_ink_dark: null,
+                  accent_ink_light: null,
+                  default_mode: 'audit',
+                  system_prompt: 'Review changes for security issues.',
+                  capabilities: [],
+                  modes: [],
+                  panels: [],
+                  status_pills: [],
+                  settings: [],
+                  mcp_bridges: [],
+                },
+              ],
+              modes: [],
+              panels: [],
             }
           }
 
@@ -477,8 +509,10 @@ test('full /remote/ OAuth -> SPAKE2 pair -> E2EE prompt/diff/approval/swarm -> r
     // Check Swarm Mission Control and Vertical Packs tabs.
     await page.click('[data-tab="swarm"]')
     await expect(page.locator('#swarm-list')).toContainText('Audit auth module')
+    await expect(page.locator('#swarm-list')).toContainText('events=3')
     await page.click('[data-tab="verticals"]')
     await expect(page.locator('#verticals-list')).toContainText('fsecurity')
+    await expect(page.locator('#verticals-list')).toContainText('Static security workbench')
 
     // Host revokes device -> immediate close (4003) and UI locked.
     clientPeerRef.close(4003, 'device_revoked')

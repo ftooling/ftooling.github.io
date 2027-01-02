@@ -31,6 +31,16 @@ export function hexEncode(bytes) {
   return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+export function hexDecode(hex) {
+  if (typeof hex !== 'string' || hex.length % 2 !== 0) return null
+  if (!/^[0-9a-fA-F]*$/.test(hex)) return null
+  const out = new Uint8Array(hex.length / 2)
+  for (let i = 0; i < out.length; i += 1) {
+    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+  }
+  return out
+}
+
 export function randomToken(byteLen = 32) {
   const bytes = new Uint8Array(byteLen)
   crypto.getRandomValues(bytes)
@@ -158,6 +168,56 @@ export function parseCookies(cookieHeader) {
     if (name) out[name] = value
   }
   return out
+}
+
+export function buildRevokeSignaturePayload({ roomId, deviceId, tsMs }) {
+  return encoder.encode(
+    `fcode-relay-revoke-v1|${String(roomId)}|${String(deviceId)}|${Number(tsMs)}`,
+  )
+}
+
+export function buildRegisterHostKeyPayload({ roomId, hostPublicKeyHex, tsMs }) {
+  return encoder.encode(
+    `fcode-relay-register-host-key-v1|${String(roomId)}|${String(hostPublicKeyHex)}|${Number(tsMs)}`,
+  )
+}
+
+function decodeSignatureBytes(value) {
+  if (value instanceof Uint8Array) return value.length === 64 ? value : null
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (/^[0-9a-fA-F]{128}$/.test(trimmed)) return hexDecode(trimmed)
+  try {
+    const decoded = b64urlDecode(trimmed)
+    return decoded.length === 64 ? decoded : null
+  } catch {
+    return null
+  }
+}
+
+export function canonicalSignatureHex(value) {
+  const bytes = decodeSignatureBytes(value)
+  return bytes ? hexEncode(bytes) : ''
+}
+
+export async function verifyEd25519Signature(publicKeyHex, signature, messageBytes) {
+  const publicKeyBytes = hexDecode(String(publicKeyHex || '').trim())
+  if (!publicKeyBytes || publicKeyBytes.length !== 32) return false
+  const signatureBytes = decodeSignatureBytes(signature)
+  if (!signatureBytes) return false
+  if (!(messageBytes instanceof Uint8Array)) return false
+  try {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      publicKeyBytes,
+      { name: 'Ed25519' },
+      false,
+      ['verify'],
+    )
+    return await crypto.subtle.verify('Ed25519', key, signatureBytes, messageBytes)
+  } catch {
+    return false
+  }
 }
 
 export function constantTimeEqual(a, b) {
