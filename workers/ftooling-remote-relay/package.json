@@ -1,0 +1,11 @@
+{
+  "name": "ftooling-remote-relay",
+  "version": "1.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Serverless OAuth PKCE broker and zero-knowledge E2EE Durable Object relay for fcode",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
