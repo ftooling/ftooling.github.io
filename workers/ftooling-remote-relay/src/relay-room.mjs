@@ -323,11 +323,13 @@ export class BlindRelayRoom {
     if (!sender || sender.policyViolated) return
 
     if (typeof rawData !== 'string') {
+      sender.policyViolated = true
       sender.ws.close(1003, 'json_envelope_required')
       this.peers.delete(senderId)
       return
     }
     if (rawData.length > MAX_FRAME_BYTES) {
+      sender.policyViolated = true
       sender.ws.close(1009, 'frame_too_large')
       this.peers.delete(senderId)
       return
@@ -337,12 +339,14 @@ export class BlindRelayRoom {
     try {
       envelope = JSON.parse(rawData)
     } catch {
+      sender.policyViolated = true
       sender.ws.close(1007, 'invalid_json')
       this.peers.delete(senderId)
       return
     }
 
     if (!envelope || envelope.v !== 1 || !ALLOWED_ENVELOPE_KINDS.has(envelope.kind)) {
+      sender.policyViolated = true
       sender.ws.close(1008, 'invalid_envelope')
       this.peers.delete(senderId)
       return
@@ -350,6 +354,7 @@ export class BlindRelayRoom {
 
     if (envelope.kind === 'control' && envelope.action === 'register_host_key') {
       if (sender.role !== 'host') {
+        sender.policyViolated = true
         sender.ws.close(4003, 'host_only_control')
         this.peers.delete(senderId)
         return
@@ -360,6 +365,7 @@ export class BlindRelayRoom {
         roomId: envelope.room_id,
       })
       if (!registered.ok) {
+        sender.policyViolated = true
         sender.ws.close(4003, registered.error)
         this.peers.delete(senderId)
       }
@@ -370,6 +376,7 @@ export class BlindRelayRoom {
     // active WebSocket for that device_id and prevents future joins.
     if (envelope.kind === 'control' && envelope.action === 'revoke_device') {
       if (sender.role !== 'host') {
+        sender.policyViolated = true
         sender.ws.close(4003, 'host_only_control')
         this.peers.delete(senderId)
         return
@@ -431,6 +438,7 @@ export class BlindRelayRoom {
             // Ignore write errors before force-closing.
           }
           try {
+            peer.policyViolated = true
             peer.ws.close(4003, 'device_revoked')
           } catch {
             // Ignore already-closed sockets.
@@ -446,6 +454,7 @@ export class BlindRelayRoom {
       typeof envelope.device_id === 'string' &&
       envelope.device_id !== sender.deviceId
     ) {
+      sender.policyViolated = true
       sender.ws.close(4003, 'device_id_mismatch')
       this.peers.delete(senderId)
       return
@@ -460,6 +469,7 @@ export class BlindRelayRoom {
         typeof envelope.ciphertext !== 'string' ||
         typeof envelope.tag !== 'string'
       ) {
+        sender.policyViolated = true
         sender.ws.close(1008, 'plaintext_rejected')
         this.peers.delete(senderId)
         return

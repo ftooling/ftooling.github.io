@@ -134,6 +134,47 @@ export async function setPref(key, value) {
   await withStore(db, STORE_PREFS, 'readwrite', (store) => store.put({ key, value }))
 }
 
+export async function reserveTxSeqBlock(key, usedSeq, blockSize = 10_000) {
+  const db = await openDatabase()
+  if (!db) {
+    const raw = memoryPrefs.get(key)
+    const stored = Number.isSafeInteger(raw) && raw > 0 ? raw : 0
+    const start = Math.max(stored, usedSeq + 1)
+    const limit = start + blockSize - 1
+    memoryPrefs.set(key, limit + 1)
+    return { start, limit }
+  }
+  return new Promise((resolve, reject) => {
+    let result = null
+    let settled = false
+    const finish = (fn, value) => {
+      if (settled) return
+      settled = true
+      try {
+        db.close()
+      } catch {
+        // Ignore close error.
+      }
+      fn(value)
+    }
+    const tx = db.transaction(STORE_PREFS, 'readwrite')
+    const store = tx.objectStore(STORE_PREFS)
+    const getReq = store.get(key)
+    getReq.onsuccess = () => {
+      const raw = getReq.result ? getReq.result.value : 0
+      const stored = Number.isSafeInteger(raw) && raw > 0 ? raw : 0
+      const start = Math.max(stored, usedSeq + 1)
+      const limit = start + blockSize - 1
+      result = { start, limit }
+      store.put({ key, value: limit + 1 })
+    }
+    getReq.onerror = () => finish(reject, getReq.error || new Error('idb_get_failed'))
+    tx.oncomplete = () => finish(resolve, result)
+    tx.onerror = () => finish(reject, tx.error || new Error('idb_tx_failed'))
+    tx.onabort = () => finish(reject, tx.error || new Error('idb_tx_aborted'))
+  })
+}
+
 export async function exportDiscoveryManifest() {
   const devices = await listPairedComputers()
   return {

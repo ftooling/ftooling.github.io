@@ -27,6 +27,7 @@ import {
   getPref,
   listPairedComputers,
   markComputerRevoked,
+  reserveTxSeqBlock,
   savePairedComputer,
   setPref,
 } from './storage.mjs'
@@ -346,14 +347,7 @@ async function selectComputer(deviceId) {
   el('active-computer-detail').textContent = `Connecting to ${comp.blindRoomId.slice(0, 12)}...`
 
   const txSeqKey = `txseq:${comp.deviceId}:${comp.epoch || 1}`
-  const reserveTxSeq = async (usedSeq) => {
-    const raw = await getPref(txSeqKey, 0)
-    const stored = Number.isSafeInteger(raw) && raw > 0 ? raw : 0
-    const start = Math.max(stored, usedSeq + 1)
-    const limit = start + 10_000 - 1
-    await setPref(txSeqKey, limit + 1)
-    return { start, limit }
-  }
+  const reserveTxSeq = (usedSeq) => reserveTxSeqBlock(txSeqKey, usedSeq, 10_000)
 
   const tunnel = new RemoteTunnelClient({
     device: comp,
@@ -899,10 +893,9 @@ function wireEvents() {
     }
   })
 
-  let promptInFlight = false
+  const inFlightPrompts = new Set()
   el('composer-form').addEventListener('submit', async (ev) => {
     ev.preventDefault()
-    if (promptInFlight) return
     const tunnel = state.tunnel
     const sessionId = state.activeSessionId
     if (!tunnel || !sessionId) return
@@ -914,6 +907,8 @@ function wireEvents() {
       applySlashSelection(text.split(' ')[0])
       return
     }
+    const promptKey = `${sessionId}`
+    if (inFlightPrompts.has(promptKey)) return
     const effort = el('effort-select').value
     const baseModel = el('model-select').value
     const modelOverride = effort && baseModel ? `${baseModel.split('#')[0]}#effort=${effort}` : undefined
@@ -925,7 +920,7 @@ function wireEvents() {
       enqueue: el('enqueue-toggle').checked || undefined,
       model: modelOverride,
     }
-    promptInFlight = true
+    inFlightPrompts.add(promptKey)
     try {
       await tunnel.request('POST', `/api/v1/sessions/${sessionId}/prompt`, payload)
       if (state.tunnel === tunnel && state.activeSessionId === sessionId) {
@@ -936,7 +931,7 @@ function wireEvents() {
       state.attachments = state.attachments.filter((img) => !submittedAttachments.includes(img))
       renderAttachments()
     } finally {
-      promptInFlight = false
+      inFlightPrompts.delete(promptKey)
     }
   })
 
