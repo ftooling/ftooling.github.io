@@ -77,6 +77,7 @@ const BANNED_TR_PHRASES = [
   'sevk edilir',
   'yığının tamamı',
   "hover'da yaramaz",
+  'hover\u2019da yaramaz',
   'kabuk',
   'tasarım belirteçleri',
   'alt bilgi gezinmesi',

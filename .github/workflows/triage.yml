@@ -67,11 +67,11 @@ jobs:
           esac
           # Parse the structured YAML issue form sections without trusting raw markup.
           section() {
-            printf '%s\n' "${ISSUE_BODY}" | awk -v name="$1" '
-              index($0, "### " name) == 1 { capture=1; next }
-              capture && /^### / { exit }
+            awk -v name="$1" '
+              !done && index($0, "### " name) == 1 { capture=1; next }
+              capture && /^### / { capture=0; done=1; next }
               capture { print }
-            '
+            ' <<<"${ISSUE_BODY}"
           }
           area="$(section "Area" | tr '[:upper:]' '[:lower:]')"
           case "${area}" in

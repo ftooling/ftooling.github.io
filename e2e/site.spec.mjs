@@ -60,6 +60,7 @@ const BANNED_TR_COPY = [
   'sevk ' + 'edilir',
   'yığının ' + 'tamamı',
   "hover'da " + 'yaramaz',
+  'hover\u2019da ' + 'yaramaz',
   'ka' + 'buk',
   'tasarım ' + 'belirteçleri',
   'alt bilgi ' + 'gezinmesi',
