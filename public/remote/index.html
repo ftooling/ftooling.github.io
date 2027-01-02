@@ -1,0 +1,353 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Copyright (C) 2026 Furkan Köykıran -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>fcode Remote Control | ftooling.dev E2EE Workspace</title>
+    <meta
+      name="description"
+      content="Zero-knowledge end-to-end encrypted web workspace to pair and control your local fcode daemons over OAuth and SPAKE2 without server prompt storage."
+    />
+    <link rel="icon" type="image/svg+xml" href="/marks/ftooling-mark-on-dark.svg" />
+    <link rel="stylesheet" href="/remote/styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <a href="/" class="brand-link">ftooling</a>
+          <span class="brand-sep">/</span>
+          <span class="brand-title">remote</span>
+          <span class="pill pill-e2ee" title="End-to-end encrypted in browser">E2EE AES-256-GCM</span>
+        </div>
+        <div class="topbar-actions">
+          <span id="relay-badge" class="pill pill-muted">Relay: idle</span>
+          <span id="auth-user-badge" class="user-badge hidden"></span>
+          <button id="sync-modal-btn" class="btn btn-ghost hidden" type="button">Sync Backup</button>
+          <button id="logout-btn" class="btn btn-ghost hidden" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <!-- OAuth Gate -->
+      <main id="auth-view" class="auth-gate">
+        <section class="auth-card">
+          <p class="eyebrow">100% Serverless Zero-Knowledge Relay</p>
+          <h1>Control your local fcode computers from the web</h1>
+          <p class="lead">
+            Sign in with OAuth PKCE to receive a short-lived relay token. Every prompt, diff, tool
+            output, and approval is encrypted in your browser with AES-256-GCM and your local
+            Ed25519 device key. The relay only sees opaque ciphertext.
+          </p>
+          <div id="auth-providers" class="auth-buttons">
+            <button class="btn btn-primary" data-provider="google" type="button">
+              Continue with Google
+            </button>
+            <button class="btn btn-secondary" data-provider="github" type="button">
+              Continue with GitHub
+            </button>
+            <button class="btn btn-ghost hidden" id="oidc-login-btn" data-provider="oidc" type="button">
+              Continue with OIDC SSO
+            </button>
+          </div>
+          <div id="auth-error" class="alert alert-error hidden"></div>
+          <div class="zero-data-grid">
+            <div class="mini-fact">
+              <strong>SPAKE2 Pairing</strong>
+              <span>8-digit one-time code + 6-digit SAS host verification</span>
+            </div>
+            <div class="mini-fact">
+              <strong>WebCrypto Ed25519</strong>
+              <span>Non-extractable device key stays inside browser IndexedDB</span>
+            </div>
+            <div class="mini-fact">
+              <strong>Zero Prompt Logs</strong>
+              <span>Server stores zero prompts, diffs, files, or session history</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Authenticated Workspace -->
+      <div id="workspace-view" class="workspace hidden">
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <h2>Computers</h2>
+            <button id="open-pair-btn" class="btn btn-primary btn-sm" type="button">+ Pair</button>
+          </div>
+          <ul id="computers-list" class="computer-list"></ul>
+          <div id="computers-empty" class="empty-hint">
+            No computers paired yet. Run <code>fcode remote pair</code> on your host machine and
+            click <strong>+ Pair</strong>.
+          </div>
+
+          <div class="sidebar-section">
+            <div class="sidebar-header">
+              <h3>Sessions</h3>
+              <button id="new-session-btn" class="btn btn-ghost btn-sm" type="button" disabled>
+                + New
+              </button>
+            </div>
+            <ul id="sessions-list" class="session-list"></ul>
+          </div>
+        </aside>
+
+        <main class="main-pane">
+          <div id="computer-banner" class="status-bar">
+            <div class="status-meta">
+              <strong id="active-computer-name">Select a computer</strong>
+              <span id="active-computer-detail" class="muted">Not connected</span>
+            </div>
+            <div class="status-controls">
+              <select id="model-select" aria-label="Model" disabled>
+                <option value="">Model...</option>
+              </select>
+              <select id="effort-select" aria-label="Reasoning effort" disabled>
+                <option value="">Effort: default</option>
+                <option value="low">Effort: low</option>
+                <option value="medium">Effort: medium</option>
+                <option value="high">Effort: high</option>
+                <option value="max">Effort: max</option>
+              </select>
+              <select id="permission-select" aria-label="Permission mode" disabled>
+                <option value="ask">Permission: ask</option>
+                <option value="plan">Permission: plan</option>
+                <option value="auto-edit">Permission: auto-edit</option>
+                <option value="swarm-auto">Permission: swarm-auto</option>
+              </select>
+              <button id="rename-session-btn" class="btn btn-ghost btn-sm" type="button" disabled>
+                Rename
+              </button>
+              <button id="end-session-btn" class="btn btn-ghost btn-sm" type="button" disabled>
+                End
+              </button>
+            </div>
+          </div>
+
+          <div id="revoked-banner" class="alert alert-error hidden">
+            This device was revoked by the host daemon. Connection closed immediately. Pair again
+            with a new 8-digit code to restore access.
+          </div>
+
+          <div id="approval-banner" class="approval-bar hidden">
+            <div class="approval-text">
+              <strong id="approval-title">Approval required</strong>
+              <pre id="approval-detail" class="approval-detail"></pre>
+            </div>
+            <div class="approval-actions">
+              <button class="btn btn-primary btn-sm" data-decision="approve" type="button">
+                Approve
+              </button>
+              <button
+                class="btn btn-secondary btn-sm"
+                data-decision="approve_for_session"
+                type="button"
+              >
+                Approve for session
+              </button>
+              <button class="btn btn-danger btn-sm" data-decision="deny" type="button">Deny</button>
+            </div>
+          </div>
+
+          <div class="pane-tabs">
+            <button class="tab-btn active" data-tab="chat" type="button">Session Stream</button>
+            <button class="tab-btn" data-tab="swarm" type="button">Swarm Mission Control</button>
+            <button class="tab-btn" data-tab="verticals" type="button">Vertical Packs</button>
+            <span id="stream-seq-pill" class="pill pill-muted tab-right">last_seq: 0</span>
+          </div>
+
+          <!-- Tab: Session Stream + Composer -->
+          <section id="tab-chat" class="tab-panel active">
+            <div id="events-feed" class="events-feed">
+              <div class="empty-state">
+                Pair or connect to a computer, then select or create a session to stream live
+                turns, tool calls, and diffs over the E2EE tunnel.
+              </div>
+            </div>
+
+            <form id="composer-form" class="composer">
+              <div id="slash-menu" class="autocomplete-menu hidden" role="listbox"></div>
+              <div id="mention-menu" class="autocomplete-menu hidden" role="listbox"></div>
+              <div id="attachment-strip" class="attachment-strip hidden"></div>
+              <textarea
+                id="prompt-input"
+                rows="3"
+                placeholder="Type a prompt, / for commands, or @ for workspace files..."
+                disabled
+              ></textarea>
+              <div class="composer-toolbar">
+                <div class="composer-left">
+                  <label class="btn btn-ghost btn-sm file-label">
+                    Attach image
+                    <input
+                      id="image-input"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      multiple
+                      hidden
+                      disabled
+                    />
+                  </label>
+                  <label class="checkbox-label">
+                    <input id="enqueue-toggle" type="checkbox" />
+                    <span>Queue follow-up</span>
+                  </label>
+                </div>
+                <div class="composer-right">
+                  <button id="cancel-turn-btn" class="btn btn-danger btn-sm hidden" type="button">
+                    Cancel turn
+                  </button>
+                  <button id="send-prompt-btn" class="btn btn-primary btn-sm" type="submit" disabled>
+                    Send E2EE
+                  </button>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <!-- Tab: Swarm Mission Control -->
+          <section id="tab-swarm" class="tab-panel hidden">
+            <div class="panel-card">
+              <h3>Launch Swarm</h3>
+              <form id="swarm-form" class="inline-form">
+                <input
+                  id="swarm-goal-input"
+                  type="text"
+                  placeholder="Describe the goal for plan / critic / workers..."
+                  disabled
+                />
+                <input id="swarm-cwd-input" type="text" placeholder="Workspace path" disabled />
+                <button id="swarm-start-btn" class="btn btn-primary btn-sm" type="submit" disabled>
+                  Start Swarm
+                </button>
+              </form>
+            </div>
+            <div id="swarm-list" class="swarm-list"></div>
+          </section>
+
+          <!-- Tab: Vertical Packs -->
+          <section id="tab-verticals" class="tab-panel hidden">
+            <div class="panel-card">
+              <div class="panel-header-row">
+                <h3>Installed Vertical Packs</h3>
+                <button id="refresh-verticals-btn" class="btn btn-ghost btn-sm" type="button" disabled>
+                  Refresh
+                </button>
+              </div>
+              <div id="verticals-list" class="verticals-list"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Modal: Pair Computer -->
+      <dialog id="pair-modal" class="modal">
+        <form id="pair-form" method="dialog" class="modal-card">
+          <div class="modal-head">
+            <h3>Pair a Computer (SPAKE2)</h3>
+            <button id="close-pair-modal" class="btn btn-ghost btn-sm" type="button">Close</button>
+          </div>
+          <label>
+            <span>Computer label</span>
+            <input id="pair-label" type="text" value="My Workstation" required />
+          </label>
+          <label>
+            <span>Pairing link or ID</span>
+            <input
+              id="pair-id-input"
+              type="text"
+              placeholder="fcode://127.0.0.1:8899?pairing=... or 32-char pairing_id"
+              required
+            />
+          </label>
+          <label>
+            <span>8-digit SPAKE2 code</span>
+            <input
+              id="pair-code-input"
+              type="text"
+              inputmode="numeric"
+              pattern="\d{8}"
+              maxlength="8"
+              placeholder="12345678"
+              required
+            />
+          </label>
+          <label>
+            <span>Relay WebSocket URL</span>
+            <input id="pair-relay-url" type="text" required />
+          </label>
+          <div id="pair-sas-box" class="sas-box hidden">
+            <span>Confirmation SAS</span>
+            <strong id="pair-sas-value">------</strong>
+            <small>Verify this 6-digit code matches the host terminal.</small>
+          </div>
+          <div id="pair-status" class="muted"></div>
+          <div class="modal-actions">
+            <button id="pair-submit-btn" class="btn btn-primary" type="submit">
+              Start SPAKE2 Pairing
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- Modal: New Session -->
+      <dialog id="session-modal" class="modal">
+        <form id="new-session-form" method="dialog" class="modal-card">
+          <div class="modal-head">
+            <h3>Create Remote Session</h3>
+            <button id="close-session-modal" class="btn btn-ghost btn-sm" type="button">Close</button>
+          </div>
+          <label>
+            <span>Workspace directory (cwd)</span>
+            <input id="new-session-cwd" type="text" placeholder="/path/to/repo" required />
+          </label>
+          <label>
+            <span>Model</span>
+            <input id="new-session-model" type="text" placeholder="provider/model" required />
+          </label>
+          <label>
+            <span>Title (optional)</span>
+            <input id="new-session-title" type="text" placeholder="Feature audit" />
+          </label>
+          <div class="modal-actions">
+            <button class="btn btn-primary" type="submit">Create Session</button>
+          </div>
+        </form>
+      </dialog>
+
+      <!-- Modal: Encrypted Manifest Sync -->
+      <dialog id="sync-modal" class="modal">
+        <form id="sync-form" method="dialog" class="modal-card">
+          <div class="modal-head">
+            <h3>Client-Encrypted Discovery Sync</h3>
+            <button id="close-sync-modal" class="btn btn-ghost btn-sm" type="button">Close</button>
+          </div>
+          <p class="muted">
+            Your computer list is encrypted locally with AES-256-GCM derived from your recovery
+            passphrase before uploading to the relay. Private Ed25519 keys never leave IndexedDB.
+          </p>
+          <label>
+            <span>Recovery passphrase</span>
+            <input id="sync-passphrase" type="password" minlength="8" required />
+          </label>
+          <div id="sync-status" class="muted"></div>
+          <div class="modal-actions">
+            <button id="sync-upload-btn" class="btn btn-primary" type="button">
+              Upload Encrypted Manifest
+            </button>
+            <button id="sync-download-btn" class="btn btn-secondary" type="button">
+              Restore Manifest
+            </button>
+            <button id="export-json-btn" class="btn btn-ghost" type="button">
+              Export JSON
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+
+    <script type="module" src="/remote/app.mjs"></script>
+  </body>
+</html>

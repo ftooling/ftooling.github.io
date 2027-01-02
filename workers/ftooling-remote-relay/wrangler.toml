@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Furkan Köykıran
+
+name = "ftooling-remote-relay"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+routes = [
+  { pattern = "auth.ftooling.dev/*", zone_name = "ftooling.dev" },
+  { pattern = "relay.ftooling.dev/*", zone_name = "ftooling.dev" }
+]
+
+[vars]
+ALLOWED_ORIGINS = "https://ftooling.dev"
+AUTH_BASE_URL = "https://auth.ftooling.dev"
+RELAY_BASE_URL = "wss://relay.ftooling.dev"
+
+[durable_objects]
+bindings = [
+  { name = "RELAY_ROOM", class_name = "BlindRelayRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BlindRelayRoom"]
