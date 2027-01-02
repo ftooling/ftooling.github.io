@@ -126,40 +126,48 @@ async function gotoWithTransientRetry(page, url) {
     await sleep(TRANSIENT_RETRY_DELAY_MS)
   }
   if (attempts > 1 && tracker) {
-    // This navigation already spent its single retry, so record the outcome:
-    // a recovery must not be verified (or failed) again, and a failure stays
-    // in the failing set without a second retry.
+    // This navigation already spent its single retry, so record the outcome for
+    // the transient observation it recovered. Each outcome is consumed once, so
+    // a later transient response for the same URL gets its own verification.
     const status = response ? response.status() : 0
-    tracker.browserRetried.set(url, {
+    const queue = tracker.browserRetried.get(url) ?? []
+    queue.push({
       ok: status >= 200 && status < 300,
       detail: status > 0 ? `HTTP ${status}` : 'navigation failed',
     })
+    tracker.browserRetried.set(url, queue)
   }
   return { response, attempts }
 }
 
 // One direct GET per observed transient URL after a brief delay, but only for
-// URLs that have NOT already spent their retry in the browser: a navigation or
-// image retry recorded on the tracker decides the outcome directly, so a
-// recovered URL is never fetched again (its console noise stays filtered) and
-// a failed URL stays failed without a redundant verification GET. The body is
+// observations that have NOT already spent their retry in the browser: a
+// navigation or image retry recorded on the tracker decides that observation's
+// outcome directly, so a recovered URL is never fetched again (its console noise
+// stays filtered) and a failed URL stays failed without a redundant verification
+// GET. Browser retry outcomes are consumed one-per-observation, so a later
+// transient response for the same URL gets its own verification. The body is
 // discarded; only the status decides. Anything that is not a 2xx on that single
 // retry (another 503, a new 404, a network error) fails the run; URLs that came
 // back healthy are returned so their first-load console noise can be dropped.
 async function verifyTransientResponses(entries, tracker) {
-  const byUrl = new Map()
-  for (const entry of entries) byUrl.set(entry.url, entry)
+  const needsVerify = new Map()
   const persisted = []
   const recovered = new Set()
-  for (const [url, entry] of byUrl) {
-    const browserRetry = tracker.browserRetried.get(url)
-    if (browserRetry) {
-      // The browser already spent this URL's one retry: trust its outcome and
-      // skip the redundant verification GET entirely.
-      if (browserRetry.ok) recovered.add(url)
-      else persisted.push(`${entry.status} ${url} (browser retry ${browserRetry.detail})`)
+  for (const entry of entries) {
+    const queue = tracker.browserRetried.get(entry.url)
+    if (queue && queue.length > 0) {
+      // Consume the browser retry outcome that belongs to this observation.
+      const browserRetry = queue.shift()
+      if (queue.length === 0) tracker.browserRetried.delete(entry.url)
+      if (browserRetry.ok) recovered.add(entry.url)
+      else persisted.push(`${entry.status} ${entry.url} (browser retry ${browserRetry.detail})`)
       continue
     }
+    // No browser retry claimed this observation; verify the URL once per batch.
+    if (!needsVerify.has(entry.url)) needsVerify.set(entry.url, entry)
+  }
+  for (const [url, entry] of needsVerify) {
     await sleep(TRANSIENT_RETRY_DELAY_MS)
     let status = 0
     let detail = ''
@@ -268,8 +276,10 @@ function trackPage(page, label) {
     transient: [],
     externalRequests: [],
     requests: [],
-    // URL -> { ok, detail } for every URL whose single retry already happened
-    // in the browser (navigation retry or rendered-image reload).
+    // URL -> [{ ok, detail }] outcomes for browser retries (navigation or
+    // rendered-image reload). Each entry is consumed by one transient
+    // observation, so a later transient response for the same URL is verified
+    // independently instead of being hidden by a stale page-lifetime cache.
     browserRetried: new Map(),
   }
   pageTrackers.set(page, tracker)
@@ -313,7 +323,7 @@ function trackPage(page, label) {
 }
 
 async function assertCleanTracker(tracker, area) {
-  const { persisted, recovered } = await verifyTransientResponses(tracker.transient, tracker)
+  const { persisted, recovered } = await verifyTransientResponsesUntilStable(tracker)
   const errors = unrecoveredConsoleErrors(tracker.errors, recovered)
   record(area, errors.length === 0, `console/page errors: ${errors.map((entry) => entry.text).join(' | ')}`)
   record(area, tracker.badResponses.length === 0, `HTTP >=400 responses: ${tracker.badResponses.join(' | ')}`)
@@ -374,13 +384,15 @@ async function checkRenderedImages(page, label) {
     await page.waitForTimeout(1000)
     const retried = await collectBrokenImages(page)
     if (tracker) {
-      // Record the image retry outcome per source: a source that now loads is
-      // recovered (no verification GET, console noise filtered) and a source
-      // still blank stays in the failing set without being re-verified.
+      // Record the image retry outcome per source for this retry pass. Each
+      // outcome is consumed by one transient observation, so a later transient
+      // response for the same URL gets its own verification.
       const stillBroken = new Set(retried.map((image) => image.src))
       for (const source of sources) {
         const blank = stillBroken.has(source)
-        tracker.browserRetried.set(source, { ok: !blank, detail: blank ? 'image still blank' : 'image reloaded' })
+        const queue = tracker.browserRetried.get(source) ?? []
+        queue.push({ ok: !blank, detail: blank ? 'image still blank' : 'image reloaded' })
+        tracker.browserRetried.set(source, queue)
       }
     }
     broken = retried
