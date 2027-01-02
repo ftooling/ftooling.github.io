@@ -115,7 +115,7 @@ export function buildAad(deviceId, seq) {
 }
 
 export class TunnelCipher {
-  constructor(deviceId, cryptoKey, txDirection = TUNNEL_DIR_CLIENT_TO_HOST) {
+  constructor(deviceId, cryptoKey, txDirection = TUNNEL_DIR_CLIENT_TO_HOST, initialTxSeq = 0) {
     this.deviceId = deviceId
     this.cryptoKey = cryptoKey
     this.txDirection = txDirection
@@ -123,7 +123,8 @@ export class TunnelCipher {
       txDirection === TUNNEL_DIR_CLIENT_TO_HOST
         ? TUNNEL_DIR_HOST_TO_CLIENT
         : TUNNEL_DIR_CLIENT_TO_HOST
-    this.txSeq = 0
+    this.txSeq =
+      Number.isSafeInteger(initialTxSeq) && initialTxSeq >= 0 ? initialTxSeq : 0
     this.lastRxSeq = 0
   }
 
@@ -132,6 +133,7 @@ export class TunnelCipher {
     deviceId,
     epoch = 1,
     txDirection = TUNNEL_DIR_CLIENT_TO_HOST,
+    initialTxSeq = 0,
   ) {
     const rawKey = await deriveSessionAeadKey(pairingRoot, deviceId, epoch)
     const cryptoKey = await crypto.subtle.importKey(
@@ -141,7 +143,7 @@ export class TunnelCipher {
       false,
       ['encrypt', 'decrypt'],
     )
-    return new TunnelCipher(deviceId, cryptoKey, txDirection)
+    return new TunnelCipher(deviceId, cryptoKey, txDirection, initialTxSeq)
   }
 
   async encryptFrame(kind, plaintextBytes) {

@@ -231,14 +231,21 @@ export class BlindRelayRoom {
       return jsonError(403, 'role_not_permitted')
     }
 
-    const deviceId =
-      request.headers.get('x-fcode-relay-device-id') || url.searchParams.get('device_id') || ''
+    const deviceId = (
+      request.headers.get('x-fcode-relay-device-id') ||
+      url.searchParams.get('device_id') ||
+      ''
+    ).trim()
 
     if (!(await this.bindAccount(sub))) {
       return jsonError(403, 'room_access_denied')
     }
 
-    if (role === 'client' && deviceId && this.revokedDevices.has(deviceId)) {
+    if (role === 'client' && !deviceId) {
+      return jsonError(400, 'device_id_required')
+    }
+
+    if (role === 'client' && this.revokedDevices.has(deviceId)) {
       return jsonError(403, 'device_revoked')
     }
 
@@ -272,8 +279,12 @@ export class BlindRelayRoom {
     // Notify connected peer about current presence (count only, zero plaintext).
     this.broadcastPresence()
 
+    let messageChain = Promise.resolve()
     ws.addEventListener('message', (event) => {
-      void this.handleMessage(peerId, event.data)
+      const data = event.data
+      messageChain = messageChain
+        .then(() => this.handleMessage(peerId, data))
+        .catch(() => {})
     })
     ws.addEventListener('close', () => {
       this.peers.delete(peerId)
@@ -430,6 +441,16 @@ export class BlindRelayRoom {
       return
     }
 
+    if (
+      sender.role === 'client' &&
+      typeof envelope.device_id === 'string' &&
+      envelope.device_id !== sender.deviceId
+    ) {
+      sender.ws.close(4003, 'device_id_mismatch')
+      this.peers.delete(senderId)
+      return
+    }
+
     // Enforce encrypted/SPAKE2 shapes so plaintext prompts can never transit.
     if (envelope.kind === 'e2ee' || envelope.kind === 'chunk') {
       if (
@@ -449,12 +470,7 @@ export class BlindRelayRoom {
     for (const [id, peer] of this.peers.entries()) {
       if (id === senderId) continue
       if (peer.role === sender.role) continue
-      if (
-        sender.role === 'host' &&
-        envelope.device_id &&
-        peer.deviceId &&
-        peer.deviceId !== envelope.device_id
-      ) {
+      if (sender.role === 'host' && envelope.device_id && peer.deviceId !== envelope.device_id) {
         continue
       }
       try {

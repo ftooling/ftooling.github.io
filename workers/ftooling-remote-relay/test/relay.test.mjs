@@ -216,6 +216,31 @@ test('PKCE OAuth web flow issues HttpOnly Secure SameSite=Lax cookie and ws-toke
   assert.equal(wsTok.relay_url, 'wss://relay.ftooling.dev')
 })
 
+test('ws-token endpoint requires a session credential and rejects ws-kind tokens', async () => {
+  const env = { ...TEST_ENV_BASE, RELAY_ROOM: makeRoomNamespace() }
+  const wsKindToken = await mintRelayToken(env, '9'.repeat(64), 'ws')
+  const rejected = await handleRequest(
+    new Request('https://auth.ftooling.dev/auth/ws-token', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${wsKindToken}`, origin: 'https://ftooling.dev' },
+    }),
+    env,
+  )
+  assert.equal(rejected.status, 403)
+  assert.equal((await rejected.json()).error, 'session_credential_required')
+
+  const sessionToken = await mintRelayToken(env, '9'.repeat(64), 'session')
+  const minted = await handleRequest(
+    new Request('https://auth.ftooling.dev/auth/ws-token', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${sessionToken}`, origin: 'https://ftooling.dev' },
+    }),
+    env,
+  )
+  assert.equal(minted.status, 200)
+  assert.ok((await minted.json()).token)
+})
+
 test('CLI loopback PKCE callback delivers stateless session token without storing secrets', async () => {
   const env = { ...TEST_ENV_BASE, RELAY_ROOM: makeRoomNamespace() }
   const loginRes = await handleRequest(
@@ -437,6 +462,222 @@ test('BlindRelayRoom routes E2EE frames, rejects plaintext, and verifies revoke 
       env,
     )
     assert.equal(blocked.status, 403)
+  })
+})
+
+test('relay requires client device_id, blocks revocation bypass, and isolates device routing', async () => {
+  await withMockWebSocketPair(async () => {
+    const env = { ...TEST_ENV_BASE, RELAY_ROOM: makeRoomNamespace() }
+    const account = '5'.repeat(64)
+    const roomId = '6'.repeat(64)
+    const hostToken = await mintRelayToken(env, account, 'session')
+    const clientToken = await mintRelayToken(env, account, 'ws')
+    const hostKey = await makeHostSigningKey()
+
+    const hostRes = await handleRequest(
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomId}?token=${hostToken}`, {
+        headers: { upgrade: 'websocket' },
+      }),
+      env,
+    )
+    assert.equal(hostRes.status, 101)
+    const hostWs = hostRes.webSocket
+    const regTs = Date.now()
+    const regSig = await hostKey.sign(
+      buildRegisterHostKeyPayload({
+        roomId,
+        hostPublicKeyHex: hostKey.publicKeyHex,
+        tsMs: regTs,
+      }),
+    )
+    hostWs.send(
+      JSON.stringify({
+        v: 1,
+        kind: 'control',
+        action: 'register_host_key',
+        room_id: roomId,
+        public_key_hex: hostKey.publicKeyHex,
+        ts_ms: regTs,
+        sig: regSig,
+      }),
+    )
+    await waitForTimers()
+
+    const missing = await handleRequest(
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomId}?role=client&token=${clientToken}`, {
+        headers: { upgrade: 'websocket' },
+      }),
+      env,
+    )
+    assert.equal(missing.status, 400)
+    assert.equal((await missing.json()).error, 'device_id_required')
+
+    const dev1Res = await handleRequest(
+      new Request(
+        `https://relay.ftooling.dev/v1/rooms/${roomId}?role=client&device_id=dev-1&token=${clientToken}`,
+        { headers: { upgrade: 'websocket' } },
+      ),
+      env,
+    )
+    assert.equal(dev1Res.status, 101)
+    const dev1Ws = dev1Res.webSocket
+
+    const dev2Res = await handleRequest(
+      new Request(
+        `https://relay.ftooling.dev/v1/rooms/${roomId}?role=client&device_id=dev-2&token=${clientToken}`,
+        { headers: { upgrade: 'websocket' } },
+      ),
+      env,
+    )
+    assert.equal(dev2Res.status, 101)
+    const dev2Ws = dev2Res.webSocket
+
+    const hostFrame = JSON.stringify({
+      v: 1,
+      kind: 'e2ee',
+      device_id: 'dev-1',
+      seq: 1,
+      nonce: 'AgAAAAAAAAAAAAAB',
+      ciphertext: 'Y2lwaGVydGV4dA==',
+      tag: 'dGFnMTZieXRlc2hlcmU=',
+    })
+    hostWs.send(hostFrame)
+    await waitForTimers()
+    assert.ok(dev1Ws.peer.sent.some((msg) => msg === hostFrame))
+    assert.equal(dev2Ws.peer.sent.some((msg) => msg === hostFrame), false)
+
+    // A client cannot claim another device identity in its own frames.
+    dev2Ws.send(
+      JSON.stringify({
+        v: 1,
+        kind: 'e2ee',
+        device_id: 'dev-1',
+        seq: 1,
+        nonce: 'AgAAAAAAAAAAAAAB',
+        ciphertext: 'Y2lwaGVydGV4dA==',
+        tag: 'dGFnMTZieXRlc2hlcmU=',
+      }),
+    )
+    await waitForTimers()
+    assert.equal(dev2Ws.closed?.code, 4003)
+    assert.equal(dev2Ws.closed?.reason, 'device_id_mismatch')
+
+    // Revoke dev-1 and verify omission and identity changes cannot bypass access.
+    const revTs = Date.now()
+    const revSig = await hostKey.sign(
+      buildRevokeSignaturePayload({ roomId, deviceId: 'dev-1', tsMs: revTs }),
+    )
+    hostWs.send(
+      JSON.stringify({
+        v: 1,
+        kind: 'control',
+        action: 'revoke_device',
+        device_id: 'dev-1',
+        room_id: roomId,
+        ts_ms: revTs,
+        sig: revSig,
+      }),
+    )
+    await waitForTimers()
+    assert.equal(dev1Ws.closed?.code, 4003)
+
+    const omitted = await handleRequest(
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomId}?role=client&token=${clientToken}`, {
+        headers: { upgrade: 'websocket' },
+      }),
+      env,
+    )
+    assert.equal(omitted.status, 400)
+    const revoked = await handleRequest(
+      new Request(
+        `https://relay.ftooling.dev/v1/rooms/${roomId}?role=client&device_id=dev-1&token=${clientToken}`,
+        { headers: { upgrade: 'websocket' } },
+      ),
+      env,
+    )
+    assert.equal(revoked.status, 403)
+    assert.equal((await revoked.json()).error, 'device_revoked')
+
+    const aliasRes = await handleRequest(
+      new Request(
+        `https://relay.ftooling.dev/v1/rooms/${roomId}?role=client&device_id=dev-alias&token=${clientToken}`,
+        { headers: { upgrade: 'websocket' } },
+      ),
+      env,
+    )
+    assert.equal(aliasRes.status, 101)
+    const aliasWs = aliasRes.webSocket
+    hostWs.send(hostFrame)
+    await waitForTimers()
+    assert.equal(aliasWs.peer.sent.some((msg) => msg === hostFrame), false)
+  })
+})
+
+test('relay serializes register_host_key and revoke_device control frames', async () => {
+  await withMockWebSocketPair(async () => {
+    const env = { ...TEST_ENV_BASE, RELAY_ROOM: makeRoomNamespace() }
+    const account = '7'.repeat(64)
+    const roomId = '8'.repeat(64)
+    const hostToken = await mintRelayToken(env, account, 'session')
+    const clientToken = await mintRelayToken(env, account, 'ws')
+    const hostKey = await makeHostSigningKey()
+
+    const hostRes = await handleRequest(
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomId}?token=${hostToken}`, {
+        headers: { upgrade: 'websocket' },
+      }),
+      env,
+    )
+    assert.equal(hostRes.status, 101)
+    const hostWs = hostRes.webSocket
+
+    const clientRes = await handleRequest(
+      new Request(
+        `https://relay.ftooling.dev/v1/rooms/${roomId}?role=client&device_id=dev-seq&token=${clientToken}`,
+        { headers: { upgrade: 'websocket' } },
+      ),
+      env,
+    )
+    assert.equal(clientRes.status, 101)
+    const clientWs = clientRes.webSocket
+
+    const regTs = Date.now()
+    const regSig = await hostKey.sign(
+      buildRegisterHostKeyPayload({
+        roomId,
+        hostPublicKeyHex: hostKey.publicKeyHex,
+        tsMs: regTs,
+      }),
+    )
+    const revTs = Date.now()
+    const revSig = await hostKey.sign(
+      buildRevokeSignaturePayload({ roomId, deviceId: 'dev-seq', tsMs: revTs }),
+    )
+    hostWs.send(
+      JSON.stringify({
+        v: 1,
+        kind: 'control',
+        action: 'register_host_key',
+        room_id: roomId,
+        public_key_hex: hostKey.publicKeyHex,
+        ts_ms: regTs,
+        sig: regSig,
+      }),
+    )
+    hostWs.send(
+      JSON.stringify({
+        v: 1,
+        kind: 'control',
+        action: 'revoke_device',
+        device_id: 'dev-seq',
+        room_id: roomId,
+        ts_ms: revTs,
+        sig: revSig,
+      }),
+    )
+    await waitForTimers(50)
+    assert.equal(clientWs.closed?.code, 4003)
+    assert.equal(clientWs.closed?.reason, 'device_revoked')
   })
 })
 
@@ -859,12 +1100,16 @@ test('relay persists and enforces the bound room ID', async () => {
     }
 
     const first = await room.fetch(
-      new Request(`https://relay.ftooling.dev/v1/rooms/${roomA}`, { headers }),
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomA}?device_id=dev-dover`, {
+        headers,
+      }),
     )
     assert.equal(first.status, 101)
 
     const mismatch = await room.fetch(
-      new Request(`https://relay.ftooling.dev/v1/rooms/${roomB}`, { headers }),
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomB}?device_id=dev-dover`, {
+        headers,
+      }),
     )
     assert.equal(mismatch.status, 403)
     assert.equal((await mismatch.json()).error, 'room_id_mismatch')
@@ -872,13 +1117,17 @@ test('relay persists and enforces the bound room ID', async () => {
     // The binding survives hydration in a new instance sharing storage.
     const restarted = new BlindRelayRoom({ storage }, {})
     const restartedMismatch = await restarted.fetch(
-      new Request(`https://relay.ftooling.dev/v1/rooms/${roomB}`, { headers }),
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomB}?device_id=dev-dover`, {
+        headers,
+      }),
     )
     assert.equal(restartedMismatch.status, 403)
     assert.equal((await restartedMismatch.json()).error, 'room_id_mismatch')
 
     const restartedMatch = await restarted.fetch(
-      new Request(`https://relay.ftooling.dev/v1/rooms/${roomA}`, { headers }),
+      new Request(`https://relay.ftooling.dev/v1/rooms/${roomA}?device_id=dev-dover`, {
+        headers,
+      }),
     )
     assert.equal(restartedMatch.status, 101)
   })

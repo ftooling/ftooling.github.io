@@ -24,9 +24,11 @@ import {
 import {
   exportDiscoveryManifest,
   getPairedComputer,
+  getPref,
   listPairedComputers,
   markComputerRevoked,
   savePairedComputer,
+  setPref,
 } from './storage.mjs'
 
 const SLASH_COMMANDS = [
@@ -48,9 +50,11 @@ const state = {
   tunnel: null,
   sessions: [],
   activeSessionId: null,
+  sessionGeneration: 0,
   events: [],
   deltaByTurn: new Map(),
   pendingApproval: null,
+  turnRunning: false,
   streamId: null,
   lastSeq: 0,
   models: [],
@@ -118,9 +122,11 @@ function renderComputers() {
     btn.dataset.deviceId = comp.deviceId
     const statusLabel = comp.revoked
       ? 'revoked'
-      : comp.deviceId === state.activeDeviceId && state.tunnel?.ws?.readyState === 1
-        ? 'online'
-        : 'paired'
+      : comp.needsPairing
+        ? 'needs pairing'
+        : comp.deviceId === state.activeDeviceId && state.tunnel?.ws?.readyState === 1
+          ? 'online'
+          : 'paired'
     btn.innerHTML = `
       <span class="list-item-row">
         <span>${escapeHtml(comp.label)}</span>
@@ -292,6 +298,12 @@ function setControlsEnabled(enabled) {
   }
 }
 
+function updateCancelButton() {
+  const btn = el('cancel-turn-btn')
+  if (!btn) return
+  btn.classList.toggle('hidden', !state.turnRunning)
+}
+
 async function selectComputer(deviceId) {
   const comp = await getPairedComputer(deviceId)
   if (!comp) return
@@ -299,16 +311,20 @@ async function selectComputer(deviceId) {
     state.tunnel.close()
     state.tunnel = null
   }
+  state.sessionGeneration += 1
   state.activeDeviceId = deviceId
   state.sessions = []
   state.activeSessionId = null
+  state.streamId = null
   state.events = []
   state.deltaByTurn.clear()
   state.pendingApproval = null
+  state.turnRunning = false
   renderComputers()
   renderSessions()
   renderEvents()
   updateApprovalBanner()
+  updateCancelButton()
 
   el('active-computer-name').textContent = comp.label
   if (comp.revoked) {
@@ -318,12 +334,31 @@ async function selectComputer(deviceId) {
     setControlsEnabled(false)
     return
   }
+  if (comp.needsPairing || !comp.privateKey || !comp.pairingRootB64) {
+    el('revoked-banner').classList.add('hidden')
+    el('active-computer-detail').textContent =
+      'Paired keys are missing. Pair this computer again to connect.'
+    setRelayBadge('Relay: idle', 'muted')
+    setControlsEnabled(false)
+    return
+  }
   el('revoked-banner').classList.add('hidden')
   el('active-computer-detail').textContent = `Connecting to ${comp.blindRoomId.slice(0, 12)}...`
+
+  const txSeqKey = `txseq:${comp.deviceId}:${comp.epoch || 1}`
+  const reserveTxSeq = async (usedSeq) => {
+    const raw = await getPref(txSeqKey, 0)
+    const stored = Number.isSafeInteger(raw) && raw > 0 ? raw : 0
+    const start = Math.max(stored, usedSeq + 1)
+    const limit = start + 10_000 - 1
+    await setPref(txSeqKey, limit + 1)
+    return { start, limit }
+  }
 
   const tunnel = new RemoteTunnelClient({
     device: comp,
     getWsToken: async () => (await fetchWsToken(state.authBaseUrl)).token,
+    reserveTxSeq,
     onPresence: ({ hosts }) => {
       el('active-computer-detail').textContent =
         hosts > 0 ? `Host online · scope=${comp.scope}` : 'Waiting for host daemon...'
@@ -380,37 +415,54 @@ async function refreshRemoteState() {
 }
 
 async function selectSession(sessionId) {
-  if (!state.tunnel) return
+  const tunnel = state.tunnel
+  if (!tunnel) return
+  const generation = ++state.sessionGeneration
+  const isCurrent = () => state.tunnel === tunnel && state.sessionGeneration === generation
   if (state.streamId) {
-    state.tunnel.unsubscribeStream(state.streamId)
+    tunnel.unsubscribeStream(state.streamId)
     state.streamId = null
   }
   state.activeSessionId = sessionId
   state.events = []
   state.deltaByTurn.clear()
   state.pendingApproval = null
+  state.turnRunning = false
   state.lastSeq = 0
   renderSessions()
+  renderEvents()
+  updateApprovalBanner()
+  updateCancelButton()
 
-  const snapshot = await state.tunnel.request('GET', `/api/v1/sessions/${sessionId}`)
+  const snapshot = await tunnel.request('GET', `/api/v1/sessions/${sessionId}`)
+  if (!isCurrent()) return
   const summary = snapshot.summary || {}
   state.events = snapshot.events || []
   state.lastSeq = state.events.reduce((max, ev) => Math.max(max, ev.seq || 0), 0)
   if (summary.model) el('model-select').value = summary.model
   if (summary.cwd) el('swarm-cwd-input').value = summary.cwd
-  const perm = await state.tunnel.request('GET', `/api/v1/sessions/${sessionId}/permission`).catch(() => null)
+  const perm = await tunnel.request('GET', `/api/v1/sessions/${sessionId}/permission`).catch(() => null)
+  if (!isCurrent()) return
   if (perm?.mode) el('permission-select').value = perm.mode
 
   syncPendingApprovalFromEvents()
   renderEvents()
   updateApprovalBanner()
 
-  state.streamId = await state.tunnel.subscribeSessionStream(sessionId, state.lastSeq, (msg) => {
+  let subscriptionId = null
+  const onEvent = (msg) => {
+    if (!isCurrent()) {
+      const id = msg.stream_id || subscriptionId
+      if (id) tunnel.unsubscribeStream(id)
+      return
+    }
     if (msg.event_name === 'delta') {
       const payload = typeof msg.data === 'string' ? JSON.parse(msg.data) : msg.data
       const cur = state.deltaByTurn.get(payload.turn_id) || { text: '' }
       cur.text += payload.text || ''
       state.deltaByTurn.set(payload.turn_id, cur)
+      state.turnRunning = true
+      updateCancelButton()
       renderEvents()
       return
     }
@@ -420,13 +472,25 @@ async function selectSession(sessionId) {
       state.lastSeq = Math.max(state.lastSeq, ev.seq || 0)
       if (ev.kind?.turn_id && (ev.kind.type === 'assistant_message' || ev.kind.type === 'error')) {
         state.deltaByTurn.delete(ev.kind.turn_id)
+        state.turnRunning = false
+        updateCancelButton()
+      } else if (ev.kind?.type === 'user_message' || ev.kind?.type === 'tool_call_requested') {
+        state.turnRunning = true
+        updateCancelButton()
       }
       state.events.push(ev)
       syncPendingApprovalFromEvents()
       renderEvents()
       updateApprovalBanner()
     }
-  })
+  }
+  const streamId = await tunnel.subscribeSessionStream(sessionId, state.lastSeq, onEvent)
+  if (!isCurrent()) {
+    tunnel.unsubscribeStream(streamId)
+    return
+  }
+  subscriptionId = streamId
+  state.streamId = streamId
 }
 
 function syncPendingApprovalFromEvents() {
@@ -519,7 +583,13 @@ function applySlashSelection(cmd) {
     return
   }
   if (cmd === '/cancel' && state.activeSessionId && state.tunnel) {
-    void state.tunnel.request('POST', `/api/v1/sessions/${state.activeSessionId}/cancel`, {})
+    void state.tunnel
+      .request('POST', `/api/v1/sessions/${state.activeSessionId}/cancel`, {})
+      .then(() => {
+        state.turnRunning = false
+        updateCancelButton()
+      })
+      .catch(() => {})
     input.value = ''
     return
   }
@@ -761,13 +831,22 @@ function wireEvents() {
 
   for (const btn of document.querySelectorAll('[data-decision]')) {
     btn.addEventListener('click', async () => {
-      if (!state.tunnel || !state.activeSessionId || !state.pendingApproval) return
-      await state.tunnel.request('POST', `/api/v1/sessions/${state.activeSessionId}/approvals`, {
-        approval_id: state.pendingApproval.approval_id,
+      const tunnel = state.tunnel
+      const sessionId = state.activeSessionId
+      const approvalId = state.pendingApproval?.approval_id
+      if (!tunnel || !sessionId || !approvalId) return
+      await tunnel.request('POST', `/api/v1/sessions/${sessionId}/approvals`, {
+        approval_id: approvalId,
         decision: btn.dataset.decision,
       })
-      state.pendingApproval = null
-      updateApprovalBanner()
+      if (
+        state.tunnel === tunnel &&
+        state.activeSessionId === sessionId &&
+        state.pendingApproval?.approval_id === approvalId
+      ) {
+        state.pendingApproval = null
+        updateApprovalBanner()
+      }
     })
   }
 
@@ -818,8 +897,12 @@ function wireEvents() {
 
   el('composer-form').addEventListener('submit', async (ev) => {
     ev.preventDefault()
-    if (!state.tunnel || !state.activeSessionId) return
-    const text = el('prompt-input').value.trim()
+    const tunnel = state.tunnel
+    const sessionId = state.activeSessionId
+    if (!tunnel || !sessionId) return
+    const input = el('prompt-input')
+    const rawText = input.value
+    const text = rawText.trim()
     if (!text && state.attachments.length === 0) return
     if (text.startsWith('/')) {
       applySlashSelection(text.split(' ')[0])
@@ -828,22 +911,33 @@ function wireEvents() {
     const effort = el('effort-select').value
     const baseModel = el('model-select').value
     const modelOverride = effort && baseModel ? `${baseModel.split('#')[0]}#effort=${effort}` : undefined
+    const submittedAttachments = state.attachments.slice()
     const payload = {
       text,
-      images: state.attachments,
+      images: submittedAttachments,
       async: true,
       enqueue: el('enqueue-toggle').checked || undefined,
       model: modelOverride,
     }
-    el('prompt-input').value = ''
-    state.attachments = []
+    await tunnel.request('POST', `/api/v1/sessions/${sessionId}/prompt`, payload)
+    if (state.tunnel === tunnel && state.activeSessionId === sessionId) {
+      state.turnRunning = true
+      updateCancelButton()
+    }
+    if (input.value === rawText) input.value = ''
+    state.attachments = state.attachments.filter((img) => !submittedAttachments.includes(img))
     renderAttachments()
-    await state.tunnel.request('POST', `/api/v1/sessions/${state.activeSessionId}/prompt`, payload)
   })
 
   el('cancel-turn-btn').addEventListener('click', async () => {
-    if (!state.tunnel || !state.activeSessionId) return
-    await state.tunnel.request('POST', `/api/v1/sessions/${state.activeSessionId}/cancel`, {})
+    const tunnel = state.tunnel
+    const sessionId = state.activeSessionId
+    if (!tunnel || !sessionId) return
+    await tunnel.request('POST', `/api/v1/sessions/${sessionId}/cancel`, {})
+    if (state.tunnel === tunnel && state.activeSessionId === sessionId) {
+      state.turnRunning = false
+      updateCancelButton()
+    }
   })
 
   el('swarm-form').addEventListener('submit', async (ev) => {
@@ -884,7 +978,47 @@ function wireEvents() {
       return
     }
     const manifest = await decryptManifestBlob(key, blob)
-    el('sync-status').textContent = `Decrypted ${manifest.devices?.length || 0} computer(s) from blind sync.`
+    const records = Array.isArray(manifest?.devices) ? manifest.devices : []
+    let restored = 0
+    let needsPairing = 0
+    for (const rec of records) {
+      if (!rec || typeof rec !== 'object') continue
+      const deviceId = typeof rec.deviceId === 'string' ? rec.deviceId.trim() : ''
+      const blindRoomId = typeof rec.blindRoomId === 'string' ? rec.blindRoomId.trim() : ''
+      if (!deviceId || !blindRoomId) continue
+      const existing = await getPairedComputer(deviceId)
+      if (existing && existing.privateKey && existing.pairingRootB64) {
+        await savePairedComputer({
+          ...existing,
+          label: typeof rec.label === 'string' && rec.label ? rec.label : existing.label,
+          hostName:
+            typeof rec.hostName === 'string' && rec.hostName ? rec.hostName : existing.hostName,
+          relayUrl:
+            typeof rec.relayUrl === 'string' && rec.relayUrl ? rec.relayUrl : existing.relayUrl,
+          blindRoomId,
+          scope: typeof rec.scope === 'string' && rec.scope ? rec.scope : existing.scope,
+          pairedAtMs: Number.isFinite(rec.pairedAtMs) ? rec.pairedAtMs : existing.pairedAtMs,
+          revoked: Boolean(rec.revoked || existing.revoked),
+        })
+        restored += 1
+      } else {
+        await savePairedComputer({
+          deviceId,
+          label: typeof rec.label === 'string' && rec.label ? rec.label : deviceId.slice(0, 14),
+          hostName: typeof rec.hostName === 'string' ? rec.hostName : '',
+          relayUrl: typeof rec.relayUrl === 'string' ? rec.relayUrl : state.relayBaseUrl,
+          blindRoomId,
+          scope: typeof rec.scope === 'string' && rec.scope ? rec.scope : 'read',
+          pairedAtMs: Number.isFinite(rec.pairedAtMs) ? rec.pairedAtMs : Date.now(),
+          revoked: Boolean(rec.revoked),
+          needsPairing: true,
+        })
+        needsPairing += 1
+      }
+    }
+    state.computers = await listPairedComputers()
+    renderComputers()
+    el('sync-status').textContent = `Restored ${restored} computer(s); ${needsPairing} record(s) need pairing keys.`
   })
 
   el('export-json-btn').addEventListener('click', async () => {

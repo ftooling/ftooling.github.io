@@ -7,6 +7,7 @@
 
 import {
   ChunkAssembler,
+  MAX_CHUNK_PLAINTEXT_BYTES,
   TUNNEL_DIR_CLIENT_TO_HOST,
   TunnelCipher,
   b64Decode,
@@ -154,10 +155,6 @@ export async function pairComputerViaRelay({
       )
     }
 
-    ws.addEventListener('open', () => {
-      sendStart()
-    })
-
     ws.addEventListener('message', async (event) => {
       try {
         const msg = JSON.parse(String(event.data))
@@ -247,6 +244,7 @@ export class RemoteTunnelClient {
     onPresence = () => {},
     onStatusChange = () => {},
     onRevoked = () => {},
+    reserveTxSeq = null,
     WebSocketImpl = globalThis.WebSocket,
   }) {
     this.device = device
@@ -254,12 +252,18 @@ export class RemoteTunnelClient {
     this.onPresence = onPresence
     this.onStatusChange = onStatusChange
     this.onRevoked = onRevoked
+    this.reserveTxSeq = reserveTxSeq
     this.WebSocketImpl = WebSocketImpl
     this.ws = null
     this.cipher = null
+    this.cipherKeyId = null
+    this.txSeqLimit = 0
     this.assembler = new ChunkAssembler()
     this.pendingRequests = new Map()
     this.streamListeners = new Map()
+    this.sendQueue = Promise.resolve()
+    this.connectGeneration = 0
+    this.pendingConnectReject = null
     this.closedByUser = false
     this.revoked = Boolean(device.revoked)
     this.reconnectAttempts = 0
@@ -269,15 +273,30 @@ export class RemoteTunnelClient {
   async connect() {
     if (this.revoked) throw new Error('device_revoked')
     this.closedByUser = false
+    const attempt = ++this.connectGeneration
+    const isCancelled = () => this.closedByUser || attempt !== this.connectGeneration
     const pairingRoot = b64Decode(this.device.pairingRootB64)
-    this.cipher = await TunnelCipher.fromPairingRoot(
-      pairingRoot,
-      this.device.deviceId,
-      this.device.epoch || 1,
-      TUNNEL_DIR_CLIENT_TO_HOST,
-    )
+    const keyId = `${this.device.deviceId}|${this.device.epoch || 1}|${this.device.pairingRootB64}`
+    if (!this.cipher || this.cipherKeyId !== keyId) {
+      const cipher = await TunnelCipher.fromPairingRoot(
+        pairingRoot,
+        this.device.deviceId,
+        this.device.epoch || 1,
+        TUNNEL_DIR_CLIENT_TO_HOST,
+        0,
+      )
+      if (isCancelled()) throw new Error('connect_cancelled')
+      this.cipher = cipher
+      this.cipherKeyId = keyId
+      this.txSeqLimit = 0
+    } else {
+      // A new connection resets the peer receive counter, but the send
+      // counter stays monotonic for the lifetime of the session key.
+      this.cipher.lastRxSeq = 0
+    }
     this.assembler = new ChunkAssembler()
     const wsToken = await this.getWsToken()
+    if (isCancelled()) throw new Error('connect_cancelled')
     const wsUrl = buildRoomWsUrl(
       this.device.relayUrl,
       this.device.blindRoomId,
@@ -287,25 +306,54 @@ export class RemoteTunnelClient {
     )
 
     return new Promise((resolve, reject) => {
+      if (isCancelled()) {
+        reject(new Error('connect_cancelled'))
+        return
+      }
       let opened = false
+      const rejectConnect = (err) => {
+        if (this.pendingConnectReject === rejectConnect) this.pendingConnectReject = null
+        reject(err)
+      }
+      this.pendingConnectReject = rejectConnect
       const ws = new this.WebSocketImpl(wsUrl)
       this.ws = ws
       this.onStatusChange('connecting')
 
+      let inboundQueue = Promise.resolve()
+
       ws.addEventListener('open', () => {
+        if (attempt !== this.connectGeneration) {
+          try {
+            ws.close(1000, 'stale_attempt')
+          } catch {
+            // ignore
+          }
+          rejectConnect(new Error('connect_cancelled'))
+          return
+        }
         opened = true
         this.reconnectAttempts = 0
+        if (this.pendingConnectReject === rejectConnect) this.pendingConnectReject = null
         this.onStatusChange('connected')
         this.resubscribeStreams()
         resolve()
       })
 
       ws.addEventListener('message', (event) => {
-        void this.handleMessage(event.data)
+        if (attempt !== this.connectGeneration) return
+        const data = event.data
+        inboundQueue = inboundQueue
+          .then(() => {
+            if (attempt !== this.connectGeneration) return
+            return this.handleMessage(data)
+          })
+          .catch(() => {})
       })
 
       ws.addEventListener('close', (ev) => {
-        this.ws = null
+        if (this.ws === ws) this.ws = null
+        if (attempt !== this.connectGeneration) return
         for (const pending of this.pendingRequests.values()) {
           clearTimeout(pending.timer)
           pending.reject(new Error(`tunnel_closed:${ev.code}`))
@@ -316,13 +364,13 @@ export class RemoteTunnelClient {
           this.revoked = true
           this.onStatusChange('revoked')
           this.onRevoked(ev.reason || 'device_revoked')
-          if (!opened) reject(new Error('device_revoked'))
+          if (!opened) rejectConnect(new Error('device_revoked'))
           return
         }
 
         if (!opened) {
           this.onStatusChange('disconnected')
-          reject(new Error(`ws_connect_failed:${ev.code}`))
+          rejectConnect(new Error(`ws_connect_failed:${ev.code}`))
           return
         }
 
@@ -333,7 +381,8 @@ export class RemoteTunnelClient {
       })
 
       ws.addEventListener('error', () => {
-        if (!opened) reject(new Error('ws_error'))
+        if (attempt !== this.connectGeneration) return
+        if (!opened) rejectConnect(new Error('ws_error'))
       })
     })
   }
@@ -354,10 +403,21 @@ export class RemoteTunnelClient {
 
   close() {
     this.closedByUser = true
+    this.connectGeneration += 1
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = null
     }
+    if (this.pendingConnectReject) {
+      const reject = this.pendingConnectReject
+      this.pendingConnectReject = null
+      reject(new Error('connect_cancelled'))
+    }
+    for (const pending of this.pendingRequests.values()) {
+      clearTimeout(pending.timer)
+      pending.reject(new Error('tunnel_closed:client_disconnect'))
+    }
+    this.pendingRequests.clear()
     if (this.ws) {
       try {
         this.ws.close(1000, 'client_disconnect')
@@ -425,15 +485,53 @@ export class RemoteTunnelClient {
     }
   }
 
-  async sendEncrypted(obj) {
-    if (!this.ws || this.ws.readyState !== 1 || !this.cipher) {
+  async ensureTxSeqBudget(cipher, frameCount) {
+    if (typeof this.reserveTxSeq !== 'function') return
+    if (this.txSeqLimit > 0 && cipher.txSeq + frameCount <= this.txSeqLimit) return
+    const reservation = await this.reserveTxSeq(cipher.txSeq)
+    if (
+      !reservation ||
+      !Number.isSafeInteger(reservation.start) ||
+      reservation.start <= cipher.txSeq
+    ) {
+      throw new Error('invalid_tx_seq_reservation')
+    }
+    const limit = Number.isSafeInteger(reservation.limit)
+      ? reservation.limit
+      : reservation.start + 10_000 - 1
+    if (limit < reservation.start) throw new Error('invalid_tx_seq_reservation')
+    cipher.txSeq = reservation.start - 1
+    this.txSeqLimit = limit
+  }
+
+  sendEncrypted(obj) {
+    const task = this.sendQueue.then(() => this.sendEncryptedNow(obj))
+    this.sendQueue = task.catch(() => {})
+    return task
+  }
+
+  async sendEncryptedNow(obj) {
+    const ws = this.ws
+    const cipher = this.cipher
+    if (!ws || ws.readyState !== 1 || !cipher) {
       throw new Error('tunnel_not_connected')
     }
     const msgId = obj.id || crypto.randomUUID()
     const payload = encoder.encode(JSON.stringify(obj))
-    const frames = await encryptPayloadChunked(this.cipher, msgId, payload)
+    const frameCount =
+      payload.length <= MAX_CHUNK_PLAINTEXT_BYTES
+        ? 1
+        : Math.ceil(payload.length / MAX_CHUNK_PLAINTEXT_BYTES)
+    await this.ensureTxSeqBudget(cipher, frameCount)
+    if (this.ws !== ws || ws.readyState !== 1 || this.cipher !== cipher) {
+      throw new Error('tunnel_not_connected')
+    }
+    const frames = await encryptPayloadChunked(cipher, msgId, payload)
+    if (this.ws !== ws || ws.readyState !== 1 || this.cipher !== cipher) {
+      throw new Error('tunnel_not_connected')
+    }
     for (const frame of frames) {
-      this.ws.send(JSON.stringify(frame))
+      ws.send(JSON.stringify(frame))
     }
   }
 
@@ -455,17 +553,27 @@ export class RemoteTunnelClient {
       }, 30_000)
       this.pendingRequests.set(id, { resolve, reject, timer })
     })
-    await this.sendEncrypted({
-      type: 'http_request',
-      id,
-      method: method.toUpperCase(),
-      path: pathAndQuery,
-      headers: {
-        ...signedHeaders,
-        ...(jsonBody !== null ? { 'content-type': 'application/json' } : {}),
-      },
-      body: bodyText,
-    })
+    void promise.catch(() => {})
+    try {
+      await this.sendEncrypted({
+        type: 'http_request',
+        id,
+        method: method.toUpperCase(),
+        path: pathAndQuery,
+        headers: {
+          ...signedHeaders,
+          ...(jsonBody !== null ? { 'content-type': 'application/json' } : {}),
+        },
+        body: bodyText,
+      })
+    } catch (err) {
+      const pending = this.pendingRequests.get(id)
+      if (pending) {
+        clearTimeout(pending.timer)
+        this.pendingRequests.delete(id)
+      }
+      throw err
+    }
     const resp = await promise
     let parsed = null
     if (resp.body) {

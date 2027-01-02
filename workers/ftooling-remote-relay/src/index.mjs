@@ -306,6 +306,9 @@ export async function handleRequest(request, env, ctx = {}) {
     if (!claims) {
       return jsonResponse({ error: 'unauthorized' }, 401, cors)
     }
+    if (claims.kind !== 'session') {
+      return jsonResponse({ error: 'session_credential_required' }, 403, cors)
+    }
     const wsToken = await signJwt(
       {
         sub: claims.sub,

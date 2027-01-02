@@ -31,6 +31,39 @@ import {
   startSpake2Client,
   startSpake2Host,
 } from '../../public/remote/spake2.mjs'
+import { RemoteTunnelClient } from '../../public/remote/relay-client.mjs'
+
+class FakeWebSocket {
+  static instances = []
+  constructor(url) {
+    this.url = url
+    this.readyState = 0
+    this.sent = []
+    this.listeners = new Map()
+    FakeWebSocket.instances.push(this)
+    queueMicrotask(() => {
+      if (this.readyState !== 0) return
+      this.readyState = 1
+      this.emit('open', {})
+    })
+  }
+  addEventListener(type, fn) {
+    if (!this.listeners.has(type)) this.listeners.set(type, [])
+    this.listeners.get(type).push(fn)
+  }
+  emit(type, event) {
+    for (const fn of this.listeners.get(type) || []) fn(event)
+  }
+  send(data) {
+    if (this.readyState !== 1) throw new Error('socket_not_open')
+    this.sent.push(data)
+  }
+  close(code = 1000, reason = '') {
+    if (this.readyState === 3) return
+    this.readyState = 3
+    this.emit('close', { code, reason })
+  }
+}
 
 test('spake2.mjs client A + host B roundtrip derives identical SAS and pairingKey', async () => {
   const pairingId = 'fedcba9876543210fedcba9876543210'
@@ -182,6 +215,102 @@ test('WebCrypto Ed25519 keypair generates, signs device request, and verifies', 
     transcript,
   )
   assert.equal(ok, true)
+})
+
+test('RemoteTunnelClient keeps AES-GCM tx counters monotonic across reconnect', async () => {
+  FakeWebSocket.instances = []
+  const device = {
+    deviceId: 'dev-reconnect',
+    pairingRootB64: b64Encode(new Uint8Array(32).fill(7)),
+    epoch: 1,
+    blindRoomId: 'a'.repeat(64),
+    relayUrl: 'ws://relay.test',
+  }
+  const client = new RemoteTunnelClient({
+    device,
+    getWsToken: async () => 'ws-token',
+    WebSocketImpl: FakeWebSocket,
+  })
+  await client.connect()
+  await client.sendEncrypted({ type: 'ping', id: 'one' })
+  client.close()
+  await client.connect()
+  await client.sendEncrypted({ type: 'ping', id: 'two' })
+
+  const frames = FakeWebSocket.instances.flatMap((ws) => ws.sent.map((s) => JSON.parse(s)))
+  assert.equal(frames.length, 2)
+  assert.ok(frames[0].seq >= 1)
+  assert.ok(frames[1].seq > frames[0].seq)
+  client.close()
+})
+
+test('RemoteTunnelClient reserves disjoint tx sequence blocks across sessions', async () => {
+  FakeWebSocket.instances = []
+  let stored = 0
+  const reserveTxSeq = async (usedSeq) => {
+    const start = Math.max(stored, usedSeq + 1)
+    const limit = start + 9
+    stored = limit + 1
+    return { start, limit }
+  }
+  const device = {
+    deviceId: 'dev-reserve',
+    pairingRootB64: b64Encode(new Uint8Array(32).fill(8)),
+    epoch: 1,
+    blindRoomId: 'b'.repeat(64),
+    relayUrl: 'ws://relay.test',
+  }
+  const first = new RemoteTunnelClient({
+    device,
+    getWsToken: async () => 'ws-token',
+    reserveTxSeq,
+    WebSocketImpl: FakeWebSocket,
+  })
+  await first.connect()
+  await first.sendEncrypted({ type: 'ping', id: 'first' })
+  first.close()
+
+  const second = new RemoteTunnelClient({
+    device,
+    getWsToken: async () => 'ws-token',
+    reserveTxSeq,
+    WebSocketImpl: FakeWebSocket,
+  })
+  await second.connect()
+  await second.sendEncrypted({ type: 'ping', id: 'second' })
+  second.close()
+
+  const firstFrame = JSON.parse(FakeWebSocket.instances[0].sent[0])
+  const secondFrame = JSON.parse(FakeWebSocket.instances[1].sent[0])
+  assert.ok(secondFrame.seq > firstFrame.seq)
+})
+
+test('RemoteTunnelClient serializes outbound chunked frame sequences', async () => {
+  FakeWebSocket.instances = []
+  const device = {
+    deviceId: 'dev-order',
+    pairingRootB64: b64Encode(new Uint8Array(32).fill(9)),
+    epoch: 1,
+    blindRoomId: 'c'.repeat(64),
+    relayUrl: 'ws://relay.test',
+  }
+  const client = new RemoteTunnelClient({
+    device,
+    getWsToken: async () => 'ws-token',
+    WebSocketImpl: FakeWebSocket,
+  })
+  await client.connect()
+  const big = { type: 'big', id: 'big', data: 'x'.repeat(600 * 1024) }
+  const small = { type: 'small', id: 'small' }
+  await Promise.all([client.sendEncrypted(big), client.sendEncrypted(small)])
+
+  const frames = FakeWebSocket.instances[0].sent.map((s) => JSON.parse(s))
+  assert.ok(frames.length >= 4)
+  assert.deepEqual(
+    frames.map((f) => f.seq),
+    frames.map((_, idx) => idx + 1),
+  )
+  client.close()
 })
 
 test('client-encrypted manifest sync roundtrip hides device metadata', async () => {

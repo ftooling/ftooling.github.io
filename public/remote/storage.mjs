@@ -32,28 +32,45 @@ function openDatabase() {
   })
 }
 
-async function withStore(storeName, mode, fn) {
-  const db = await openDatabase()
-  if (!db) return fn(null)
+async function withStore(db, storeName, mode, fn) {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, mode)
+    let tx
+    try {
+      tx = db.transaction(storeName, mode)
+    } catch (err) {
+      db.close()
+      reject(err)
+      return
+    }
     const store = tx.objectStore(storeName)
     let result
-    const req = fn(store)
-    if (req && typeof req === 'object' && 'onsuccess' in req) {
-      req.onsuccess = () => {
-        result = req.result
+    let settled = false
+    const fail = (err) => {
+      if (settled) return
+      settled = true
+      db.close()
+      reject(err)
+    }
+    try {
+      const req = fn(store)
+      if (req && typeof req === 'object' && 'onsuccess' in req) {
+        req.onsuccess = () => {
+          result = req.result
+        }
+        req.onerror = () => fail(req.error || new Error('indexedDB request failed'))
       }
-      req.onerror = () => reject(req.error || new Error('indexedDB request failed'))
+    } catch (err) {
+      fail(err)
+      return
     }
     tx.oncomplete = () => {
+      if (settled) return
+      settled = true
       db.close()
       resolve(result)
     }
-    tx.onerror = () => {
-      db.close()
-      reject(tx.error || new Error('indexedDB transaction failed'))
-    }
+    tx.onerror = () => fail(tx.error || new Error('indexedDB transaction failed'))
+    tx.onabort = () => fail(tx.error || new Error('indexedDB transaction aborted'))
   })
 }
 
@@ -62,14 +79,16 @@ export async function listPairedComputers() {
   if (!db) {
     return Array.from(memoryDevices.values()).sort((a, b) => (b.pairedAtMs || 0) - (a.pairedAtMs || 0))
   }
-  const items = await withStore(STORE_DEVICES, 'readonly', (store) => store.getAll())
+  const items = await withStore(db, STORE_DEVICES, 'readonly', (store) => store.getAll())
   return (items || []).sort((a, b) => (b.pairedAtMs || 0) - (a.pairedAtMs || 0))
 }
 
 export async function getPairedComputer(deviceId) {
   const db = await openDatabase()
   if (!db) return memoryDevices.get(deviceId) || null
-  return (await withStore(STORE_DEVICES, 'readonly', (store) => store.get(deviceId))) || null
+  return (
+    (await withStore(db, STORE_DEVICES, 'readonly', (store) => store.get(deviceId))) || null
+  )
 }
 
 export async function savePairedComputer(record) {
@@ -78,7 +97,7 @@ export async function savePairedComputer(record) {
     memoryDevices.set(record.deviceId, record)
     return record
   }
-  await withStore(STORE_DEVICES, 'readwrite', (store) => store.put(record))
+  await withStore(db, STORE_DEVICES, 'readwrite', (store) => store.put(record))
   return record
 }
 
@@ -88,7 +107,7 @@ export async function deletePairedComputer(deviceId) {
     memoryDevices.delete(deviceId)
     return
   }
-  await withStore(STORE_DEVICES, 'readwrite', (store) => store.delete(deviceId))
+  await withStore(db, STORE_DEVICES, 'readwrite', (store) => store.delete(deviceId))
 }
 
 export async function markComputerRevoked(deviceId) {
@@ -102,7 +121,7 @@ export async function markComputerRevoked(deviceId) {
 export async function getPref(key, fallback = null) {
   const db = await openDatabase()
   if (!db) return memoryPrefs.has(key) ? memoryPrefs.get(key) : fallback
-  const item = await withStore(STORE_PREFS, 'readonly', (store) => store.get(key))
+  const item = await withStore(db, STORE_PREFS, 'readonly', (store) => store.get(key))
   return item ? item.value : fallback
 }
 
@@ -112,7 +131,7 @@ export async function setPref(key, value) {
     memoryPrefs.set(key, value)
     return
   }
-  await withStore(STORE_PREFS, 'readwrite', (store) => store.put({ key, value }))
+  await withStore(db, STORE_PREFS, 'readwrite', (store) => store.put({ key, value }))
 }
 
 export async function exportDiscoveryManifest() {

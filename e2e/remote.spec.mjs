@@ -63,12 +63,14 @@ function encodeWsCloseFrame(code, reason) {
 function startWsRelayServer(onPeerConnected) {
   const rooms = new Map()
   const observedFrames = []
+  const sockets = new Set()
   const server = http.createServer((req, res) => {
     res.writeHead(426)
     res.end('Upgrade Required')
   })
 
   server.on('upgrade', (req, socket) => {
+    sockets.add(socket)
     const key = req.headers['sec-websocket-key']
     const accept = crypto
       .createHash('sha1')
@@ -95,7 +97,10 @@ function startWsRelayServer(onPeerConnected) {
       deviceId,
       socket,
       send(text) {
-        if (!socket.destroyed) socket.write(encodeWsTextFrame(text))
+        if (!socket.destroyed) {
+          observedFrames.push(text)
+          socket.write(encodeWsTextFrame(text))
+        }
       },
       close(code, reason) {
         if (!socket.destroyed) {
@@ -144,6 +149,7 @@ function startWsRelayServer(onPeerConnected) {
       }
     })
     socket.on('close', () => {
+      sockets.delete(socket)
       rooms.get(roomId)?.delete(peer)
     })
     void onPeerConnected.onJoin?.(peer, rooms)
@@ -156,7 +162,12 @@ function startWsRelayServer(onPeerConnected) {
         url: `ws://127.0.0.1:${port}`,
         observedFrames,
         rooms,
-        close: () => new Promise((r) => server.close(() => r())),
+        close: () =>
+          new Promise((r) => {
+            for (const socket of sockets) socket.destroy()
+            sockets.clear()
+            server.close(() => r())
+          }),
       })
     })
   })
@@ -184,6 +195,9 @@ test('full /remote/ OAuth -> SPAKE2 pair -> E2EE prompt/diff/approval/swarm -> r
 
   const relay = await startWsRelayServer({
     onJoin(peer) {
+      if (peer.roomId === preRoom && peer.role === 'client') {
+        peer.send(JSON.stringify({ v: 1, kind: 'relay_presence', hosts: 1, clients: 1 }))
+      }
       if (peer.roomId === blindRoom && peer.role === 'client') {
         clientPeerRef = peer
         peer.send(JSON.stringify({ v: 1, kind: 'relay_presence', hosts: 1, clients: 1 }))
@@ -298,6 +312,8 @@ test('full /remote/ OAuth -> SPAKE2 pair -> E2EE prompt/diff/approval/swarm -> r
           } else if (inner.method === 'GET' && inner.path === '/api/v1/sessions/sess-e2ee-1/permission') {
             respBody = { mode: 'auto-edit' }
           } else if (inner.method === 'POST' && inner.path === '/api/v1/sessions/sess-e2ee-1/prompt') {
+            const promptBody = JSON.parse(inner.body || '{}')
+            assert.equal(promptBody.text, secretPromptText)
             respBody = { turnId: 'turn-1', accepted: true }
             const sendStreamEv = async (eventName, seq, dataObj) => {
               const evPayload = new TextEncoder().encode(
@@ -315,7 +331,7 @@ test('full /remote/ OAuth -> SPAKE2 pair -> E2EE prompt/diff/approval/swarm -> r
             setTimeout(async () => {
               await sendStreamEv('session', 1, {
                 seq: 1,
-                kind: { type: 'user_message', text: secretPromptText },
+                kind: { type: 'user_message', text: promptBody.text },
               })
               await sendStreamEv('session', 2, {
                 seq: 2,
