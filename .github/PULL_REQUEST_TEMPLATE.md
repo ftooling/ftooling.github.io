@@ -11,8 +11,9 @@
 
 ## Verification
 
-- [ ] `/home/furkan/work/.orchestrator/heavy.sh pnpm verify`
-- [ ] `/home/furkan/work/.orchestrator/heavy.sh pnpm test:e2e`
+- [ ] `pnpm build`
+- [ ] `pnpm verify`
+- [ ] `pnpm test:e2e`
 - [ ] `hreflang` / sitemap parity checked (no missing or mismatched alternates, sitemap still matches the page set).
 
 ## Test plan

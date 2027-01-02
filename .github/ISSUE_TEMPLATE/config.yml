@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/ftooling/fcode/discussions
     about: Ask usage questions and discuss ideas in the ftooling discussions.
   - name: Report a security vulnerability
-    url: https://ftooling.dev/security
+    url: https://ftooling.dev/.well-known/security.txt
     about: Report security issues privately using the security policy.
