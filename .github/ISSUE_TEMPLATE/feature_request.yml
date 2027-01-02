@@ -1,0 +1,54 @@
+name: Feature request
+description: Propose a site, docs, or localization improvement for ftooling.dev
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve ftooling.dev. Keep proposals focused and concrete.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or goal
+      description: What workflow, content gap, or localization issue does this address?
+      placeholder: "On the ... page, ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the specific site, docs, or localization change you want.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Site / UI
+        - Docs
+        - Localization (en/tr)
+        - Blog
+        - SEO / metadata
+        - Build / tooling
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, screenshots, or examples. Do not paste secrets or private data.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing open and closed issues and discussions for this request.
+          required: true
