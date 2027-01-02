@@ -1,0 +1,105 @@
+name: Issue triage
+
+on:
+  issues:
+    types: [opened, reopened]
+
+permissions: {}
+
+jobs:
+  triage:
+    name: Triage labels and area detection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - name: Apply needs-triage and form-derived area labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ',') }}
+          ISSUE_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          case "${ISSUE_ACTOR}" in
+            *'[bot]') exit 0 ;;
+          esac
+          case "${ISSUE_NUMBER}" in
+            ''|*[!0-9]*) echo "invalid issue number" >&2; exit 1 ;;
+          esac
+          # Labels that exist in ftooling/ftooling.github.io.
+          allowed="bug enhancement documentation docs linux windows macos security accessibility needs-triage"
+          is_allowed() {
+            case " ${allowed} " in
+              *" $1 "*) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+          labels=""
+          add_label() {
+            local label="$1"
+            is_allowed "${label}" || return 0
+            labels="${labels}${label}"$'\n'
+          }
+          failed=0
+          if ! gh issue edit "${ISSUE_NUMBER}" --add-label "needs-triage" >/dev/null; then
+            echo "failed to add label: needs-triage" >&2
+            failed=1
+          fi
+          # Carry labels already present on the issue (for example from forms).
+          while IFS= read -r existing; do
+            [ -n "${existing}" ] || continue
+            add_label "$(printf '%s' "${existing}" | tr '[:upper:]' '[:lower:]')"
+          done < <(printf '%s\n' "${ISSUE_LABELS}" | tr ',' '\n')
+          # Infer labels from the title prefix used by the issue templates.
+          title_lower="$(printf '%s' "${ISSUE_TITLE}" | tr '[:upper:]' '[:lower:]')"
+          case "${title_lower}" in
+            '[bug]'*) add_label "bug" ;;
+            '[feat]'*|'[feature]'*) add_label "enhancement" ;;
+            '[docs]'*) add_label "docs" ;;
+            '[documentation]'*) add_label "documentation" ;;
+            '[security]'*) add_label "security" ;;
+            '[a11y]'*|'[accessibility]'*) add_label "accessibility" ;;
+          esac
+          # Parse the structured YAML issue form sections without trusting raw markup.
+          section() {
+            awk -v name="$1" '
+              !done && index($0, "### " name) == 1 { capture=1; next }
+              capture && /^### / { capture=0; done=1; next }
+              capture { print }
+            ' <<<"${ISSUE_BODY}"
+          }
+          area="$(section "Area" | tr '[:upper:]' '[:lower:]')"
+          case "${area}" in
+            *docs*|*documentation*) add_label "docs" ;;
+          esac
+          case "${area}" in
+            *accessib*) add_label "accessibility" ;;
+          esac
+          case "${area}" in
+            *security*) add_label "security" ;;
+          esac
+          viewport="$(section "Viewport or device" | tr '[:upper:]' '[:lower:]')"
+          case "${viewport}" in
+            *windows*) add_label "windows" ;;
+          esac
+          case "${viewport}" in
+            *macos*|*darwin*|*'os x'*|*macbook*) add_label "macos" ;;
+          esac
+          case "${viewport}" in
+            *linux*|*ubuntu*|*debian*|*fedora*) add_label "linux" ;;
+          esac
+          # Deduplicate before calling the API.
+          unique="$(printf '%s' "${labels}" | awk 'NF && !seen[$0]++')"
+          while IFS= read -r label; do
+            [ -n "${label}" ] || continue
+            if ! gh issue edit "${ISSUE_NUMBER}" --add-label "${label}" >/dev/null; then
+              echo "failed to add label: ${label}" >&2
+              failed=1
+            fi
+          done <<<"${unique}"
+          exit "${failed}"
