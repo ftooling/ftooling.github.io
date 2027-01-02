@@ -352,7 +352,7 @@ export const tr: PortalCopy = {
     titleLead: 'fcode, bilgisayarında çalışan',
     titleTail: 'açık kaynak bir kodlama ajanı',
     docsCta: 'Dokümanları oku',
-    githubCta: 'GitHub’da gör',
+    githubCta: "GitHub'da gör",
     releaseLabel: 'Kararlı sürüm',
     publishedPrefix: 'Yayın tarihi',
     imageDark: '/demo/home/session-dark.webp',
